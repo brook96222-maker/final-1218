@@ -1,0 +1,135 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createMockLedgerService } from "../mock-ledger-service.js";
+import { createMockAuthService } from "../mock-auth-service.js";
+
+function createMemoryStorage(initial = {}) {
+  const values = new Map(Object.entries(initial));
+  return {
+    getItem(key) { return values.has(key) ? values.get(key) : null; },
+    setItem(key, value) { values.set(key, String(value)); },
+    removeItem(key) { values.delete(key); },
+    has(key) { return values.has(key); },
+    keys() { return Array.from(values.keys()); }
+  };
+}
+
+test("mock ledger saves valid transactions and rejects invalid amounts", () => {
+  const storage = createMemoryStorage();
+  const service = createMockLedgerService({ storage });
+  const transaction = {
+    id: "tx-1", type: "expense", amount: 120, description: "午餐便當",
+    category: "伙食費", subcategory: "午餐", date: "2026-12-04"
+  };
+  assert.equal(service.saveTransactions([transaction]), true);
+  assert.deepEqual(service.getTransactions(), [transaction]);
+  assert.equal(service.saveTransactions([{ ...transaction, amount: 0 }]), false);
+  assert.deepEqual(service.getTransactions(), [transaction]);
+});
+
+test("mock ledger remains usable in memory when browser storage is unavailable", () => {
+  const service = createMockLedgerService({ storage: null });
+  const transaction = {
+    id: "memory-tx", type: "expense", amount: 65, description: "拿鐵",
+    category: "伙食費", subcategory: "飲料", date: "2026-12-04"
+  };
+
+  assert.equal(service.saveTransactions([transaction]), true);
+  assert.deepEqual(service.getTransactions(), [transaction]);
+  assert.equal(service.getStatus().persistenceAvailable, false);
+  assert.match(service.getStatus().warning, /暫存/);
+});
+
+test("mock ledger keeps the latest in-memory change if storage writes fail", () => {
+  const values = new Map();
+  const storage = {
+    getItem(key) { return values.has(key) ? values.get(key) : null; },
+    setItem() { throw new Error("storage blocked"); },
+    removeItem(key) { values.delete(key); }
+  };
+  const service = createMockLedgerService({ storage });
+  const transaction = {
+    id: "blocked-write-tx", type: "expense", amount: 65, description: "拿鐵",
+    category: "伙食費", subcategory: "飲料", date: "2026-12-04"
+  };
+
+  assert.equal(service.saveTransactions([transaction]), true);
+  assert.deepEqual(service.getTransactions(), [transaction]);
+  assert.equal(service.getStatus().persistenceAvailable, false);
+  assert.match(service.getStatus().warning, /暫存/);
+});
+
+test("mock account data can be cleared from the in-memory fallback", () => {
+  const service = createMockLedgerService({ storage: null });
+  const transaction = {
+    id: "memory-delete-tx", type: "expense", amount: 65, description: "拿鐵",
+    category: "伙食費", subcategory: "飲料", date: "2026-12-04"
+  };
+
+  assert.equal(service.saveTransactions([transaction]), true);
+  assert.equal(service.deleteAllUserData(), true);
+  assert.deepEqual(service.getTransactions(), []);
+});
+
+test("manual category choice is remembered by normalized description", () => {
+  const service = createMockLedgerService({ storage: createMemoryStorage() });
+  assert.equal(service.saveCategoryRule("  拿鐵  ", "expense", "伙食費", "飲料"), true);
+  const rule = service.getCategoryRule("拿鐵", "expense");
+  assert.equal(rule.normalizedDescription, "拿鐵");
+  assert.equal(rule.type, "expense");
+  assert.equal(rule.category, "伙食費");
+  assert.equal(rule.subcategory, "飲料");
+  assert.equal(rule.source, "userConfirmed");
+  assert.match(rule.updatedAt, /^\d{4}-\d{2}-\d{2}T/);
+});
+
+test("garden counts unique dates, independently of transaction amount", () => {
+  const service = createMockLedgerService({ storage: createMemoryStorage() });
+  const records = [
+    { date: "2026-12-04", amount: 65 },
+    { date: "2026-12-04", amount: 9999 },
+    { date: "2026-12-03", amount: 45 }
+  ];
+  assert.deepEqual(service.getGardenDays(records), ["2026-12-03", "2026-12-04"]);
+  assert.equal(service.markGardenDay("2026-12-04"), true);
+  assert.deepEqual(service.getGardenDays(), ["2026-12-04"]);
+  assert.equal(service.getGardenDays(records).length, 2);
+  assert.equal(service.markGardenDay("2026-12-02"), true);
+  assert.equal(service.getGardenDays(records).length, 3);
+});
+
+test("account deletion removes this demo account's records but leaves unrelated browser data", () => {
+  const storage = createMemoryStorage({
+    "huarefa-mock:demo-user:transactions:v1": "[]",
+    "huarefa-mock:demo-user:category-rules:v1": "{}",
+    "other-app:settings": "keep"
+  });
+  const service = createMockLedgerService({ storage });
+  assert.equal(service.deleteAllUserData(), true);
+  assert.equal(storage.has("huarefa-mock:demo-user:transactions:v1"), false);
+  assert.equal(storage.has("huarefa-mock:demo-user:category-rules:v1"), false);
+  assert.equal(storage.getItem("other-app:settings"), "keep");
+});
+
+test("mock user data is namespaced by account id", () => {
+  const storage = createMemoryStorage();
+  const brook = createMockLedgerService({ storage, userId: "demo-user" });
+  const other = createMockLedgerService({ storage, userId: "another-user" });
+  const transaction = {
+    id: "tx-brook", type: "expense", amount: 50, description: "茶",
+    category: "伙食費", subcategory: "飲料", date: "2026-12-04"
+  };
+  assert.equal(brook.saveTransactions([transaction]), true);
+  assert.deepEqual(other.getTransactions(), []);
+  assert.deepEqual(brook.getTransactions(), [transaction]);
+});
+
+test("mock authentication simulates sign-in and sign-out without contacting Google", () => {
+  const storage = createMemoryStorage();
+  const auth = createMockAuthService(storage);
+  assert.equal(auth.getCurrentUser().uid, "demo-user");
+  assert.equal(auth.signOut(), true);
+  assert.equal(auth.getCurrentUser(), null);
+  assert.equal(auth.signInWithGoogleSimulation().provider, "mock");
+  assert.equal(auth.getCurrentUser().uid, "demo-user");
+});
