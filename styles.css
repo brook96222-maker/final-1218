@@ -887,3 +887,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @media (prefers-reduced-motion: reduce) {
   .nav-button, .primary, .secondary, .summary, .category-row, .record, .shortcut, .garden-zone { transition: none !important; }
 }
+
+@media (max-width: 880px) and (min-width: 621px) {
+  .nav-button { gap: 6px; padding-inline: 5px; font-size: 10px; white-space: nowrap; }
+}
