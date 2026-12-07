@@ -1053,80 +1053,93 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .report-share { font-size: 9px; }
 }
 
-/* Garden camp and collectible album */
-.garden-camp { margin-top: 14px; padding: 20px; scroll-margin-top: 18px; }
-.garden-camp:focus { outline: none; }
-.camp-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin-bottom: 15px; }
-.camp-heading .eyebrow { margin-bottom: 5px; color: #9879a1; font-size: 9px; font-weight: 800; letter-spacing: .13em; }
-.camp-heading h2 { margin: 0 0 5px; color: #43294b; font-size: 21px; }
-.camp-heading .muted { font-size: 11px; line-height: 1.55; }
-.camp-totals { display: flex; gap: 8px; flex: 0 0 auto; }
-.camp-totals span { display: grid; gap: 3px; min-width: 84px; padding: 8px 10px; border: 1px solid #eadfee; border-radius: 11px; background: #fbf8fc; color: #817587; font-size: 9px; }
-.camp-totals b { color: #5e3e69; font-size: 14px; }
-.camp-landscape { position: relative; overflow: hidden; min-height: 208px; padding: 27px 16px 13px; border: 1px solid #ded0e7; border-radius: 17px; background: radial-gradient(ellipse at 50% 20%, rgba(255,255,255,.74), transparent 54%), linear-gradient(145deg, #e9def1 0%, #e8d8e9 47%, #f3dfd6 100%); }
-.camp-landscape::before, .camp-landscape::after { position: absolute; z-index: 0; right: -4%; bottom: 42px; left: -3%; height: 59px; border-radius: 50% 50% 0 0 / 35% 35% 0 0; background: rgba(167, 130, 174, .18); content: ""; }
-.camp-landscape::after { right: -8%; bottom: 25px; left: 28%; height: 56px; background: rgba(218, 157, 147, .2); }
-.camp-skyline { position: absolute; inset: 0; z-index: 0; color: rgba(255,255,255,.8); pointer-events: none; }
-.camp-skyline span { position: absolute; font-size: 18px; }
-.camp-skyline span:nth-child(1) { top: 23px; left: 13%; }
-.camp-skyline span:nth-child(2) { top: 17px; right: 17%; color: #f2d99a; font-size: 25px; }
-.camp-skyline span:nth-child(3) { top: 62px; right: 34%; font-size: 12px; }
-.camp-landscape-label { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; gap: 8px; margin: 0 0 15px; color: #725779; font-size: 10px; font-weight: 800; letter-spacing: .08em; }
-.camp-landscape-label span { color: #bd8c47; }
-.camp-display-slots { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
-.camp-display-slot { min-width: 0; min-height: 91px; display: grid; grid-template-columns: 40px minmax(0, 1fr); grid-template-rows: 1fr auto; align-items: center; gap: 5px 8px; padding: 10px; border: 1px solid rgba(255,255,255,.8); border-radius: 13px; background: rgba(255, 253, 250, .78); box-shadow: 0 5px 13px rgba(83, 55, 91, .07); backdrop-filter: blur(6px); }
-.camp-slot-scene { width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid #eee3ef; border-radius: 13px; background: linear-gradient(145deg, #f8eff9, #fff8e8); font-size: 22px; }
-.camp-display-slot.is-filled .camp-slot-scene { border-color: #ead8b3; background: linear-gradient(145deg, #fff6d9, #fbe5dc); box-shadow: 0 3px 10px rgba(166, 126, 61, .12); animation: camp-arrive .3s ease-out; }
-.camp-slot-copy { min-width: 0; }
-.camp-slot-copy b, .camp-slot-copy small { display: block; overflow: hidden; text-overflow: ellipsis; }
-.camp-slot-copy b { color: #52395a; font-size: 10px; white-space: nowrap; }
-.camp-slot-copy small { margin-top: 4px; color: #877d89; font-size: 8px; line-height: 1.4; }
-.camp-remove { grid-column: 2; justify-self: start; padding: 3px 7px; border: 0; border-radius: 7px; background: #f3eaf4; color: #795b82; font-size: 8px; cursor: pointer; }
-.camp-landmark-progress { position: relative; z-index: 1; margin: 11px 0 0; color: #735f78; font-size: 9px; text-align: center; }
-.garden-collection { margin-top: 19px; }
-.collection-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
-.collection-heading h3 { margin: 0; color: #49344f; font-size: 14px; }
-.collection-heading p { margin: 4px 0 0; color: #827a84; font-size: 10px; }
-.collection-note { flex: 0 0 auto; color: #a17c43; font-size: 9px; }
-.collection-tabs { display: flex; gap: 6px; overflow-x: auto; padding: 1px 1px 8px; }
-.collection-tab { min-height: 31px; flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; border: 1px solid #e9e1eb; border-radius: 20px; background: #fff; color: #776d7b; font-size: 9px; cursor: pointer; }
-.collection-tab span { min-width: 16px; padding: 2px 4px; border-radius: 8px; background: #f2edf4; color: #715b78; font-size: 8px; text-align: center; }
-.collection-tab.is-active { border-color: #b79ac1; background: #f7f0f9; color: #573963; box-shadow: 0 0 0 2px rgba(150, 111, 163, .08); }
-.collection-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.keepsake-card { min-width: 0; display: grid; grid-template-columns: 36px minmax(0, 1fr); grid-template-rows: auto auto; align-items: center; gap: 7px 9px; padding: 9px; border: 1px solid #eee6ef; border-radius: 12px; background: linear-gradient(140deg, #fff, #fdfafd); }
-.keepsake-card.is-displayed { border-color: #ddc992; background: linear-gradient(140deg, #fffaf0, #fff); }
-.keepsake-art { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 11px; background: #f3eaf6; font-size: 19px; }
-.keepsake-copy { min-width: 0; }
-.keepsake-copy b, .keepsake-copy small { display: block; overflow: hidden; text-overflow: ellipsis; }
-.keepsake-copy b { color: #4f3b55; font-size: 9px; white-space: nowrap; }
-.keepsake-copy small { margin-top: 3px; color: #8a818b; font-size: 8px; line-height: 1.4; }
-.keepsake-display { grid-column: 1 / -1; justify-self: end; min-height: 25px; padding: 0 8px; border: 1px solid #e6d9e9; border-radius: 8px; background: #faf5fb; color: #705279; font-size: 8px; cursor: pointer; }
-.keepsake-display:hover:not(:disabled) { border-color: #bea3c8; background: #f4eaf7; }
-.keepsake-display:disabled { border-color: #eadbb9; background: #fbf4df; color: #8b7139; cursor: default; }
-.collection-empty { grid-column: 1 / -1; display: grid; justify-items: center; gap: 5px; min-height: 112px; padding: 18px; border: 1px dashed #e2d7e5; border-radius: 13px; background: #fcf9fc; color: #8a7d8e; text-align: center; }
-.collection-empty > span { font-size: 23px; }
-.collection-empty b { color: #614c68; font-size: 10px; }
-.collection-empty small { font-size: 9px; }
-@keyframes camp-arrive { from { transform: translateY(5px) scale(.88); opacity: .45; } to { transform: translateY(0) scale(1); opacity: 1; } }
+/* A personal flower patch becomes the garden game's home. */
+.personal-flower-garden { margin: 0 0 14px; padding: 21px; scroll-margin-top: 18px; background: linear-gradient(145deg, #fffdfa 0%, #fbf7fc 100%); }
+.personal-flower-garden:focus { outline: none; }
+.personal-garden-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 15px; }
+.personal-garden-heading .eyebrow { margin: 0 0 5px; color: #96739f; font-size: 9px; font-weight: 800; letter-spacing: .14em; }
+.personal-garden-heading h2 { margin: 0 0 5px; color: #43294b; font-size: 21px; }
+.personal-garden-heading .muted { max-width: 470px; font-size: 11px; line-height: 1.6; }
+.flower-garden-stats { display: flex; gap: 7px; flex: 0 0 auto; }
+.flower-garden-stats span { display: grid; gap: 3px; min-width: 78px; padding: 8px 9px; border: 1px solid #ebe1ed; border-radius: 11px; background: rgba(255,255,255,.84); color: #887d8a; font-size: 8px; }
+.flower-garden-stats b { color: #5c3e66; font-size: 13px; }
+.flower-bed-scene { position: relative; overflow: hidden; padding: 25px 18px 18px; border: 1px solid #e7d9e9; border-radius: 18px; background: radial-gradient(ellipse at 50% 0%, rgba(255,255,255,.86), transparent 48%), linear-gradient(160deg, #f0e6f3 0%, #f4e6e8 52%, #f6e8db 100%); }
+.flower-bed-sun { position: absolute; top: 16px; right: 7%; color: #e1b45e; font-size: 23px; opacity: .78; }
+.flower-bed-hills { position: absolute; inset: auto 0 0; height: 39%; pointer-events: none; }
+.flower-bed-hills span { position: absolute; right: -8%; bottom: -35px; left: -5%; height: 98px; border-radius: 50% 50% 0 0 / 34% 34% 0 0; background: rgba(186, 143, 181, .14); }
+.flower-bed-hills span + span { right: 35%; bottom: -48px; left: -10%; height: 100px; background: rgba(228, 166, 157, .16); }
+.flower-bed-grid { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; width: min(100%, 780px); margin: 0 auto; }
+.flower-plot-cell { position: relative; min-width: 0; min-height: 126px; display: grid; grid-template-rows: 15px 1fr auto 6px; justify-items: center; align-items: center; gap: 3px; overflow: hidden; padding: 9px 7px 8px; border: 1px solid rgba(255,255,255,.82); border-radius: 16px; background: linear-gradient(155deg, rgba(255,255,255,.92), rgba(250,244,247,.84)); color: #59435f; box-shadow: 0 6px 15px rgba(83,54,88,.08), inset 0 1px 0 rgba(255,255,255,.82); cursor: pointer; transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease; }
+.flower-plot-cell:hover, .flower-plot-cell:focus-visible { z-index: 2; transform: translateY(-3px); border-color: color-mix(in srgb, var(--flower-color, #bd9cc5) 65%, white); box-shadow: 0 10px 21px rgba(83,54,88,.13); }
+.flower-plot-cell.is-empty { border-style: dashed; border-color: #d7c3dc; background: rgba(255,255,255,.46); color: #86788b; }
+.plot-cell-number { justify-self: start; color: #aa9daa; font-size: 8px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.plot-empty-mark { width: 46px; height: 46px; display: grid; place-items: center; border: 1px dashed #d6c3db; border-radius: 50%; background: rgba(255,255,255,.6); color: #aa8bb3; font-size: 23px; }
+.flower-plot-cell > b { max-width: 100%; overflow: hidden; color: #59415f; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.flower-plot-cell > small { max-width: 100%; overflow: hidden; color: #8d808e; font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
+.plot-plant-icon { display: grid; min-height: 52px; place-items: center; color: var(--flower-color); filter: drop-shadow(0 3px 3px rgba(91,56,91,.12)); font-size: 36px; line-height: 1; }
+.flower-plot-cell.growth-3 .plot-plant-icon { animation: flower-bloom-in .48s cubic-bezier(.2,.8,.3,1.25); }
+.flower-growth-track { width: min(76%, 120px); height: 4px; overflow: hidden; border-radius: 5px; background: #eee5ec; }
+.flower-growth-track i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #d8aac7, var(--flower-color, #9c78ae)); transition: width .35s ease; }
+.flower-seed-inventory { position: relative; z-index: 1; margin-top: 16px; }
+.seed-inventory-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; margin-bottom: 9px; }
+.seed-inventory-heading h3 { margin: 0; color: #4a3451; font-size: 13px; }
+.seed-inventory-heading p { margin: 4px 0 0; color: #847b86; font-size: 9px; }
+.seed-inventory-heading > span { color: #977e9b; font-size: 9px; text-align: right; }
+.flower-seed-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+.flower-seed-card { min-width: 0; display: flex; align-items: center; gap: 8px; padding: 8px; border: 1px solid #ede5ee; border-radius: 11px; background: rgba(255,255,255,.82); }
+.seed-flower-icon { width: 33px; height: 33px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 10px; background: color-mix(in srgb, var(--flower-color) 14%, white); color: var(--flower-color); font-size: 19px; }
+.flower-seed-card > div { min-width: 0; }
+.flower-seed-card b, .flower-seed-card small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.flower-seed-card b { color: #59435f; font-size: 9px; }
+.flower-seed-card small { margin-top: 3px; color: #8c818e; font-size: 8px; }
+.journey-stop.is-hidden { border-style: dashed; background: rgba(248,245,248,.72); box-shadow: 0 5px 15px rgba(70,47,78,.055); filter: grayscale(.72); opacity: .72; }
+.journey-stop.is-hidden .journey-icon { background: #f0ebf1; color: #9c91a0; }
+.journey-stop.is-next.is-pending { border-color: #d3ad63; background: linear-gradient(125deg, #fffaf0, #fff); box-shadow: 0 0 0 3px rgba(211,173,99,.16), 0 10px 22px rgba(90,67,39,.1); }
+.journey-stop.is-explored .journey-status { background: #f4eaf6; color: #70427b; }
+.flower-discovery-dialog { text-align: center; }
+.flower-discovery-dialog .adventure-topline { justify-content: center; }
+.discovery-flower-art { width: 88px; height: 88px; display: grid; place-items: center; margin: 5px auto 11px; border: 1px solid #ecdfea; border-radius: 28px; background: radial-gradient(circle at 36% 27%, #fff, #f5e9f5 68%, #f9ece2); box-shadow: 0 8px 20px rgba(93,64,100,.1); font-size: 48px; animation: flower-bloom-in .5s ease-out; }
+.discovery-seed-card { display: flex; align-items: center; gap: 11px; margin: 14px 0 5px; padding: 12px; border: 1px solid #eadfea; border-radius: 13px; background: linear-gradient(110deg, #fbf5fc, #fffaf1); text-align: left; }
+.discovery-seed-card > span { width: 39px; height: 39px; display: grid; place-items: center; border-radius: 12px; background: #f1e7f3; font-size: 21px; }
+.discovery-seed-card b, .discovery-seed-card small { display: block; }
+.discovery-seed-card b { color: #52365c; font-size: 12px; }
+.discovery-seed-card small { margin-top: 4px; color: #897f8b; font-size: 9px; }
+.flower-discovery-dialog .adventure-actions { flex-wrap: wrap; gap: 8px; }
+.flower-discovery-dialog .adventure-actions button { flex: 1 1 140px; }
+.flower-planter-dialog { max-width: 510px; }
+.planter-seed-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.planter-seed-option { min-width: 0; display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 9px; border: 1px solid #ece2ed; border-radius: 12px; background: #fff; text-align: left; cursor: pointer; transition: border-color .15s ease, background .15s ease, transform .15s ease; }
+.planter-seed-option:hover:not(:disabled) { transform: translateY(-1px); border-color: #c7a9d0; background: #fcf7fd; }
+.planter-seed-option.is-selected { border-color: #e2c98f; background: #fffaf0; cursor: default; }
+.planter-flower-icon { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 11px; background: color-mix(in srgb, var(--flower-color) 14%, white); font-size: 20px; }
+.planter-seed-option > span:nth-child(2) { min-width: 0; }
+.planter-seed-option b, .planter-seed-option small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.planter-seed-option b { color: #52365c; font-size: 9px; }
+.planter-seed-option small { margin-top: 3px; color: #8b818e; font-size: 8px; }
+.planter-choice-mark { color: #8f7198; font-size: 8px; white-space: nowrap; }
+@keyframes flower-bloom-in { 0% { transform: scale(.62) translateY(8px); opacity: .45; } 75% { transform: scale(1.08); } 100% { transform: scale(1); opacity: 1; } }
 @media (max-width: 880px) {
-  .camp-display-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .collection-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .flower-seed-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 620px) {
-  .garden-camp { padding: 14px; }
-  .camp-heading { align-items: flex-start; flex-direction: column; gap: 11px; }
-  .camp-heading h2 { font-size: 18px; }
-  .camp-totals { width: 100%; }
-  .camp-totals span { flex: 1; }
-  .camp-landscape { padding: 23px 9px 11px; }
-  .camp-display-slots { gap: 6px; }
-  .camp-display-slot { grid-template-columns: 32px minmax(0, 1fr); min-height: 82px; gap: 5px; padding: 7px; }
-  .camp-slot-scene { width: 32px; height: 32px; border-radius: 10px; font-size: 18px; }
-  .camp-slot-copy b { font-size: 9px; }
-  .camp-slot-copy small { font-size: 8px; }
-  .collection-heading { align-items: flex-start; flex-direction: column; gap: 5px; }
-  .collection-grid { gap: 6px; }
-  .keepsake-card { gap: 6px; padding: 7px; }
+  .personal-flower-garden { padding: 14px; }
+  .personal-garden-heading { align-items: flex-start; flex-direction: column; gap: 11px; }
+  .personal-garden-heading h2 { font-size: 18px; }
+  .flower-garden-stats { width: 100%; gap: 5px; }
+  .flower-garden-stats span { min-width: 0; flex: 1; padding: 7px; }
+  .flower-garden-stats b { font-size: 11px; }
+  .flower-bed-scene { padding: 19px 8px 10px; }
+  .flower-bed-grid { gap: 6px; }
+  .flower-plot-cell { min-height: 101px; padding: 7px 4px 6px; border-radius: 12px; }
+  .plot-plant-icon { min-height: 40px; font-size: 29px; }
+  .flower-plot-cell > b { font-size: 8px; }
+  .flower-plot-cell > small { font-size: 7px; }
+  .flower-seed-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .seed-inventory-heading { align-items: flex-start; flex-direction: column; gap: 5px; }
+  .seed-inventory-heading > span { text-align: left; }
+  .planter-seed-grid { grid-template-columns: 1fr; }
+  .flower-discovery-dialog .adventure-actions { flex-direction: column-reverse; }
+  .flower-discovery-dialog .adventure-actions button { width: 100%; }
 }
 
 .journey-stop[role="button"] { cursor: pointer; transition: transform .16s ease, box-shadow .16s ease; }
@@ -1142,20 +1155,6 @@ body.has-adventure { overflow: hidden; }
 .adventure-topline span { color: #e4ae53; font-size: 15px; }
 .adventure-dialog h2 { margin: 0 0 7px; color: #43294b; font-size: 21px; }
 .adventure-intro { margin: 0 0 19px; color: #77707b; font-size: 12px; line-height: 1.65; }
-.adventure-progress { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; color: #7b7180; font-size: 10px; }
-.adventure-progress b { color: #593a65; font-size: 11px; font-variant-numeric: tabular-nums; }
-.adventure-choices { display: grid; gap: 8px; }
-.adventure-choice { width: 100%; min-height: 62px; display: grid; grid-template-columns: 38px minmax(0, 1fr) 25px; align-items: center; gap: 10px; padding: 9px 11px; border: 1px solid #ebe3ed; border-radius: 13px; background: linear-gradient(110deg, #fbf7fc, #fffefa); text-align: left; cursor: pointer; transition: transform .16s ease, border-color .16s ease, background .16s ease; }
-.adventure-choice:hover:not(:disabled) { transform: translateY(-1px); border-color: #d2bdd9; background: #f8f0fa; }
-.adventure-choice:disabled { cursor: default; }
-.adventure-choice.is-found { border-color: #e7d8ba; background: linear-gradient(110deg, #fff8e8, #fffefa); }
-.adventure-choice-icon { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 11px; background: #f0e8f4; font-size: 19px; }
-.adventure-choice.is-found .adventure-choice-icon { background: #f8edcf; }
-.adventure-choice b, .adventure-choice small { display: block; }
-.adventure-choice b { color: #49354f; font-size: 11px; }
-.adventure-choice small { margin-top: 3px; color: #89818b; font-size: 9px; }
-.adventure-choice-mark { color: #a78bae; font-size: 17px; text-align: center; }
-.adventure-choice.is-found .adventure-choice-mark { color: #9c7730; }
 .adventure-result { min-height: 18px; margin: 12px 0 7px; color: #7c6b80; font-size: 10px; line-height: 1.5; }
 .adventure-actions { display: flex; justify-content: flex-end; }
 .adventure-actions .secondary { min-height: 34px; font-size: 11px; }

@@ -110,34 +110,38 @@ test("garden counts unique dates, independently of transaction amount", () => {
   assert.equal(service.getGardenDays(records).length, 3);
 });
 
-test("garden camp display saves one collectible in each available display slot", () => {
-  const storage = createMemoryStorage();
-  const service = createMockLedgerService({ storage });
-  const initial = service.getGardenAdventure();
-  assert.deepEqual(initial.campDisplay, { badge: "", companion: "", postcard: "", landmark: "" });
-  const state = {
-    ...initial,
-    unlockedCount: 6,
-    explored: [0, 1, 2, 3, 4],
-    campDisplay: {
-      badge: "4-badge",
-      companion: "2-companion",
-      postcard: "0-postcard",
-      landmark: "landmark-5",
-      unknown: "unexpected-value"
-    }
-  };
-  assert.equal(service.setGardenAdventure(state), true);
-  assert.deepEqual(service.getGardenAdventure().campDisplay, {
-    badge: "4-badge",
-    companion: "2-companion",
-    postcard: "0-postcard",
-    landmark: "landmark-5"
+test("garden progress migrates forward without retaining retired display items", () => {
+  const storage = createMemoryStorage({
+    "huarefa-mock:demo-user:garden-adventure:v1": JSON.stringify({
+      unlockedCount: 3,
+      explored: [0, 1],
+      campDisplay: { badge: "1-badge", companion: "0-companion" }
+    })
   });
+  const service = createMockLedgerService({ storage });
+  assert.deepEqual(service.getGardenAdventure(), { unlockedCount: 3, explored: [0, 1] });
+  const state = { unlockedCount: 3, explored: [0, 1, 2] };
+  assert.equal(service.setGardenAdventure(state), true);
+  assert.deepEqual(service.getGardenAdventure(), state);
+  assert.equal(JSON.parse(storage.getItem("huarefa-mock:demo-user:garden-adventure:v1")).campDisplay, undefined);
+});
+
+test("garden flower plot persists nine cells and rejects invalid plant data", () => {
+  const service = createMockLedgerService({ storage: createMemoryStorage() });
+  const emptyPlot = Array(9).fill(null);
+  assert.deepEqual(service.getGardenPlot(), emptyPlot);
+  const planted = emptyPlot.slice();
+  planted[0] = { flowerIndex: 0, plantedAtCount: 4 };
+  planted[8] = { flowerIndex: 19, plantedAtCount: 12 };
+  assert.equal(service.setGardenPlot(planted), true);
+  assert.deepEqual(service.getGardenPlot(), planted);
+  assert.equal(service.setGardenPlot([{ flowerIndex: 20, plantedAtCount: 0 }]), false);
+  assert.deepEqual(service.getGardenPlot(), planted);
 });
 
 test("garden journey opens its next area after every three saved records", () => {
   assert.equal(GARDEN_DESTINATIONS.length, 20);
+  assert.ok(GARDEN_DESTINATIONS.every((destination) => destination.flowerName && destination.flowerIcon && destination.flowerColor));
   assert.deepEqual(
     [0, 1, 2, 3, 6].map((count) => getGardenProgress(count).unlockedCount),
     [1, 1, 1, 2, 3]

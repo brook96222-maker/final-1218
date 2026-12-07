@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f3effa">
   <title>花惹發｜個人記帳</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=flower-mark-1">
-  <link rel="stylesheet" href="styles.css?v=market-budget-1">
+  <link rel="stylesheet" href="styles.css?v=garden-plant-1">
 </head>
 <body>
   <section id="auth-view" class="auth-view" hidden aria-labelledby="auth-title">
@@ -198,29 +198,45 @@
           <div>
             <p class="eyebrow">YOUR GARDEN · A MAP OF YOUR HABITS</p>
             <h1>花園全景</h1>
-            <p class="muted">每累積 3 筆收支記帳，地圖下一站就會亮起；點站點解鎖並開始探索。</p>
+            <p class="muted">每記下 3 筆收支，就能點亮地圖下一站；帶回新花種，慢慢種成自己的花園。</p>
           </div>
         </div>
 
         <div class="garden-map-stats">
           <article class="map-stat"><span class="map-stat-icon">☀</span><span><small>累積記帳筆數</small><b id="map-record-days">0 筆</b></span></article>
-          <article class="map-stat"><span class="map-stat-icon">✿</span><span><small>已解鎖花園</small><b id="map-active-zones">1 / 20 區</b></span></article>
+          <article class="map-stat"><span class="map-stat-icon">✿</span><span><small>已探索地圖</small><b id="map-active-zones">1 / 20 區</b></span></article>
           <article class="map-stat"><span class="map-stat-icon">↗</span><span><small id="map-month-label">本月支出</small><b id="map-month-expense">NT$ 0</b></span></article>
         </div>
+
+        <section class="personal-flower-garden panel" id="personal-flower-garden" tabindex="-1" aria-labelledby="personal-garden-title">
+          <div class="personal-garden-heading">
+            <div><p class="eyebrow">YOUR GROWING FLOWER PATCH</p><h2 id="personal-garden-title">我的花圃</h2><p class="muted" id="personal-garden-guide">點選一格空土，挑選已發現的花種。每新增一筆記帳，花朵就會成長一階。</p></div>
+            <div class="flower-garden-stats"><span>已發現花種 <b id="flower-variety-count">1 / 20</b></span><span>正在種植 <b id="flower-planted-count">0 格</b></span><span>盛開中 <b id="flower-bloom-count">0 朵</b></span></div>
+          </div>
+          <div class="flower-bed-scene">
+            <div class="flower-bed-sun" aria-hidden="true">☀</div>
+            <div class="flower-bed-hills" aria-hidden="true"><span></span><span></span></div>
+            <div class="flower-bed-grid" id="flower-bed" aria-label="九格個人花圃"></div>
+          </div>
+          <div class="flower-seed-inventory">
+            <div class="seed-inventory-heading"><div><h3>種子收藏</h3><p>探索地圖可以找到新的花種。</p></div><span id="flower-next-seed-hint">下一包種子等待地圖探索</span></div>
+            <div class="flower-seed-grid" id="flower-seed-grid" aria-live="polite"></div>
+          </div>
+        </section>
 
         <section class="garden-map-panel panel">
           <div class="garden-map-toolbar">
             <div>
               <div class="map-kicker"><span></span> MY GARDEN MAP</div>
-              <h2>遠行花園 · 20 個景點</h2>
-              <p id="map-expansion-copy">每累積 3 筆紀錄後，點擊待開啟的地圖站點即可解鎖。</p>
+              <h2>遠行花園 · 20 個探索區域</h2>
+              <p id="map-expansion-copy">每記帳 3 筆，地圖下一站會亮起；點開區域尋找新花種。</p>
             </div>
             <label class="map-month-picker"><span>花圃收支月份</span><input id="garden-month" type="month"></label>
           </div>
 
           <div class="garden-world" id="garden-world" data-stage="0" aria-label="長距離花園地圖；達成記帳條件後，點擊待開啟站點解鎖並探索">
             <svg class="journey-art" id="journey-art" viewBox="0 0 1000 1964" preserveAspectRatio="none" aria-hidden="true"></svg>
-            <ol class="garden-journey" id="garden-journey" aria-label="二十站花園旅程"></ol>
+            <ol class="garden-journey" id="garden-journey" aria-label="逐步探索的二十區花園地圖"></ol>
             <svg class="world-art" viewBox="0 0 1000 590" preserveAspectRatio="none" aria-hidden="true">
               <defs>
                 <linearGradient id="world-ground" x1="0" y1="0" x2=".9" y2="1"><stop offset="0" stop-color="#ecdff1"/><stop offset=".58" stop-color="#e2d0e8"/><stop offset="1" stop-color="#d8c5df"/></linearGradient>
@@ -263,37 +279,30 @@
           <div class="garden-detail-total"><small id="map-detail-total-label">本月支出</small><strong id="map-detail-total">NT$ 0</strong><span id="map-detail-meta">0 筆紀錄</span></div>
           <div class="garden-detail-records"><div class="panel-title"><div><h2>這片花圃的記帳</h2><small id="map-detail-record-caption">依日期顯示最近紀錄</small></div><button class="link" data-go="report">查看完整回顧 →</button></div><div id="map-detail-record-list" class="records"></div></div>
         </section>
-        <section class="garden-camp panel" id="garden-camp" tabindex="-1" aria-labelledby="garden-camp-title">
-          <div class="camp-heading">
-            <div><p class="eyebrow">YOUR LITTLE GARDEN CAMP</p><h2 id="garden-camp-title">我的花園營地</h2><p class="muted">探索後帶回徽章、旅伴與明信片，挑選喜歡的收藏佈置營地。</p></div>
-            <div class="camp-totals"><span>旅途收藏 <b id="garden-keepsake-total">0</b></span><span>營地地標 <b id="garden-landmark-total">0 / 4</b></span></div>
-          </div>
-          <div class="camp-landscape">
-            <div class="camp-skyline" aria-hidden="true"><span>✦</span><span>☾</span><span>✧</span></div>
-            <div class="camp-landscape-label"><span>✦</span> 把旅程留下來 <span>✦</span></div>
-            <div class="camp-display-slots" id="garden-camp-slots" aria-live="polite"></div>
-            <p class="camp-landmark-progress" id="garden-landmark-progress">探索景點，收集營地地標。</p>
-          </div>
-          <section class="garden-collection" aria-labelledby="garden-collection-title">
-            <div class="collection-heading"><div><h3 id="garden-collection-title">旅程收藏冊</h3><p id="garden-collection-caption">探索完成後，收藏會收進這裡。</p></div><span class="collection-note">每站探索 · 3 件紀念</span></div>
-            <div class="collection-tabs" id="garden-collection-tabs" role="group" aria-label="收藏品分類"></div>
-            <div class="collection-grid" id="garden-collection-grid" aria-live="polite"></div>
-          </section>
-        </section>
-        <p class="garden-map-note">每累積 3 筆紀錄，點擊地圖上「待你開啟」的站點即可解鎖；進入後可收集景點印記，與消費金額無關。</p>
+        <p class="garden-map-note">每累積 3 筆記帳，點擊地圖上亮起的區域即可探索並帶回新花種。已種花朵每新增一筆記錄就成長一階，不看金額。</p>
       </section>
     </main>
   </div>
-  <div class="adventure-layer" id="garden-adventure-layer" hidden>
-    <button class="adventure-backdrop" id="adventure-backdrop" type="button" aria-label="關閉花園探索視窗"></button>
-    <section class="adventure-dialog" id="garden-adventure-dialog" role="dialog" aria-modal="true" aria-labelledby="adventure-title" tabindex="-1">
-      <div class="adventure-topline"><span aria-hidden="true">✦</span> 花園探索</div>
-      <h2 id="adventure-title">探索新景點</h2>
-      <p class="adventure-intro" id="adventure-intro">選擇一個角落，找出藏在景點裡的紀念物。</p>
-      <div class="adventure-progress"><span>找到的景點印記</span><b id="adventure-count">0 / 3</b></div>
-      <div class="adventure-choices" id="adventure-choices"></div>
-      <p class="adventure-result" id="adventure-result" aria-live="polite"></p>
-      <div class="adventure-actions"><button class="secondary" id="close-adventure" type="button">稍後繼續</button></div>
+  <div class="adventure-layer" id="garden-discovery-layer" hidden>
+    <button class="adventure-backdrop" id="discovery-backdrop" type="button" aria-label="關閉新花種視窗"></button>
+    <section class="adventure-dialog flower-discovery-dialog" id="garden-discovery-dialog" role="dialog" aria-modal="true" aria-labelledby="discovery-title" tabindex="-1">
+      <div class="adventure-topline"><span aria-hidden="true">✿</span> 新區域探索</div>
+      <div class="discovery-flower-art" id="discovery-flower-art" aria-hidden="true">🌼</div>
+      <h2 id="discovery-title">發現一種新花</h2>
+      <p class="adventure-intro" id="discovery-intro"></p>
+      <div class="discovery-seed-card"><span>🌱</span><div><b id="discovery-seed-name">朝露雛菊</b><small id="discovery-seed-caption">新的花種已放進種子收藏</small></div></div>
+      <p class="adventure-result" id="discovery-result" aria-live="polite"></p>
+      <div class="adventure-actions"><button class="secondary" id="close-discovery" type="button">繼續探索地圖</button><button class="primary" id="discovery-to-garden" type="button">去我的花圃種下</button></div>
+    </section>
+  </div>
+  <div class="adventure-layer" id="flower-planter-layer" hidden>
+    <button class="adventure-backdrop" id="planter-backdrop" type="button" aria-label="關閉花種選擇"></button>
+    <section class="adventure-dialog flower-planter-dialog" id="flower-planter-dialog" role="dialog" aria-modal="true" aria-labelledby="planter-title" tabindex="-1">
+      <div class="adventure-topline"><span aria-hidden="true">🌱</span> 花圃種植</div>
+      <h2 id="planter-title">為這格挑一種花</h2>
+      <p class="adventure-intro" id="planter-intro">選擇種子，種進你的小花圃。</p>
+      <div class="planter-seed-grid" id="planter-seed-grid"></div>
+      <div class="adventure-actions"><button class="secondary" id="close-planter" type="button">返回花圃</button></div>
     </section>
   </div>
   <dialog class="confirm-dialog" id="delete-account-dialog" aria-labelledby="delete-dialog-title">
@@ -306,6 +315,6 @@
     <div class="dialog-actions"><button class="secondary" id="cancel-delete-account" type="button">取消</button><button class="danger-button" id="confirm-delete-account" type="button" disabled>確認刪除</button></div>
   </dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="app.js?v=garden-camp-1"></script>
+  <script type="module" src="app.js?v=garden-plant-1"></script>
 </body>
 </html>

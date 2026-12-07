@@ -187,56 +187,39 @@ export function createMockLedgerService(options = {}) {
     const explored = Array.isArray(saved && saved.explored)
       ? Array.from(new Set(saved.explored.filter((index) => Number.isInteger(index) && index >= 0 && index < unlockedCount)))
       : [];
-    const found = saved && saved.found && typeof saved.found === "object" && !Array.isArray(saved.found) ? saved.found : {};
-    const safeFound = {};
-    Object.keys(found).forEach((key) => {
-      const index = Number(key);
-      if (!Number.isInteger(index) || index < 0 || index >= unlockedCount || explored.includes(index) || !Array.isArray(found[key])) return;
-      safeFound[index] = Array.from(new Set(found[key].filter((choice) => Number.isInteger(choice) && choice >= 0 && choice < 3))).slice(0, 3);
-    });
-    const campDisplay = normalizeCampDisplay(saved && saved.campDisplay);
-    return { unlockedCount, explored, found: safeFound, campDisplay };
-  }
-
-  function normalizeCampDisplay(value) {
-    const slots = { badge: "", companion: "", postcard: "", landmark: "" };
-    const allowed = {
-      badge: /^\d{1,2}-badge$/,
-      companion: /^\d{1,2}-companion$/,
-      postcard: /^\d{1,2}-postcard$/,
-      landmark: /^landmark-(?:5|10|15|20)$/
-    };
-    const source = value && typeof value === "object" && !Array.isArray(value) ? value : {};
-    Object.keys(slots).forEach((slot) => {
-      const itemId = typeof source[slot] === "string" ? source[slot].slice(0, 40) : "";
-      if (allowed[slot].test(itemId)) slots[slot] = itemId;
-    });
-    // Older previews stored one featured item as a string. Keep it when it
-    // matches one of the new collectible IDs.
-    if (typeof value === "string") {
-      Object.keys(slots).some((slot) => {
-        if (allowed[slot].test(value)) {
-          slots[slot] = value;
-          return true;
-        }
-        return false;
-      });
-    }
-    return slots;
+    return { unlockedCount, explored };
   }
 
   function setGardenAdventure(state) {
     if (!state || !Number.isInteger(state.unlockedCount) || state.unlockedCount < 1 || state.unlockedCount > 20 || !Array.isArray(state.explored)) return false;
     const explored = Array.from(new Set(state.explored.filter((index) => Number.isInteger(index) && index >= 0 && index < state.unlockedCount)));
-    const found = state.found && typeof state.found === "object" && !Array.isArray(state.found) ? state.found : {};
-    const safeFound = {};
-    Object.keys(found).forEach((key) => {
-      const index = Number(key);
-      if (!Number.isInteger(index) || index < 0 || index >= state.unlockedCount || explored.includes(index) || !Array.isArray(found[key])) return;
-      safeFound[index] = Array.from(new Set(found[key].filter((choice) => Number.isInteger(choice) && choice >= 0 && choice < 3))).slice(0, 3);
+    return write("garden-adventure", { unlockedCount: state.unlockedCount, explored });
+  }
+
+  function getGardenPlot() {
+    const saved = read("garden-plot", []);
+    if (!Array.isArray(saved)) return Array(9).fill(null);
+    return Array.from({ length: 9 }, (_, index) => {
+      const cell = saved[index];
+      if (!cell || !Number.isInteger(cell.flowerIndex) || cell.flowerIndex < 0 || cell.flowerIndex >= 20 ||
+          !Number.isSafeInteger(cell.plantedAtCount) || cell.plantedAtCount < 0) return null;
+      return { flowerIndex: cell.flowerIndex, plantedAtCount: cell.plantedAtCount };
     });
-    const campDisplay = normalizeCampDisplay(state.campDisplay);
-    return write("garden-adventure", { unlockedCount: state.unlockedCount, explored, found: safeFound, campDisplay });
+  }
+
+  function setGardenPlot(cells) {
+    if (!Array.isArray(cells) || cells.length !== 9) return false;
+    const safeCells = [];
+    for (const cell of cells) {
+      if (cell === null) {
+        safeCells.push(null);
+        continue;
+      }
+      if (!cell || !Number.isInteger(cell.flowerIndex) || cell.flowerIndex < 0 || cell.flowerIndex >= 20 ||
+          !Number.isSafeInteger(cell.plantedAtCount) || cell.plantedAtCount < 0) return false;
+      safeCells.push({ flowerIndex: cell.flowerIndex, plantedAtCount: cell.plantedAtCount });
+    }
+    return write("garden-plot", safeCells);
   }
 
   function getPromptDismissedDate() {
@@ -256,7 +239,7 @@ export function createMockLedgerService(options = {}) {
   }
 
   function deleteAllUserData() {
-    const names = ["transactions", "category-rules", "watched-category", "garden-days", "garden-adventure", "prompt-dismissed-date", "monthly-budgets"];
+    const names = ["transactions", "category-rules", "watched-category", "garden-days", "garden-adventure", "garden-plot", "prompt-dismissed-date", "monthly-budgets"];
     names.forEach((name) => { delete memory[name]; });
     if (!storage) {
       persistenceAvailable = false;
@@ -288,6 +271,8 @@ export function createMockLedgerService(options = {}) {
     markGardenDay,
     getGardenAdventure,
     setGardenAdventure,
+    getGardenPlot,
+    setGardenPlot,
     getPromptDismissedDate,
     dismissPrompt,
     getStatus,

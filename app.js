@@ -35,19 +35,6 @@ const GARDEN_ZONES = [
   { category: "其他", name: "靈感角落", icon: "✨", className: "zone-other", caption: "其他生活花費" },
   { category: "收入", name: "豐收小屋", icon: "🏡", className: "zone-income", caption: "生活費、薪資與其他收入" }
 ];
-const GARDEN_LANDMARKS = [
-  { at: 5, id: "landmark-5", icon: "⛺", name: "花瓣營帳", caption: "五站旅程的第一個落腳處" },
-  { at: 10, id: "landmark-10", icon: "🔥", name: "星光營火", caption: "一起分享旅途故事" },
-  { at: 15, id: "landmark-15", icon: "🎐", name: "風鈴花亭", caption: "聽見高原吹來的風" },
-  { at: 20, id: "landmark-20", icon: "🗼", name: "雲端燈塔", caption: "為二十站旅程點亮終點" }
-];
-const GARDEN_COMPANIONS = ["🦋", "🐿️", "🐈", "🐇", "🦉", "🐝", "🐢", "🐦"];
-const COLLECTION_FILTERS = [
-  { id: "badge", label: "景點徽章" },
-  { id: "companion", label: "小旅伴" },
-  { id: "postcard", label: "明信片" },
-  { id: "landmark", label: "營地地標" }
-];
 const $ = function(selector, root) { return (root || document).querySelector(selector); };
 const $$ = function(selector, root) { return Array.from((root || document).querySelectorAll(selector)); };
 const today = new Date();
@@ -65,7 +52,8 @@ let watchedCategory = mockLedger.getWatchedCategory();
 let gardenSelectedCategory = "伙食費";
 let gardenAdventure = mockLedger.getGardenAdventure();
 let activeAdventureIndex = -1;
-let gardenCollectionFilter = "badge";
+let gardenPlot = mockLedger.getGardenPlot();
+let activePlotCell = -1;
 let toastTimeout;
 
 function localDate(date) {
@@ -374,15 +362,19 @@ function renderGardenJourney(progress) {
     const isUnlocked = index < progress.unlockedCount;
     const isNext = index === progress.unlockedCount;
     const state = isCurrent ? "is-current" : isUnlocked ? "is-reached" : isNext ? "is-next" : "is-locked";
-    const isExplored = gardenAdventure.explored.includes(index);
     const isPending = isNext && progress.waitingForConfirmation;
-    const canExplore = isUnlocked;
-    const status = isCurrent && !isExplored ? "待探索" : isCurrent ? "目前所在" : isUnlocked ? (isExplored ? "探索完成" : "已開放") : isPending ? "待你開啟" : isNext ? "還差 " + progress.remaining + " 筆" : "待解鎖";
-    const spokenStatus = isCurrent ? (isExplored ? "目前所在區域，探索完成，可重溫收藏" : "目前所在區域，點擊探索") : isUnlocked ? (isExplored ? "已開放，探索完成，可重溫收藏" : "已開放，點擊繼續探索") : isPending ? "已達記帳條件，點擊地圖站點解鎖並探索" : "記滿 " + destination.unlockAt + " 筆即可解鎖";
-    return '<li class="journey-stop ' + state + (isPending ? " is-pending" : "") + (isExplored ? " is-explored" : "") + (index % 2 === 0 ? " side-left" : " side-right") + '" style="--row:' + (index + 1) + '"' + (canExplore || isPending ? ' role="button" tabindex="0" data-map-destination="' + index + '"' : ' aria-disabled="true"') + ' aria-label="第 ' + (index + 1) + ' 站，' + safe(destination.name + "，" + spokenStatus) + '">' +
+    const hasSeed = index === 0 || gardenAdventure.explored.includes(index);
+    const isHidden = !isUnlocked && !isPending;
+    const canExplore = isUnlocked || isPending;
+    const status = isHidden ? (isNext ? "還差 " + progress.remaining + " 筆" : "尚未探索") : isPending ? "點擊開花" : hasSeed ? "花種已發現" : "尋找花種";
+    const spokenStatus = isHidden ? (isNext ? "記滿 " + destination.unlockAt + " 筆，即可探索這個區域" : "尚未探索的區域") : hasSeed ? "已找到「" + destination.flowerName + "」花種，點擊查看" : "區域已開放，點擊探索並找到「" + destination.flowerName + "」";
+    const name = isHidden ? "未知花園" : destination.name;
+    const caption = isHidden ? "繼續記帳，逐步揭開地圖" : destination.flowerName + " · " + destination.caption;
+    const icon = isHidden ? "🔒" : destination.icon;
+    return '<li class="journey-stop ' + state + (isPending ? " is-pending" : "") + (hasSeed ? " is-explored" : "") + (isHidden ? " is-hidden" : "") + (index % 2 === 0 ? " side-left" : " side-right") + '" style="--row:' + (index + 1) + '"' + (canExplore ? ' role="button" tabindex="0" data-map-destination="' + index + '"' : ' aria-disabled="true"') + ' aria-label="第 ' + (index + 1) + ' 區，' + safe(name + "，" + spokenStatus) + '">' +
       '<span class="journey-index">' + String(index + 1).padStart(2, "0") + '</span>' +
-      '<span class="journey-icon" aria-hidden="true">' + destination.icon + '</span>' +
-      '<span class="journey-copy"><b>' + safe(destination.name) + '</b><small>' + safe(destination.caption) + '</small></span>' +
+      '<span class="journey-icon" aria-hidden="true">' + icon + '</span>' +
+      '<span class="journey-copy"><b>' + safe(name) + '</b><small>' + safe(caption) + '</small></span>' +
       '<span class="journey-status">' + safe(status) + '</span></li>';
   }).join("");
 }
@@ -405,18 +397,18 @@ function renderGardenMap() {
   $("#map-active-zones").textContent = expansion.unlockedCount + " / " + expansion.total + " 區";
   $("#map-month-label").textContent = monthName + "支出";
   $("#map-month-expense").textContent = formatMoney(monthTotals.expense);
-  $("#map-expansion-copy").textContent = "點擊地圖站點，可解鎖新景點或繼續探索已開放景點。";
+  $("#map-expansion-copy").textContent = "每記帳 3 筆，地圖下一站會亮起；點開區域尋找新花種。";
   const nextMessage = expansion.waitingForConfirmation
-    ? "條件已達成，點地圖上的「" + expansion.next.name + "」即可解鎖並開始探索。"
+    ? "條件已達成，點擊「" + expansion.next.name + "」，探索新區域並帶回「" + expansion.next.flowerName + "」。"
     : expansion.next
-      ? "再記 " + expansion.remaining + " 筆，下一站「" + expansion.next.name + "」就會亮起。"
-      : "二十個景點都已開放，點擊已探索站點可以重溫紀念物。";
-  $("#map-stage-title").textContent = "第 " + (expansion.currentIndex + 1) + " 站 · " + expansion.current.name;
+      ? "再記 " + expansion.remaining + " 筆，下一區就會亮起，等你找到新花種。"
+      : "整張地圖已探索完成！二十種花都能種進你的花圃。";
+  $("#map-stage-title").textContent = "第 " + (expansion.currentIndex + 1) + " 區 · " + expansion.current.name;
   $("#map-stage-next").textContent = nextMessage;
   $("#map-stage-progress").setAttribute("aria-valuenow", String(expansion.progress));
   $("#map-stage-progress").setAttribute("aria-valuetext", expansion.progress + "%，" + nextMessage);
   $("#map-stage-progress span").style.width = expansion.progress + "%";
-  $("#map-stage-progress").setAttribute("aria-label", expansion.waitingForConfirmation ? "已達解鎖條件，點擊地圖上的下一站即可解鎖" : "下一個花園解鎖進度");
+  $("#map-stage-progress").setAttribute("aria-label", expansion.waitingForConfirmation ? "已達探索條件，點擊地圖上的下一區即可帶回新花種" : "下一個花園探索進度");
   $("#garden-world").dataset.stage = String(expansion.currentIndex);
   renderGardenJourney(expansion);
 
@@ -450,117 +442,120 @@ function renderGardenMap() {
   $("#map-detail-record-list").innerHTML = latest.length
     ? latest.map(function(item) { return recordMarkup(item, false); }).join("")
     : '<div class="map-empty"><span aria-hidden="true">🌱</span><b>這片花圃還在等第一筆紀錄</b><small>記帳後，這裡會整理「' + safe(selectedZone.category) + '」的收支。</small></div>';
-  renderGardenCamp();
+  renderPersonalGarden();
 }
 
-function getGardenCollection() {
-  const items = [];
-  gardenAdventure.explored.forEach(function(index) {
-    const destination = GARDEN_DESTINATIONS[index];
-    if (!destination) return;
-    items.push({ id: index + "-badge", type: "badge", icon: destination.icon, name: destination.name + "徽章", caption: "景點紀念章 · " + destination.name });
-    items.push({ id: index + "-companion", type: "companion", icon: GARDEN_COMPANIONS[index % GARDEN_COMPANIONS.length], name: destination.name + "旅伴", caption: "小旅伴 · 陪你繼續旅行" });
-    items.push({ id: index + "-postcard", type: "postcard", icon: "📮", name: destination.name + "明信片", caption: "旅途明信片 · " + destination.caption });
-  });
-  const exploredCount = gardenAdventure.explored.length;
-  GARDEN_LANDMARKS.forEach(function(landmark) {
-    if (exploredCount >= landmark.at) items.push({ id: landmark.id, type: "landmark", icon: landmark.icon, name: landmark.name, caption: "探索 " + landmark.at + " 個景點解鎖 · " + landmark.caption });
-  });
-  return items;
+function availableFlowerIndices() {
+  return Array.from(new Set([0].concat(gardenAdventure.explored)))
+    .filter(function(index) { return Number.isInteger(index) && index >= 0 && index < gardenAdventure.unlockedCount; })
+    .sort(function(a, b) { return a - b; });
 }
 
-function renderGardenCamp() {
-  const collection = getGardenCollection();
-  const displayed = gardenAdventure.campDisplay || { badge: "", companion: "", postcard: "", landmark: "" };
-  const exploredCount = gardenAdventure.explored.length;
-  const nextLandmark = GARDEN_LANDMARKS.find(function(landmark) { return exploredCount < landmark.at; });
-  const ownedLandmarks = collection.filter(function(item) { return item.type === "landmark"; }).length;
-  const filter = COLLECTION_FILTERS.some(function(item) { return item.id === gardenCollectionFilter; }) ? gardenCollectionFilter : "badge";
-  const selectedFilter = COLLECTION_FILTERS.find(function(item) { return item.id === filter; });
-  const visibleItems = collection.filter(function(item) { return item.type === filter; });
+function renderPersonalGarden() {
+  gardenPlot = mockLedger.getGardenPlot();
+  const flowerIndices = availableFlowerIndices();
+  let plantedCount = 0;
+  let bloomCount = 0;
+  const stages = ["種子", "發芽", "花苞", "盛開"];
+  const stageIcons = ["🌰", "🌱", "🌷"];
 
-  $("#garden-keepsake-total").textContent = String(collection.length - ownedLandmarks);
-  $("#garden-landmark-total").textContent = ownedLandmarks + " / " + GARDEN_LANDMARKS.length;
-  $("#garden-landmark-progress").textContent = nextLandmark
-    ? "再探索 " + (nextLandmark.at - exploredCount) + " 個景點，就能帶回「" + nextLandmark.name + "」。"
-    : "二十站旅程已完成，四座營地地標都已收藏。";
-
-  const slots = [
-    { id: "badge", label: "徽章牆", icon: "🏅", empty: "挑一枚景點徽章" },
-    { id: "companion", label: "旅伴小窩", icon: "🧸", empty: "邀一位小旅伴入住" },
-    { id: "postcard", label: "旅行留言板", icon: "💌", empty: "掛上一張旅途明信片" },
-    { id: "landmark", label: "營地地標", icon: "🏕️", empty: nextLandmark ? "探索 5 個景點後開放" : "選擇一座營地地標" }
-  ];
-  $("#garden-camp-slots").innerHTML = slots.map(function(slot) {
-    const item = collection.find(function(candidate) { return candidate.id === displayed[slot.id]; });
-    return '<article class="camp-display-slot slot-' + slot.id + (item ? " is-filled" : "") + '">' +
-      '<div class="camp-slot-scene" aria-hidden="true">' + (item ? item.icon : slot.icon) + '</div>' +
-      '<div class="camp-slot-copy"><b>' + safe(slot.label) + '</b><small>' + safe(item ? item.name : slot.empty) + '</small></div>' +
-      (item ? '<button class="camp-remove" type="button" data-camp-slot-clear="' + slot.id + '" aria-label="從' + safe(slot.label) + '取下' + safe(item.name) + '">取下</button>' : '') +
-      '</article>';
+  $("#flower-bed").innerHTML = gardenPlot.map(function(cell, index) {
+    if (!cell) {
+      return '<button class="flower-plot-cell is-empty" type="button" data-plot-cell="' + index + '" aria-label="第 ' + (index + 1) + ' 格空花圃，點擊選擇花種">' +
+        '<span class="plot-cell-number">' + String(index + 1).padStart(2, "0") + '</span><span class="plot-empty-mark" aria-hidden="true">＋</span><b>空花圃</b><small>點選種花</small></button>';
+    }
+    const flower = GARDEN_DESTINATIONS[cell.flowerIndex];
+    if (!flower) return "";
+    plantedCount += 1;
+    const growth = Math.min(3, Math.max(0, transactions.length - cell.plantedAtCount));
+    if (growth === 3) bloomCount += 1;
+    const icon = growth === 3 ? flower.flowerIcon : stageIcons[growth];
+    return '<button class="flower-plot-cell is-planted growth-' + growth + '" type="button" data-plot-cell="' + index + '" style="--flower-color:' + flower.flowerColor + '" aria-label="第 ' + (index + 1) + ' 格，' + safe(flower.flowerName + "，" + stages[growth] + "，點擊查看花種") + '">' +
+      '<span class="plot-cell-number">' + String(index + 1).padStart(2, "0") + '</span><span class="plot-plant-icon" aria-hidden="true">' + icon + '</span><b>' + safe(flower.flowerName) + '</b><small>' + stages[growth] + (growth < 3 ? " · 再記 " + (3 - growth) + " 筆" : " · 花開了") + '</small><span class="flower-growth-track" aria-hidden="true"><i style="width:' + (growth / 3 * 100) + '%"></i></span></button>';
   }).join("");
 
-  $("#garden-collection-tabs").innerHTML = COLLECTION_FILTERS.map(function(item) {
-    const count = collection.filter(function(keepsake) { return keepsake.type === item.id; }).length;
-    const active = item.id === filter;
-    return '<button class="collection-tab' + (active ? " is-active" : "") + '" type="button" data-collection-filter="' + item.id + '" aria-pressed="' + active + '">' + safe(item.label) + '<span>' + count + '</span></button>';
+  const expansion = getGardenProgress(transactions.length, gardenAdventure.unlockedCount);
+  const nextHint = expansion.waitingForConfirmation
+    ? "地圖的「" + expansion.next.name + "」已亮起，點擊探索可帶回「" + expansion.next.flowerName + "」。"
+    : expansion.next
+      ? "再記 " + expansion.remaining + " 筆，地圖下一區就會帶來新花種。"
+      : "二十種花已全部發現，選擇喜歡的品種慢慢種滿花圃。";
+  $("#flower-variety-count").textContent = flowerIndices.length + " / " + GARDEN_DESTINATIONS.length;
+  $("#flower-planted-count").textContent = plantedCount + " 格";
+  $("#flower-bloom-count").textContent = bloomCount + " 朵";
+  $("#flower-next-seed-hint").textContent = nextHint;
+  $("#personal-garden-guide").textContent = "點選一格土壤，從已發現的 " + flowerIndices.length + " 種花裡挑一種。每新增一筆記帳，已種的花都會長大一階；消費金額不影響生長。";
+  $("#flower-seed-grid").innerHTML = flowerIndices.map(function(index) {
+    const flower = GARDEN_DESTINATIONS[index];
+    const grownHere = gardenPlot.filter(function(cell) { return cell && cell.flowerIndex === index; }).length;
+    return '<article class="flower-seed-card" style="--flower-color:' + flower.flowerColor + '"><span class="seed-flower-icon" aria-hidden="true">' + flower.flowerIcon + '</span><div><b>' + safe(flower.flowerName) + '</b><small>' + safe(flower.name) + ' · 種植 ' + grownHere + ' 格</small></div></article>';
   }).join("");
-  $("#garden-collection-caption").textContent = selectedFilter.label + " · " + visibleItems.length + " 件收藏。選擇一件，就能放進上方營地位置。";
-  $("#garden-collection-grid").innerHTML = visibleItems.length
-    ? visibleItems.map(function(item) {
-      const isDisplayed = displayed[item.type] === item.id;
-      return '<article class="keepsake-card' + (isDisplayed ? " is-displayed" : "") + '">' +
-        '<div class="keepsake-art" aria-hidden="true">' + item.icon + '</div>' +
-        '<div class="keepsake-copy"><b>' + safe(item.name) + '</b><small>' + safe(item.caption) + '</small></div>' +
-        '<button class="keepsake-display" type="button" data-camp-item="' + safe(item.id) + '" aria-pressed="' + isDisplayed + '"' + (isDisplayed ? " disabled" : "") + '>' + (isDisplayed ? "已展示" : "放入營地") + '</button>' +
-        '</article>';
-    }).join("")
-    : '<div class="collection-empty"><span aria-hidden="true">' + (filter === "landmark" ? "🏕️" : "🎒") + '</span><b>' + (filter === "landmark" ? "營地地標會隨旅程逐步開放" : "這個收藏格還空著") + '</b><small>' + (filter === "landmark" ? "每探索 5 個景點，就能帶回一件專屬地標。" : "完成一站探索，就能把徽章、旅伴和明信片收進來。") + '</small></div>';
 }
 
-function renderAdventure(index) {
+function renderGardenDiscovery(index, newlyFound) {
   const destination = GARDEN_DESTINATIONS[index];
   if (!destination) return;
-  const found = gardenAdventure.found[index] || [];
-  const explored = gardenAdventure.explored.includes(index);
-  const places = ["花叢深處", "小路旁", "景點角落"];
-  const keepsakes = [
-    { icon: destination.icon, name: "景點徽章" },
-    { icon: "🦋", name: "小旅伴貼紙" },
-    { icon: "📮", name: "旅途明信片" }
-  ];
-  $("#adventure-title").textContent = "探索「" + destination.name + "」";
-  $("#adventure-intro").textContent = explored
-    ? "這裡的三件紀念物都收集完成了。你可以重溫旅程，或到營地挑選收藏來佈置。"
-    : destination.caption + "。點開三個角落，找齊景點紀念物。";
-  $("#adventure-count").textContent = (explored ? 3 : Math.min(3, found.length)) + " / 3";
-  $("#adventure-choices").innerHTML = places.map(function(place, choice) {
-    const collected = found.includes(choice) || explored;
-    const keepsake = keepsakes[choice];
-    return '<button class="adventure-choice' + (collected ? " is-found" : "") + '" type="button" data-adventure-choice="' + choice + '"' + (collected ? " disabled" : "") + '>' +
-      '<span class="adventure-choice-icon" aria-hidden="true">' + (collected ? keepsake.icon : ["🌿", "🔎", "✨"][choice]) + '</span><span><b>' + safe(collected ? keepsake.name : place) + '</b><small>' + (collected ? "已收進旅程紀念冊" : "點一下探索這裡") + '</small></span>' +
-      '<span class="adventure-choice-mark" aria-hidden="true">' + (collected ? "✓" : "＋") + '</span></button>';
-  }).join("");
-  $("#adventure-result").textContent = explored
-    ? "收藏已放進旅程紀念冊！到「我的花園營地」挑選徽章、旅伴或明信片；每探索 5 個景點，還能帶回一座營地地標。"
-    : "每找到一件，就會收進你的旅程紀念冊。完成後可以把收藏擺進營地。";
-  $("#close-adventure").textContent = explored ? "前往我的營地" : "稍後繼續";
+  $("#discovery-flower-art").textContent = destination.flowerIcon;
+  $("#discovery-title").textContent = newlyFound ? "發現新花種！" : "重訪「" + destination.name + "」";
+  $("#discovery-intro").textContent = newlyFound
+    ? destination.caption + "。這片新區域長著一種從未見過的花。"
+    : index === 0
+      ? "這裡是你的旅程起點，第一包花種已經準備好了。"
+      : "你已經探索過這裡，這裡的花種已經收進你的種子收藏。";
+  $("#discovery-seed-name").textContent = destination.flowerName;
+  $("#discovery-seed-caption").textContent = newlyFound ? "新花種已加入種子收藏" : "已發現 · 隨時可以種進花圃";
+  $("#discovery-result").textContent = newlyFound
+    ? "回到花圃，挑一格土壤種下它。之後每記一筆帳，花朵就會往盛開再長一階。"
+    : "你可以回到花圃種植這個品種，或繼續探索地圖上的下一區。";
+  $("#discovery-to-garden").textContent = "去我的花圃種下";
 }
 
-function openGardenAdventure(index) {
+function openGardenDiscovery(index, newlyFound) {
   if (!Number.isInteger(index) || index < 0 || index >= gardenAdventure.unlockedCount) return;
   activeAdventureIndex = index;
-  renderAdventure(index);
-  $("#garden-adventure-layer").hidden = false;
+  renderGardenDiscovery(index, newlyFound);
+  $("#garden-discovery-layer").hidden = false;
   document.body.classList.add("has-adventure");
-  $("#garden-adventure-dialog").focus();
+  $("#garden-discovery-dialog").focus();
 }
 
-function closeGardenAdventure() {
-  $("#garden-adventure-layer").hidden = true;
+function closeGardenDiscovery() {
+  $("#garden-discovery-layer").hidden = true;
   document.body.classList.remove("has-adventure");
   const mapStop = $("[data-map-destination=\"" + activeAdventureIndex + "\"]");
   if (mapStop) mapStop.focus();
+}
+
+function renderFlowerPlanter(index) {
+  const cell = gardenPlot[index];
+  const currentFlower = cell ? GARDEN_DESTINATIONS[cell.flowerIndex] : null;
+  const flowers = availableFlowerIndices();
+  $("#planter-title").textContent = "第 " + (index + 1) + " 格花圃 · 選花種";
+  $("#planter-intro").textContent = currentFlower
+    ? "目前種著「" + currentFlower.flowerName + "」。選另一種花會重新種下，成長從頭開始。"
+    : "選一種已發現的花種，種進這格空土。";
+  $("#planter-seed-grid").innerHTML = flowers.map(function(flowerIndex) {
+    const flower = GARDEN_DESTINATIONS[flowerIndex];
+    const selected = cell && cell.flowerIndex === flowerIndex;
+    return '<button class="planter-seed-option' + (selected ? " is-selected" : "") + '" type="button" data-plant-flower="' + flowerIndex + '" style="--flower-color:' + flower.flowerColor + '"' + (selected ? " disabled" : "") + '>' +
+      '<span class="planter-flower-icon" aria-hidden="true">' + flower.flowerIcon + '</span><span><b>' + safe(flower.flowerName) + '</b><small>' + safe(flower.name) + '</small></span><span class="planter-choice-mark">' + (selected ? "已種下" : currentFlower ? "換種" : "種下") + '</span></button>';
+  }).join("");
+}
+
+function openFlowerPlanter(index) {
+  if (!Number.isInteger(index) || index < 0 || index >= gardenPlot.length) return;
+  activePlotCell = index;
+  renderFlowerPlanter(index);
+  $("#flower-planter-layer").hidden = false;
+  document.body.classList.add("has-adventure");
+  $("#flower-planter-dialog").focus();
+}
+
+function closeFlowerPlanter() {
+  $("#flower-planter-layer").hidden = true;
+  document.body.classList.remove("has-adventure");
+  const cell = $("[data-plot-cell=\"" + activePlotCell + "\"]");
+  if (cell) cell.focus();
 }
 
 function renderShortcuts() {
@@ -897,7 +892,10 @@ function deleteMockAccount() {
   transactions = [];
   watchedCategory = "";
   gardenAdventure = mockLedger.getGardenAdventure();
-  closeGardenAdventure();
+  gardenPlot = mockLedger.getGardenPlot();
+  $("#garden-discovery-layer").hidden = true;
+  $("#flower-planter-layer").hidden = true;
+  document.body.classList.remove("has-adventure");
   $("#delete-account-dialog").close();
   renderSession();
   toast("模擬帳號與資料已清除");
@@ -1012,16 +1010,27 @@ function initialize() {
   function activateGardenDestination(index) {
     if (!Number.isInteger(index)) return;
     const expansion = getGardenProgress(transactions.length, gardenAdventure.unlockedCount);
+    let newlyFound = false;
     if (expansion.waitingForConfirmation && expansion.next && index === expansion.unlockedCount) {
       gardenAdventure.unlockedCount += 1;
-      gardenAdventure.found = gardenAdventure.found || {};
+      newlyFound = !gardenAdventure.explored.includes(index);
+      if (newlyFound) gardenAdventure.explored.push(index);
       mockLedger.setGardenAdventure(gardenAdventure);
       updateStorageStatus();
       renderGardenMap();
-      openGardenAdventure(index);
+      openGardenDiscovery(index, true);
       return;
     }
-    if (index < gardenAdventure.unlockedCount) openGardenAdventure(index);
+    if (index < gardenAdventure.unlockedCount) {
+      newlyFound = index > 0 && !gardenAdventure.explored.includes(index);
+      if (newlyFound) {
+        gardenAdventure.explored.push(index);
+        mockLedger.setGardenAdventure(gardenAdventure);
+        updateStorageStatus();
+        renderGardenMap();
+      }
+      openGardenDiscovery(index, newlyFound);
+    }
   }
   $("#garden-journey").addEventListener("click", function(event) {
     const stop = event.target.closest("[data-map-destination]");
@@ -1034,79 +1043,51 @@ function initialize() {
     event.preventDefault();
     activateGardenDestination(Number(stop.dataset.mapDestination));
   });
-  $("#adventure-choices").addEventListener("click", function(event) {
-    const choiceButton = event.target.closest("[data-adventure-choice]");
-    if (!choiceButton || activeAdventureIndex < 0 || gardenAdventure.explored.includes(activeAdventureIndex)) return;
-    const choice = Number(choiceButton.dataset.adventureChoice);
-    const found = gardenAdventure.found[activeAdventureIndex] || [];
-    if (!Number.isInteger(choice) || choice < 0 || choice > 2 || found.includes(choice)) return;
-    gardenAdventure.found[activeAdventureIndex] = found.concat(choice);
-    if (gardenAdventure.found[activeAdventureIndex].length >= 3) {
-      gardenAdventure.explored.push(activeAdventureIndex);
-      delete gardenAdventure.found[activeAdventureIndex];
+  $("#close-discovery").addEventListener("click", closeGardenDiscovery);
+  $("#discovery-backdrop").addEventListener("click", closeGardenDiscovery);
+  $("#discovery-to-garden").addEventListener("click", function() {
+    closeGardenDiscovery();
+    const garden = $("#personal-flower-garden");
+    garden.scrollIntoView({ behavior: "smooth", block: "start" });
+    const firstPlot = $("#flower-bed [data-plot-cell]");
+    if (firstPlot) firstPlot.focus({ preventScroll: true });
+  });
+  $("#flower-bed").addEventListener("click", function(event) {
+    const cell = event.target.closest("[data-plot-cell]");
+    if (cell) openFlowerPlanter(Number(cell.dataset.plotCell));
+  });
+  $("#close-planter").addEventListener("click", closeFlowerPlanter);
+  $("#planter-backdrop").addEventListener("click", closeFlowerPlanter);
+  $("#planter-seed-grid").addEventListener("click", function(event) {
+    const button = event.target.closest("[data-plant-flower]");
+    if (!button || activePlotCell < 0) return;
+    const flowerIndex = Number(button.dataset.plantFlower);
+    if (!availableFlowerIndices().includes(flowerIndex)) return;
+    gardenPlot[activePlotCell] = { flowerIndex, plantedAtCount: transactions.length };
+    if (!mockLedger.setGardenPlot(gardenPlot)) {
+      gardenPlot = mockLedger.getGardenPlot();
+      updateStorageStatus();
+      toast(mockLedger.getStatus().warning || "無法保存花圃變更，請重試。");
+      return;
     }
-    mockLedger.setGardenAdventure(gardenAdventure);
+    $("#flower-planter-layer").hidden = true;
+    document.body.classList.remove("has-adventure");
     updateStorageStatus();
-    renderAdventure(activeAdventureIndex);
-    renderGardenMap();
-    if (gardenAdventure.explored.includes(activeAdventureIndex)) toast("探索完成！三件收藏已加入收藏冊，來佈置你的營地吧。");
+    renderPersonalGarden();
+    const plantedCell = $("[data-plot-cell=\"" + activePlotCell + "\"]");
+    if (plantedCell) plantedCell.focus();
+    toast("「" + GARDEN_DESTINATIONS[flowerIndex].flowerName + "」種進花圃了。");
   });
-  $("#close-adventure").addEventListener("click", function() {
-    const completed = gardenAdventure.explored.includes(activeAdventureIndex);
-    closeGardenAdventure();
-    if (!completed) return;
-    const camp = $("#garden-camp");
-    camp.scrollIntoView({ behavior: "smooth", block: "start" });
-    const firstTab = $("#garden-collection-tabs button");
-    if (firstTab) firstTab.focus({ preventScroll: true });
-    else camp.focus({ preventScroll: true });
-  });
-  $("#adventure-backdrop").addEventListener("click", closeGardenAdventure);
   document.addEventListener("keydown", function(event) {
-    if (event.key === "Escape" && !$("#garden-adventure-layer").hidden) closeGardenAdventure();
+    if (event.key !== "Escape") return;
+    if (!$("#garden-discovery-layer").hidden) closeGardenDiscovery();
+    if (!$("#flower-planter-layer").hidden) closeFlowerPlanter();
   });
   $("#garden-zone-list").addEventListener("click", function(event) {
     const button = event.target.closest("[data-garden-category]");
     if (!button) return;
     gardenSelectedCategory = button.dataset.gardenCategory;
     renderGardenMap();
-  });
-  $("#garden-collection-tabs").addEventListener("click", function(event) {
-    const button = event.target.closest("[data-collection-filter]");
-    if (!button) return;
-    gardenCollectionFilter = button.dataset.collectionFilter;
-    renderGardenCamp();
-  });
-  $("#garden-collection-grid").addEventListener("click", function(event) {
-    const button = event.target.closest("[data-camp-item]");
-    if (!button) return;
-    const item = getGardenCollection().find(function(candidate) { return candidate.id === button.dataset.campItem; });
-    if (!item) return;
-    gardenAdventure.campDisplay = Object.assign({ badge: "", companion: "", postcard: "", landmark: "" }, gardenAdventure.campDisplay || {});
-    gardenAdventure.campDisplay[item.type] = item.id;
-    if (!mockLedger.setGardenAdventure(gardenAdventure)) {
-      updateStorageStatus();
-      toast(mockLedger.getStatus().warning || "無法儲存營地擺設，請重試。");
-      return;
-    }
-    updateStorageStatus();
-    renderGardenCamp();
-    toast("「" + item.name + "」已放進營地。");
-  });
-  $("#garden-camp-slots").addEventListener("click", function(event) {
-    const button = event.target.closest("[data-camp-slot-clear]");
-    if (!button) return;
-    const slot = button.dataset.campSlotClear;
-    if (!Object.hasOwn(gardenAdventure.campDisplay || {}, slot)) return;
-    gardenAdventure.campDisplay[slot] = "";
-    if (!mockLedger.setGardenAdventure(gardenAdventure)) {
-      updateStorageStatus();
-      toast(mockLedger.getStatus().warning || "無法儲存營地擺設，請重試。");
-      return;
-    }
-    updateStorageStatus();
-    renderGardenCamp();
-    toast("已從營地取下收藏品。");
   });
   $("#report-categories").addEventListener("click", function(event) {
     const button = event.target.closest("[data-category]");
