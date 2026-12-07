@@ -343,8 +343,7 @@ function renderGardenJourney(progress) {
   }, "");
 
   const scenery =
-    '<ellipse cx="500" cy="132" rx="475" ry="124" fill="#fffaf0" opacity=".48"/><path d="M115 148c76-92 197-119 385-111 159-7 309 27 385 111" fill="none" stroke="#c9b2d0" stroke-width="3" stroke-dasharray="3 13" opacity=".55"/>' +
-    '<g transform="translate(0 ' + padding + ') scale(1 ' + sceneryScale + ')">' +
+    '<g transform="scale(1 ' + sceneryScale + ')">' +
     '<path d="M0 0H1000V390C835 360 737 427 576 398 378 362 253 432 0 386Z" fill="#e4cfeb" opacity=".58"/>' +
     '<path d="M30 150C170 28 345 76 415 179 480 278 390 346 281 325 176 303 139 400 42 350Z" fill="#d6bbdf" opacity=".42"/>' +
     '<g fill="#f4d995" opacity=".68"><circle cx="115" cy="122" r="7"/><circle cx="157" cy="278" r="5"/><circle cx="838" cy="263" r="6"/><circle cx="900" cy="322" r="4"/></g>' +
@@ -490,8 +489,9 @@ function renderPersonalGarden() {
   $("#flower-variety-count").textContent = flowerIndices.length + " / " + GARDEN_DESTINATIONS.length;
   $("#flower-planted-count").textContent = plantedCount + " 格";
   $("#flower-bloom-count").textContent = bloomCount + " 朵";
+  $("#garden-bloom-tab-count").textContent = plantedCount + " / 9";
   $("#flower-next-seed-hint").textContent = nextHint;
-  $("#personal-garden-guide").textContent = "點選地圖上的空花圃，從已發現的 " + flowerIndices.length + " 種花裡挑一種。每新增一筆記帳，花朵都會長大一階；消費金額不影響生長。";
+  $("#personal-garden-guide").textContent = "把探索時發現的花種種進這片花園。每新增一筆記帳，已種的花都會長大一階；消費金額不影響生長。";
   $("#flower-seed-grid").innerHTML = flowerIndices.map(function(index) {
     const flower = GARDEN_DESTINATIONS[index];
     const grownHere = gardenPlot.filter(function(cell) { return cell && cell.flowerIndex === index; }).length;
@@ -510,11 +510,24 @@ function renderGardenDiscovery(index, newlyFound) {
       ? "這裡是你的旅程起點，第一包花種已經準備好了。"
       : "你已經探索過這裡，這裡的花種已經收進你的種子收藏。";
   $("#discovery-seed-name").textContent = destination.flowerName;
-  $("#discovery-seed-caption").textContent = newlyFound ? "新花種已加入種子收藏" : "已發現 · 可種進地圖花圃";
+  $("#discovery-seed-caption").textContent = newlyFound ? "新花種已加入種子收藏" : "已發現 · 可種進我的花園";
   $("#discovery-result").textContent = newlyFound
-    ? "在地圖起點的花圃挑一格土壤種下它。之後每記一筆帳，花朵就會往盛開再長一階。"
-    : "你可以在地圖起點的花圃種植這個品種，或繼續探索地圖上的下一區。";
-  $("#discovery-to-garden").textContent = "回地圖花圃種下";
+    ? "回到自己的花園，挑一格土壤種下它。之後每記一筆帳，花朵就會往盛開再長一階。"
+    : "你可以回到自己的花園種植這個品種，或繼續探索地圖上的下一區。";
+  $("#discovery-to-garden").textContent = "回我的花園種下";
+}
+
+function setGardenMode(mode, shouldScroll) {
+  const isPersonalGarden = mode === "personal";
+  const targetView = isPersonalGarden ? $("#personal-garden-view") : $("#exploration-view");
+  $("#exploration-view").hidden = isPersonalGarden;
+  $("#personal-garden-view").hidden = !isPersonalGarden;
+  $("#exploration-tab").classList.toggle("is-active", !isPersonalGarden);
+  $("#exploration-tab").setAttribute("aria-pressed", String(!isPersonalGarden));
+  $("#personal-garden-tab").classList.toggle("is-active", isPersonalGarden);
+  $("#personal-garden-tab").setAttribute("aria-pressed", String(isPersonalGarden));
+  if (isPersonalGarden) renderPersonalGarden();
+  if (shouldScroll && targetView) targetView.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function openGardenDiscovery(index, newlyFound) {
@@ -1054,7 +1067,8 @@ function initialize() {
   $("#discovery-backdrop").addEventListener("click", closeGardenDiscovery);
   $("#discovery-to-garden").addEventListener("click", function() {
     closeGardenDiscovery();
-    const garden = $("#garden-world");
+    setGardenMode("personal", false);
+    const garden = $("#personal-garden-view");
     garden.scrollIntoView({ behavior: "smooth", block: "start" });
     const firstPlot = $("#flower-bed [data-plot-cell]");
     if (firstPlot) firstPlot.focus({ preventScroll: true });
@@ -1083,8 +1097,10 @@ function initialize() {
     renderPersonalGarden();
     const plantedCell = $("[data-plot-cell=\"" + activePlotCell + "\"]");
     if (plantedCell) plantedCell.focus();
-    toast("「" + GARDEN_DESTINATIONS[flowerIndex].flowerName + "」種在地圖花圃裡了。");
+    toast("「" + GARDEN_DESTINATIONS[flowerIndex].flowerName + "」種在你的花園裡了。");
   });
+  $("#exploration-tab").addEventListener("click", function() { setGardenMode("exploration", true); });
+  $("#personal-garden-tab").addEventListener("click", function() { setGardenMode("personal", true); });
   document.addEventListener("keydown", function(event) {
     if (event.key !== "Escape") return;
     if (!$("#garden-discovery-layer").hidden) closeGardenDiscovery();
