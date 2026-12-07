@@ -1055,7 +1055,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 
 /* Exploration and cultivation are separate places in the garden. */
-.garden-mode-tabs { display: flex; gap: 7px; margin: 13px 0; padding: 4px; border: 1px solid #e8dfea; border-radius: 14px; background: #f5eff7; }
+.garden-mode-tabs { position: sticky; z-index: 30; top: 8px; display: flex; gap: 7px; margin: 13px 0; padding: 4px; border: 1px solid #e8dfea; border-radius: 14px; background: rgba(245,239,247,.96); box-shadow: 0 5px 15px rgba(70,47,78,.08); backdrop-filter: blur(12px); }
 .garden-mode-tab { min-height: 38px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; flex: 1; padding: 0 12px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: #77677d; font-size: 12px; font-weight: 700; cursor: pointer; transition: background .16s ease, color .16s ease, box-shadow .16s ease; }
 .garden-mode-tab.is-active { border-color: #e8ddec; background: #fffefa; color: #563c61; box-shadow: 0 3px 9px rgba(70,47,78,.08); }
 .garden-mode-tab > span { padding: 3px 6px; border-radius: 20px; background: #f2eaf4; color: #805f8a; font-size: 9px; font-weight: 700; }
