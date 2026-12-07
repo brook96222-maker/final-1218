@@ -1,5 +1,6 @@
-import { createMockLedgerService } from "./mock-ledger-service.js";
+import { createMockLedgerService } from "./mock-ledger-service.js?v=monthly-budget-2";
 import { createMockAuthService } from "./mock-auth-service.js";
+import { GARDEN_DESTINATIONS, getGardenProgress } from "./garden-journey.js";
 
 const CATEGORIES = {
   expense: {
@@ -11,7 +12,7 @@ const CATEGORIES = {
   },
   income: { "收入": ["生活費", "薪資／打工", "其他"] }
 };
-const COLORS = { "伙食費": "#23664f", "娛樂": "#d77d62", "日常用品": "#c3974d", "交通": "#7899a8", "其他": "#9985a5" };
+const COLORS = { "伙食費": "#ff7968", "娛樂": "#8b5de5", "日常用品": "#ffb84d", "交通": "#40a8e8", "其他": "#db62aa" };
 const KEYWORDS = [
   [["咖啡", "拿鐵", "奶茶", "飲料", "茶", "果汁"], "伙食費", "飲料"],
   [["早餐", "蛋餅", "吐司"], "伙食費", "早餐"],
@@ -34,6 +35,19 @@ const GARDEN_ZONES = [
   { category: "其他", name: "靈感角落", icon: "✨", className: "zone-other", caption: "其他生活花費" },
   { category: "收入", name: "豐收小屋", icon: "🏡", className: "zone-income", caption: "生活費、薪資與其他收入" }
 ];
+const GARDEN_LANDMARKS = [
+  { at: 5, id: "landmark-5", icon: "⛺", name: "花瓣營帳", caption: "五站旅程的第一個落腳處" },
+  { at: 10, id: "landmark-10", icon: "🔥", name: "星光營火", caption: "一起分享旅途故事" },
+  { at: 15, id: "landmark-15", icon: "🎐", name: "風鈴花亭", caption: "聽見高原吹來的風" },
+  { at: 20, id: "landmark-20", icon: "🗼", name: "雲端燈塔", caption: "為二十站旅程點亮終點" }
+];
+const GARDEN_COMPANIONS = ["🦋", "🐿️", "🐈", "🐇", "🦉", "🐝", "🐢", "🐦"];
+const COLLECTION_FILTERS = [
+  { id: "badge", label: "景點徽章" },
+  { id: "companion", label: "小旅伴" },
+  { id: "postcard", label: "明信片" },
+  { id: "landmark", label: "營地地標" }
+];
 const $ = function(selector, root) { return (root || document).querySelector(selector); };
 const $$ = function(selector, root) { return Array.from((root || document).querySelectorAll(selector)); };
 const today = new Date();
@@ -49,6 +63,9 @@ let reportMode = "month";
 let editingId = "";
 let watchedCategory = mockLedger.getWatchedCategory();
 let gardenSelectedCategory = "伙食費";
+let gardenAdventure = mockLedger.getGardenAdventure();
+let activeAdventureIndex = -1;
+let gardenCollectionFilter = "badge";
 let toastTimeout;
 
 function localDate(date) {
@@ -109,40 +126,6 @@ function saveTransactions(items = transactions) {
   const saved = mockLedger.saveTransactions(items);
   updateStorageStatus();
   return saved;
-}
-
-function parseSmartEntry() {
-  const raw = $("#smart-line").value.trim();
-  const amountMatch = raw.match(/([\d,.]+)\s*(?:元|塊)?\s*$/);
-  if (!amountMatch) {
-    $("#smart-feedback").textContent = "請在內容後加上金額，例如「拿鐵 65」。";
-    return;
-  }
-  const amountText = amountMatch[1];
-  if (!/^(?:\d{1,3}(?:,\d{3})+|\d+)$/.test(amountText)) {
-    $("#smart-feedback").textContent = "請輸入整數金額，例如「拿鐵 65」或「午餐 1,200」。";
-    return;
-  }
-  const amount = Number(amountText.replace(/,/g, ""));
-  let description = raw.slice(0, amountMatch.index).replace(/[，,、\s]+$/g, "").trim();
-  let date = todayISO;
-  if (/昨天|昨日/.test(description)) {
-    const yesterday = new Date(today);
-    yesterday.setDate(yesterday.getDate() - 1);
-    date = localDate(yesterday);
-  }
-  description = description.replace(/^(今天(?:的)?|昨天(?:的)?|昨日(?:的)?|剛剛|早上|上午|中午|下午|晚上)\s*/g, "").trim();
-  if (!description || !Number.isSafeInteger(amount) || amount <= 0) {
-    $("#smart-feedback").textContent = "請輸入消費內容和大於 0 的金額。";
-    return;
-  }
-  if (/薪水|薪資|生活費|獎學金|收入/.test(description)) setEntryType("income");
-  $("#amount").value = amount;
-  $("#description").value = description;
-  $("#date").value = date;
-  updateSuggestion();
-  $("#smart-feedback").textContent = "已帶入「" + description + "」與 " + formatMoney(amount) + "，確認後即可儲存。";
-  $("#description").focus();
 }
 
 function transactionsForMonth(month) {
@@ -262,45 +245,58 @@ function renderOverview() {
   $("#total-income").textContent = formatMoney(totals.income);
   $("#balance").textContent = formatMoney(totals.income - totals.expense);
   $("#expense-count").textContent = expenses.length + " 筆支出";
-  $("#chart-total").textContent = formatMoney(totals.expense);
-  $("#month-label").textContent = today.getFullYear() + " 年 " + (today.getMonth() + 1) + " 月";
-
-  const weeks = [0, 0, 0, 0, 0];
-  expenses.forEach(function(item) {
-    const week = Math.min(4, Math.floor((Number(item.date.slice(8, 10)) - 1) / 7));
-    weeks[week] += Number(item.amount);
-  });
-  const max = Math.max.apply(null, weeks.concat([1]));
-  $("#chart").innerHTML = weeks.map(function(amount, index) {
-    const height = amount ? Math.max(6, amount / max * 100) : 2;
-    const active = index === Math.min(4, Math.floor((today.getDate() - 1) / 7));
-    return '<div class="week"><div class="bar-track"><div class="bar ' + (active ? "current" : "") + '" style="height:' + height + '%" title="' + formatMoney(amount) + '"></div></div><span class="week-label">第 ' + (index + 1) + ' 週</span></div>';
-  }).join("");
-
-  const categories = moneyByCategory(month);
-  $("#categories").innerHTML = categories.length ? categories.slice(0, 5).map(function(item) {
-    const share = totals.expense ? Math.round(item.amount / totals.expense * 100) : 0;
-    const count = expenses.filter(function(tx) { return tx.category === item.name; }).length;
-    return '<div class="category-row" style="--cat:' + (COLORS[item.name] || COLORS["其他"]) + '"><span class="dot"></span><span><b class="category-name">' + safe(item.name) + '</b><small class="category-note">' + count + ' 筆紀錄</small></span><span class="category-amount">' + formatMoney(item.amount) + '<small>' + share + '%</small></span></div>';
-  }).join("") : '<div class="empty">這個月還沒有支出紀錄。</div>';
-
-  const recent = sortTransactions(transactions).slice(0, 5);
+  renderBudgetSummary(totals.expense);
+  const recent = sortTransactions(transactions).slice(0, 3);
   $("#recent").innerHTML = recent.length ? recent.map(function(item) { return recordMarkup(item, false); }).join("") : '<div class="empty">新增第一筆記帳，這裡就會顯示紀錄。</div>';
   renderGarden();
   renderGardenMap();
   renderShortcuts();
-  renderDayPrompt();
+}
+
+function renderBudgetSummary(expense) {
+  const month = monthKey(today);
+  const budget = mockLedger.getMonthlyBudget(month);
+  const summary = $("#budget-summary");
+  const form = $("#budget-form");
+  const input = $("#budget-amount");
+  const error = $("#budget-error");
+  form.hidden = true;
+  error.hidden = true;
+  $("#budget-clear").hidden = !budget;
+  input.value = budget ? String(budget) : "";
+
+  if (!budget) {
+    summary.innerHTML = '<button class="budget-setup" id="budget-edit" type="button">＋ 設定月預算</button>';
+    return;
+  }
+
+  const percent = Math.round(expense / budget * 100);
+  const fillPercent = Math.min(100, Math.max(0, percent));
+  const remaining = budget - expense;
+  const daysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+  const daysLeft = Math.max(1, daysInMonth - today.getDate() + 1);
+  const note = remaining < 0
+    ? "超出 " + formatMoney(Math.abs(remaining))
+    : remaining === 0
+      ? "本月預算已用完"
+      : "剩餘 " + formatMoney(remaining) + " · 約 " + formatMoney(Math.floor(remaining / daysLeft)) + "/日";
+  const tone = percent >= 100 ? "is-over" : percent >= 90 ? "is-alert" : percent >= 75 ? "is-near" : "";
+  const ariaText = percent + "% 已使用，" + note;
+  summary.innerHTML = '<div class="budget-meter ' + tone + '">' +
+    '<div class="budget-meter-track" role="progressbar" aria-label="本月支出預算使用率" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + fillPercent + '" aria-valuetext="' + safe(ariaText) + '"><span style="width:' + fillPercent + '%"></span></div>' +
+    '<div class="budget-meta"><small>' + safe(note) + '</small><small>' + percent + '% · 預算 ' + formatMoney(budget) + '</small></div></div>' +
+    '<button class="budget-setup" id="budget-edit" type="button">調整</button>';
 }
 
 function renderGarden() {
   const startKey = weekStart(todayISO);
   const datesThisWeek = new Set(mockLedger.getGardenDays(transactions)
     .filter(function(value) { return value >= startKey && value <= todayISO; }));
-  const allDays = mockLedger.getGardenDays(transactions).length;
   const days = Math.min(7, datesThisWeek.size);
-  const stage = allDays >= 30 ? ["花園盛開中", "bloom"] :
-    allDays >= 14 ? ["枝葉茂盛", "full"] :
-    allDays >= 3 ? ["長出新葉", "leafy"] : ["小芽剛冒出", "sprout"];
+  const recordCount = transactions.length;
+  const stage = recordCount >= 57 ? ["花園盛開中", "bloom"] :
+    recordCount >= 30 ? ["枝葉茂盛", "full"] :
+    recordCount >= 3 ? ["長出新葉", "leafy"] : ["小芽剛冒出", "sprout"];
   $("#garden-title").textContent = stage[0];
   $("#garden-hero").dataset.growth = stage[1];
   $("#garden-days").textContent = String(days);
@@ -312,51 +308,117 @@ function renderGarden() {
   $("#garden-progress span").style.width = (days / 7 * 100) + "%";
 }
 
-function gardenExpansion(days) {
-  const steps = [0, 1, 3, 7, 14, 30];
-  let stage = 0;
-  while (stage < steps.length - 1 && days >= steps[stage + 1]) stage += 1;
-  const next = steps[stage + 1];
-  const remaining = next ? Math.max(0, next - days) : 0;
-  const progress = next ? Math.round((days - steps[stage]) / (next - steps[stage]) * 100) : 100;
-  const titles = ["種下第一顆種子", "小徑延伸中", "溪水與花圃", "溫室慢慢成形", "果園慢慢成形", "花園生態完整"];
-  const messages = [
-    "再有 " + remaining + " 個記帳日，小徑就會延伸。",
-    "再有 " + remaining + " 個記帳日，溪水就會流進花園。",
-    "再有 " + remaining + " 個記帳日，溫室就會現身。",
-    "再有 " + remaining + " 個記帳日，果園就會出現。",
-    "再有 " + remaining + " 個記帳日，花園就會迎來涼亭。",
-    "你的花園已完整展開，仍會隨每個記帳日持續生長。"
+function renderGardenJourney(progress) {
+  const rowHeight = 96;
+  const padding = 26;
+  const mapHeight = rowHeight * GARDEN_DESTINATIONS.length + padding * 2;
+  const points = GARDEN_DESTINATIONS.map(function(destination, index) {
+    return { x: index % 2 === 0 ? 216 : 784, y: padding + rowHeight / 2 + index * rowHeight };
+  });
+  // Each group of stops has its own landscape motif, so the long map reads as
+  // a journey through distinct places instead of one repeating S-shaped road.
+  // Control points are intentionally hand-shaped to make petals, river bends,
+  // ridgelines, a lake loop, and the final summit spiral.
+  const routeCurves = [
+    { firstX: 105, secondX: 915, firstY: -18, secondY: -34 },
+    { firstX: 960, secondX: 925, firstY: 20, secondY: 48 },
+    { firstX: 45, secondX: 115, firstY: -42, secondY: 28 },
+    { firstX: 895, secondX: 430, firstY: 8, secondY: 48 },
+    { firstX: 820, secondX: 955, firstY: -24, secondY: 18 },
+    { firstX: 980, secondX: 875, firstY: 26, secondY: 58 },
+    { firstX: 72, secondX: 205, firstY: -55, secondY: 18 },
+    { firstX: 610, secondX: 72, firstY: -35, secondY: 46 },
+    { type: "ridge", firstX: 175, secondX: 890, firstY: -32, secondY: -64 },
+    { type: "ridge", firstX: 980, secondX: 785, firstY: 5, secondY: 52 },
+    { type: "ridge", firstX: 35, secondX: 145, firstY: -28, secondY: 58 },
+    { type: "ridge", firstX: 665, secondX: 45, firstY: -45, secondY: 44 },
+    { firstX: 130, secondX: 865, firstY: -35, secondY: -78 },
+    { firstX: 970, secondX: 910, firstY: 8, secondY: 54 },
+    { firstX: 55, secondX: 185, firstY: -56, secondY: 50 },
+    { firstX: 865, secondX: 365, firstY: -14, secondY: 42 },
+    { firstX: 105, secondX: 850, firstY: -30, secondY: -76 },
+    { firstX: 980, secondX: 820, firstY: 8, secondY: 34 },
+    { firstX: 55, secondX: 925, firstY: -28, secondY: -30 }
   ];
-  return { stage: stage, next: next, remaining: remaining, progress: progress, title: titles[stage], message: messages[stage] };
+  const path = points.reduce(function(result, point, index) {
+    if (index === 0) return "M " + point.x + " " + point.y;
+    const previous = points[index - 1];
+    const middle = (previous.y + point.y) / 2;
+    const curve = routeCurves[index - 1];
+    if (curve.type === "ridge") return result + " L " + point.x + " " + point.y;
+    return result + " C " + curve.firstX + " " + (middle + curve.firstY) + ", " + curve.secondX + " " + (middle + curve.secondY) + ", " + point.x + " " + point.y;
+  }, "");
+
+  const scenery =
+    '<path d="M0 0H1000V390C835 360 737 427 576 398 378 362 253 432 0 386Z" fill="#e4cfeb" opacity=".58"/>' +
+    '<path d="M30 150C170 28 345 76 415 179 480 278 390 346 281 325 176 303 139 400 42 350Z" fill="#d6bbdf" opacity=".42"/>' +
+    '<g fill="#f4d995" opacity=".68"><circle cx="115" cy="122" r="7"/><circle cx="157" cy="278" r="5"/><circle cx="838" cy="263" r="6"/><circle cx="900" cy="322" r="4"/></g>' +
+    '<path class="journey-flower-ring" d="M500 300c-54-30-45-91 8-87 34-62 101-39 87 21 66 1 77 66 20 87 24 62-40 96-78 43-49 45-104 1-63-47-51-33-33-87 26-76Z"/>' +
+    '<g class="journey-bloom" fill="#f1c77d"><circle cx="482" cy="292" r="5"/><circle cx="510" cy="278" r="4"/><circle cx="530" cy="301" r="5"/><circle cx="504" cy="320" r="4"/></g>' +
+    '<path d="M-30 610C161 539 252 720 442 649s286-109 603 20" fill="none" stroke="#a9c8d6" stroke-width="82" opacity=".42"/>' +
+    '<path d="M-30 610C161 539 252 720 442 649s286-109 603 20" fill="none" stroke="#d1e3eb" stroke-width="48" opacity=".72"/>' +
+    '<path d="M375 660l115-18 110 29M388 644l-8 31m34-37-5 34m36-39-4 34m37-33-5 33m37-29-6 32" fill="none" stroke="#a9875e" stroke-width="8" stroke-linecap="round" opacity=".65"/>' +
+    '<path d="M0 840C105 812 150 730 259 806s188 61 280-14 154-67 235 3 139 56 226 10v322H0Z" fill="#d0b7d9" opacity=".35"/>' +
+    '<path d="M0 953C126 914 178 853 273 907s170 72 268 8 176-70 250-7 132 62 209 28v246H0Z" fill="#c09ecb" opacity=".28"/>' +
+    '<path class="journey-ridge" d="M382 1092l38-45 30 25 38-74 32 39 45-56 41 49"/>' +
+    '<g fill="#a17cad" opacity=".46"><circle cx="98" cy="1250" r="42"/><circle cx="151" cy="1272" r="31"/><circle cx="855" cy="1235" r="46"/><circle cx="911" cy="1273" r="32"/><circle cx="112" cy="1515" r="35"/><circle cx="879" cy="1480" r="39"/></g>' +
+    '<g fill="none" stroke="#8a6b94" stroke-width="8" stroke-linecap="round" opacity=".44"><path d="M86 1273v-35m0 12-18-17m18 22 18-20M906 1285v-42m0 18-20-18m20 24 21-22M118 1540v-38m0 13-17-17m17 24 20-20"/></g>' +
+    '<path d="M0 1590C162 1514 286 1652 448 1578s331-95 582 8v378H0Z" fill="#d8d9e9" opacity=".42"/>' +
+    '<path d="M-20 1760C170 1680 280 1794 447 1744s365-89 600 10" fill="none" stroke="#b8acd5" stroke-width="5" stroke-dasharray="5 14" opacity=".46"/>' +
+    '<path class="journey-lake-loop" d="M500 1432c-79-50-70-143 6-146 83-3 110 92 48 126-50 27-100-26-67-64 24-27 65-7 52 20-12 25-45 14-36-6 8-18 40-18 57 2 37 44 6 110-53 109-46-1-67-37-45-63 20-24 60-12 58 14"/>' +
+    '<path class="journey-summit-orbit" d="M500 1830c-74-29-92-112-27-140 69-30 132 37 91 91-33 44-96 18-81-23 12-33 57-27 56 1-1 25-34 31-40 10-5-18 20-31 38-23 50 21 41 98-14 109-45 10-75-24-55-54"/>' +
+    '<g class="journey-region-label"><text x="70" y="382">花瓣迷宮</text><text x="790" y="782">溪谷吊橋</text><text x="70" y="1168">松林稜線</text><text x="800" y="1548">月湖星環</text><text x="70" y="1900">雲端花鐘</text></g>';
+  $("#journey-art").innerHTML = scenery + '<path class="journey-trail-base" d="' + path + '"/><path class="journey-trail-progress" pathLength="100" stroke-dasharray="' + progress.routeProgress + ' 100" d="' + path + '"/><path class="journey-trail-stitches" d="' + path + '"/>';
+  $("#garden-journey").innerHTML = GARDEN_DESTINATIONS.map(function(destination, index) {
+    const isCurrent = index === progress.currentIndex;
+    const isUnlocked = index < progress.unlockedCount;
+    const isNext = index === progress.unlockedCount;
+    const state = isCurrent ? "is-current" : isUnlocked ? "is-reached" : isNext ? "is-next" : "is-locked";
+    const isExplored = gardenAdventure.explored.includes(index);
+    const isPending = isNext && progress.waitingForConfirmation;
+    const canExplore = isUnlocked;
+    const status = isCurrent && !isExplored ? "待探索" : isCurrent ? "目前所在" : isUnlocked ? (isExplored ? "探索完成" : "已開放") : isPending ? "待你開啟" : isNext ? "還差 " + progress.remaining + " 筆" : "待解鎖";
+    const spokenStatus = isCurrent ? (isExplored ? "目前所在區域，探索完成，可重溫收藏" : "目前所在區域，點擊探索") : isUnlocked ? (isExplored ? "已開放，探索完成，可重溫收藏" : "已開放，點擊繼續探索") : isPending ? "已達記帳條件，點擊地圖站點解鎖並探索" : "記滿 " + destination.unlockAt + " 筆即可解鎖";
+    return '<li class="journey-stop ' + state + (isPending ? " is-pending" : "") + (isExplored ? " is-explored" : "") + (index % 2 === 0 ? " side-left" : " side-right") + '" style="--row:' + (index + 1) + '"' + (canExplore || isPending ? ' role="button" tabindex="0" data-map-destination="' + index + '"' : ' aria-disabled="true"') + ' aria-label="第 ' + (index + 1) + ' 站，' + safe(destination.name + "，" + spokenStatus) + '">' +
+      '<span class="journey-index">' + String(index + 1).padStart(2, "0") + '</span>' +
+      '<span class="journey-icon" aria-hidden="true">' + destination.icon + '</span>' +
+      '<span class="journey-copy"><b>' + safe(destination.name) + '</b><small>' + safe(destination.caption) + '</small></span>' +
+      '<span class="journey-status">' + safe(status) + '</span></li>';
+  }).join("");
 }
 
 function renderGardenMap() {
   const month = $("#garden-month").value || monthKey(today);
   const monthItems = transactionsForMonth(month);
   const monthTotals = getTotals(monthItems);
-  const loggedDays = mockLedger.getGardenDays(transactions).length;
-  const expansion = gardenExpansion(loggedDays);
+  const recordCount = transactions.length;
+  const expansion = getGardenProgress(recordCount, gardenAdventure.unlockedCount);
   const zoneCounts = {};
   GARDEN_ZONES.forEach(function(zone) {
     zoneCounts[zone.category] = monthItems.filter(function(item) {
       return zone.category === "收入" ? item.type === "income" : item.type === "expense" && item.category === zone.category;
     }).length;
   });
-  const activeZones = GARDEN_ZONES.filter(function(zone) { return zone.category !== "收入" && zoneCounts[zone.category] > 0; }).length;
   const monthName = monthLabel(month);
 
-  $("#map-record-days").textContent = loggedDays + " 天";
-  $("#map-active-zones").textContent = activeZones + " / 5 區";
+  $("#map-record-days").textContent = recordCount + " 筆";
+  $("#map-active-zones").textContent = expansion.unlockedCount + " / " + expansion.total + " 區";
   $("#map-month-label").textContent = monthName + "支出";
   $("#map-month-expense").textContent = formatMoney(monthTotals.expense);
-  $("#map-expansion-copy").textContent = "已記錄 " + loggedDays + " 個不同日期。花園只依記帳日拓展，不依消費金額升級。";
-  $("#map-stage-title").textContent = expansion.title;
-  $("#map-stage-next").textContent = expansion.message;
+  $("#map-expansion-copy").textContent = "點擊地圖站點，可解鎖新景點或繼續探索已開放景點。";
+  const nextMessage = expansion.waitingForConfirmation
+    ? "條件已達成，點地圖上的「" + expansion.next.name + "」即可解鎖並開始探索。"
+    : expansion.next
+      ? "再記 " + expansion.remaining + " 筆，下一站「" + expansion.next.name + "」就會亮起。"
+      : "二十個景點都已開放，點擊已探索站點可以重溫紀念物。";
+  $("#map-stage-title").textContent = "第 " + (expansion.currentIndex + 1) + " 站 · " + expansion.current.name;
+  $("#map-stage-next").textContent = nextMessage;
   $("#map-stage-progress").setAttribute("aria-valuenow", String(expansion.progress));
-  $("#map-stage-progress").setAttribute("aria-valuetext", expansion.progress + "%，" + expansion.message);
+  $("#map-stage-progress").setAttribute("aria-valuetext", expansion.progress + "%，" + nextMessage);
   $("#map-stage-progress span").style.width = expansion.progress + "%";
-  $("#garden-world").dataset.stage = String(expansion.stage);
+  $("#map-stage-progress").setAttribute("aria-label", expansion.waitingForConfirmation ? "已達解鎖條件，點擊地圖上的下一站即可解鎖" : "下一個花園解鎖進度");
+  $("#garden-world").dataset.stage = String(expansion.currentIndex);
+  renderGardenJourney(expansion);
 
   $("#garden-zone-list").innerHTML = GARDEN_ZONES.map(function(zone) {
     const count = zoneCounts[zone.category];
@@ -388,6 +450,117 @@ function renderGardenMap() {
   $("#map-detail-record-list").innerHTML = latest.length
     ? latest.map(function(item) { return recordMarkup(item, false); }).join("")
     : '<div class="map-empty"><span aria-hidden="true">🌱</span><b>這片花圃還在等第一筆紀錄</b><small>記帳後，這裡會整理「' + safe(selectedZone.category) + '」的收支。</small></div>';
+  renderGardenCamp();
+}
+
+function getGardenCollection() {
+  const items = [];
+  gardenAdventure.explored.forEach(function(index) {
+    const destination = GARDEN_DESTINATIONS[index];
+    if (!destination) return;
+    items.push({ id: index + "-badge", type: "badge", icon: destination.icon, name: destination.name + "徽章", caption: "景點紀念章 · " + destination.name });
+    items.push({ id: index + "-companion", type: "companion", icon: GARDEN_COMPANIONS[index % GARDEN_COMPANIONS.length], name: destination.name + "旅伴", caption: "小旅伴 · 陪你繼續旅行" });
+    items.push({ id: index + "-postcard", type: "postcard", icon: "📮", name: destination.name + "明信片", caption: "旅途明信片 · " + destination.caption });
+  });
+  const exploredCount = gardenAdventure.explored.length;
+  GARDEN_LANDMARKS.forEach(function(landmark) {
+    if (exploredCount >= landmark.at) items.push({ id: landmark.id, type: "landmark", icon: landmark.icon, name: landmark.name, caption: "探索 " + landmark.at + " 個景點解鎖 · " + landmark.caption });
+  });
+  return items;
+}
+
+function renderGardenCamp() {
+  const collection = getGardenCollection();
+  const displayed = gardenAdventure.campDisplay || { badge: "", companion: "", postcard: "", landmark: "" };
+  const exploredCount = gardenAdventure.explored.length;
+  const nextLandmark = GARDEN_LANDMARKS.find(function(landmark) { return exploredCount < landmark.at; });
+  const ownedLandmarks = collection.filter(function(item) { return item.type === "landmark"; }).length;
+  const filter = COLLECTION_FILTERS.some(function(item) { return item.id === gardenCollectionFilter; }) ? gardenCollectionFilter : "badge";
+  const selectedFilter = COLLECTION_FILTERS.find(function(item) { return item.id === filter; });
+  const visibleItems = collection.filter(function(item) { return item.type === filter; });
+
+  $("#garden-keepsake-total").textContent = String(collection.length - ownedLandmarks);
+  $("#garden-landmark-total").textContent = ownedLandmarks + " / " + GARDEN_LANDMARKS.length;
+  $("#garden-landmark-progress").textContent = nextLandmark
+    ? "再探索 " + (nextLandmark.at - exploredCount) + " 個景點，就能帶回「" + nextLandmark.name + "」。"
+    : "二十站旅程已完成，四座營地地標都已收藏。";
+
+  const slots = [
+    { id: "badge", label: "徽章牆", icon: "🏅", empty: "挑一枚景點徽章" },
+    { id: "companion", label: "旅伴小窩", icon: "🧸", empty: "邀一位小旅伴入住" },
+    { id: "postcard", label: "旅行留言板", icon: "💌", empty: "掛上一張旅途明信片" },
+    { id: "landmark", label: "營地地標", icon: "🏕️", empty: nextLandmark ? "探索 5 個景點後開放" : "選擇一座營地地標" }
+  ];
+  $("#garden-camp-slots").innerHTML = slots.map(function(slot) {
+    const item = collection.find(function(candidate) { return candidate.id === displayed[slot.id]; });
+    return '<article class="camp-display-slot slot-' + slot.id + (item ? " is-filled" : "") + '">' +
+      '<div class="camp-slot-scene" aria-hidden="true">' + (item ? item.icon : slot.icon) + '</div>' +
+      '<div class="camp-slot-copy"><b>' + safe(slot.label) + '</b><small>' + safe(item ? item.name : slot.empty) + '</small></div>' +
+      (item ? '<button class="camp-remove" type="button" data-camp-slot-clear="' + slot.id + '" aria-label="從' + safe(slot.label) + '取下' + safe(item.name) + '">取下</button>' : '') +
+      '</article>';
+  }).join("");
+
+  $("#garden-collection-tabs").innerHTML = COLLECTION_FILTERS.map(function(item) {
+    const count = collection.filter(function(keepsake) { return keepsake.type === item.id; }).length;
+    const active = item.id === filter;
+    return '<button class="collection-tab' + (active ? " is-active" : "") + '" type="button" data-collection-filter="' + item.id + '" aria-pressed="' + active + '">' + safe(item.label) + '<span>' + count + '</span></button>';
+  }).join("");
+  $("#garden-collection-caption").textContent = selectedFilter.label + " · " + visibleItems.length + " 件收藏。選擇一件，就能放進上方營地位置。";
+  $("#garden-collection-grid").innerHTML = visibleItems.length
+    ? visibleItems.map(function(item) {
+      const isDisplayed = displayed[item.type] === item.id;
+      return '<article class="keepsake-card' + (isDisplayed ? " is-displayed" : "") + '">' +
+        '<div class="keepsake-art" aria-hidden="true">' + item.icon + '</div>' +
+        '<div class="keepsake-copy"><b>' + safe(item.name) + '</b><small>' + safe(item.caption) + '</small></div>' +
+        '<button class="keepsake-display" type="button" data-camp-item="' + safe(item.id) + '" aria-pressed="' + isDisplayed + '"' + (isDisplayed ? " disabled" : "") + '>' + (isDisplayed ? "已展示" : "放入營地") + '</button>' +
+        '</article>';
+    }).join("")
+    : '<div class="collection-empty"><span aria-hidden="true">' + (filter === "landmark" ? "🏕️" : "🎒") + '</span><b>' + (filter === "landmark" ? "營地地標會隨旅程逐步開放" : "這個收藏格還空著") + '</b><small>' + (filter === "landmark" ? "每探索 5 個景點，就能帶回一件專屬地標。" : "完成一站探索，就能把徽章、旅伴和明信片收進來。") + '</small></div>';
+}
+
+function renderAdventure(index) {
+  const destination = GARDEN_DESTINATIONS[index];
+  if (!destination) return;
+  const found = gardenAdventure.found[index] || [];
+  const explored = gardenAdventure.explored.includes(index);
+  const places = ["花叢深處", "小路旁", "景點角落"];
+  const keepsakes = [
+    { icon: destination.icon, name: "景點徽章" },
+    { icon: "🦋", name: "小旅伴貼紙" },
+    { icon: "📮", name: "旅途明信片" }
+  ];
+  $("#adventure-title").textContent = "探索「" + destination.name + "」";
+  $("#adventure-intro").textContent = explored
+    ? "這裡的三件紀念物都收集完成了。你可以重溫旅程，或到營地挑選收藏來佈置。"
+    : destination.caption + "。點開三個角落，找齊景點紀念物。";
+  $("#adventure-count").textContent = (explored ? 3 : Math.min(3, found.length)) + " / 3";
+  $("#adventure-choices").innerHTML = places.map(function(place, choice) {
+    const collected = found.includes(choice) || explored;
+    const keepsake = keepsakes[choice];
+    return '<button class="adventure-choice' + (collected ? " is-found" : "") + '" type="button" data-adventure-choice="' + choice + '"' + (collected ? " disabled" : "") + '>' +
+      '<span class="adventure-choice-icon" aria-hidden="true">' + (collected ? keepsake.icon : ["🌿", "🔎", "✨"][choice]) + '</span><span><b>' + safe(collected ? keepsake.name : place) + '</b><small>' + (collected ? "已收進旅程紀念冊" : "點一下探索這裡") + '</small></span>' +
+      '<span class="adventure-choice-mark" aria-hidden="true">' + (collected ? "✓" : "＋") + '</span></button>';
+  }).join("");
+  $("#adventure-result").textContent = explored
+    ? "收藏已放進旅程紀念冊！到「我的花園營地」挑選徽章、旅伴或明信片；每探索 5 個景點，還能帶回一座營地地標。"
+    : "每找到一件，就會收進你的旅程紀念冊。完成後可以把收藏擺進營地。";
+  $("#close-adventure").textContent = explored ? "前往我的營地" : "稍後繼續";
+}
+
+function openGardenAdventure(index) {
+  if (!Number.isInteger(index) || index < 0 || index >= gardenAdventure.unlockedCount) return;
+  activeAdventureIndex = index;
+  renderAdventure(index);
+  $("#garden-adventure-layer").hidden = false;
+  document.body.classList.add("has-adventure");
+  $("#garden-adventure-dialog").focus();
+}
+
+function closeGardenAdventure() {
+  $("#garden-adventure-layer").hidden = true;
+  document.body.classList.remove("has-adventure");
+  const mapStop = $("[data-map-destination=\"" + activeAdventureIndex + "\"]");
+  if (mapStop) mapStop.focus();
 }
 
 function renderShortcuts() {
@@ -556,7 +729,7 @@ function renderReport() {
   }
 
   const categories = moneyByCategory(items);
-  $("#report-categories").innerHTML = categories.length ? categories.map(function(item) {
+  const categoryRows = categories.map(function(item) {
     const share = totals.expense ? Math.round(item.amount / totals.expense * 100) : 0;
     const color = COLORS[item.name] || COLORS["其他"];
     const selected = reportFilter === item.name;
@@ -569,7 +742,24 @@ function renderReport() {
       return '<div class="sub-row"><span>' + safe(name) + '</span><b>' + formatMoney(subTotals[name]) + "</b></div>";
     }).join("") + "</div>" : "";
     return '<div><button type="button" class="report-category ' + (selected ? "selected" : "") + '" data-category="' + safe(item.name) + '" style="--cat:' + color + '"><span class="dot"></span><span><span class="report-top"><b>' + safe(item.name) + '</b><span>' + formatMoney(item.amount) + '</span></span><span class="meter"><i style="width:' + share + '%"></i></span></span><span class="report-share">' + share + '%</span></button>' + detail + "</div>";
-  }).join("") : '<div class="empty">這個月還沒有支出紀錄。</div>';
+  });
+  if (categoryRows.length) {
+    let angle = 0;
+    const slices = categories.map(function(item, index) {
+      const start = angle;
+      angle += index === categories.length - 1
+        ? 360 - angle
+        : (totals.expense ? item.amount / totals.expense * 360 : 0);
+      return (COLORS[item.name] || COLORS["其他"]) + " " + start.toFixed(2) + "deg " + angle.toFixed(2) + "deg";
+    });
+    const accessibleSummary = categories.map(function(item) {
+      const share = totals.expense ? Math.round(item.amount / totals.expense * 100) : 0;
+      return item.name + " " + share + "%";
+    }).join("、");
+    $("#report-categories").innerHTML = '<div class="report-pie-layout"><div class="report-pie-column"><div class="report-pie" role="img" aria-label="' + safe(periodLabel + "支出分類：" + accessibleSummary) + '" style="background:conic-gradient(' + slices.join(",") + ')"></div><div class="report-pie-total"><small>總支出</small><b>' + formatMoney(totals.expense) + '</b></div></div><div class="report-category-list">' + categoryRows.join("") + '</div></div>';
+  } else {
+    $("#report-categories").innerHTML = '<div class="empty">' + safe(periodLabel) + '還沒有支出紀錄。</div>';
+  }
 
   const filtered = items.filter(function(item) {
     const matchesCategory = !reportFilter || (item.type === "expense" && item.category === reportFilter);
@@ -616,12 +806,6 @@ function updateStorageStatus() {
   note.title = status.warning || "這是前端模擬資料，不會連線至 Firebase。";
 }
 
-function renderDayPrompt() {
-  const loggedToday = transactions.some(function(item) { return item.date === todayISO; });
-  const dismissedToday = mockLedger.getPromptDismissedDate() === todayISO;
-  $("#day-prompt").hidden = loggedToday || dismissedToday;
-}
-
 function renderSession() {
   $("#auth-view").hidden = Boolean(currentUser);
   $(".app").hidden = !currentUser;
@@ -640,8 +824,7 @@ function resetEntryForm() {
   $("#entry-heading").textContent = "記下一筆";
   $("#save-entry").textContent = "儲存記帳";
   $("#cancel-edit").hidden = true;
-  $("#smart-line").value = "";
-  $("#smart-feedback").textContent = "輸入內容與金額，系統會幫你填入表單。";
+  $("#entry-options").open = false;
   $("#suggestion").textContent = "輸入內容後顯示建議";
   $("#suggestion-label").textContent = "待輸入";
   $("#error").textContent = "";
@@ -666,6 +849,7 @@ function editTransaction(id) {
   $("#entry-heading").textContent = "編輯記帳";
   $("#save-entry").textContent = "更新記帳";
   $("#cancel-edit").hidden = false;
+  $("#entry-options").open = true;
   $("#amount").focus();
 }
 
@@ -712,6 +896,8 @@ function deleteMockAccount() {
   currentUser = null;
   transactions = [];
   watchedCategory = "";
+  gardenAdventure = mockLedger.getGardenAdventure();
+  closeGardenAdventure();
   $("#delete-account-dialog").close();
   renderSession();
   toast("模擬帳號與資料已清除");
@@ -732,10 +918,47 @@ function initialize() {
 
   $$(".nav-button").forEach(function(button) { button.addEventListener("click", function() { go(button.dataset.view); }); });
   $$("[data-go]").forEach(function(button) { button.addEventListener("click", function() { go(button.dataset.go); }); });
+  $("#budget-summary").addEventListener("click", function(event) {
+    if (!event.target.closest("#budget-edit")) return;
+    const form = $("#budget-form");
+    form.hidden = false;
+    $("#budget-error").hidden = true;
+    $("#budget-amount").focus();
+  });
+  $("#budget-form").addEventListener("submit", function(event) {
+    event.preventDefault();
+    const amount = Number($("#budget-amount").value);
+    const error = $("#budget-error");
+    if (!Number.isSafeInteger(amount) || amount <= 0) {
+      error.textContent = "請輸入大於 0 的整數預算。";
+      error.hidden = false;
+      return;
+    }
+    if (!mockLedger.setMonthlyBudget(monthKey(today), amount)) {
+      error.textContent = mockLedger.getStatus().warning || "無法保存預算，請重試。";
+      error.hidden = false;
+      return;
+    }
+    updateStorageStatus();
+    renderOverview();
+    toast("已設定本月支出預算");
+  });
+  $("#budget-cancel").addEventListener("click", function() { $("#budget-form").hidden = true; });
+  $("#budget-clear").addEventListener("click", function() {
+    if (!mockLedger.setMonthlyBudget(monthKey(today), 0)) {
+      $("#budget-error").textContent = mockLedger.getStatus().warning || "無法移除預算，請重試。";
+      $("#budget-error").hidden = false;
+      return;
+    }
+    updateStorageStatus();
+    renderOverview();
+    toast("已移除本月預算");
+  });
   $$(".type").forEach(function(button) { button.addEventListener("click", function() { setEntryType(button.dataset.type); }); });
   $("#shortcuts-list").addEventListener("click", function(event) {
     const button = event.target.closest(".shortcut");
     if (!button) return;
+    go("entry");
     setEntryType(button.dataset.type || "expense");
     $("#description").value = button.dataset.description;
     $("#amount").value = "";
@@ -746,14 +969,11 @@ function initialize() {
       : "請確認分類";
     $("#suggestion-label").textContent = rule ? "沿用你的選擇" : "常用項目";
     $("#error").textContent = "";
-    $("#description").focus();
+    $("#amount").focus();
   });
-  $("#smart-parse").addEventListener("click", parseSmartEntry);
-  $("#smart-line").addEventListener("keydown", function(event) {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      parseSmartEntry();
-    }
+  $("#edit-entry-options").addEventListener("click", function() {
+    $("#entry-options").open = true;
+    $("#category").focus();
   });
   $("#description").addEventListener("input", updateSuggestion);
   $("#category").addEventListener("change", function() {
@@ -789,11 +1009,104 @@ function initialize() {
     renderReport();
   });
   $("#garden-month").addEventListener("change", renderGardenMap);
+  function activateGardenDestination(index) {
+    if (!Number.isInteger(index)) return;
+    const expansion = getGardenProgress(transactions.length, gardenAdventure.unlockedCount);
+    if (expansion.waitingForConfirmation && expansion.next && index === expansion.unlockedCount) {
+      gardenAdventure.unlockedCount += 1;
+      gardenAdventure.found = gardenAdventure.found || {};
+      mockLedger.setGardenAdventure(gardenAdventure);
+      updateStorageStatus();
+      renderGardenMap();
+      openGardenAdventure(index);
+      return;
+    }
+    if (index < gardenAdventure.unlockedCount) openGardenAdventure(index);
+  }
+  $("#garden-journey").addEventListener("click", function(event) {
+    const stop = event.target.closest("[data-map-destination]");
+    if (stop) activateGardenDestination(Number(stop.dataset.mapDestination));
+  });
+  $("#garden-journey").addEventListener("keydown", function(event) {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    const stop = event.target.closest("[data-map-destination]");
+    if (!stop) return;
+    event.preventDefault();
+    activateGardenDestination(Number(stop.dataset.mapDestination));
+  });
+  $("#adventure-choices").addEventListener("click", function(event) {
+    const choiceButton = event.target.closest("[data-adventure-choice]");
+    if (!choiceButton || activeAdventureIndex < 0 || gardenAdventure.explored.includes(activeAdventureIndex)) return;
+    const choice = Number(choiceButton.dataset.adventureChoice);
+    const found = gardenAdventure.found[activeAdventureIndex] || [];
+    if (!Number.isInteger(choice) || choice < 0 || choice > 2 || found.includes(choice)) return;
+    gardenAdventure.found[activeAdventureIndex] = found.concat(choice);
+    if (gardenAdventure.found[activeAdventureIndex].length >= 3) {
+      gardenAdventure.explored.push(activeAdventureIndex);
+      delete gardenAdventure.found[activeAdventureIndex];
+    }
+    mockLedger.setGardenAdventure(gardenAdventure);
+    updateStorageStatus();
+    renderAdventure(activeAdventureIndex);
+    renderGardenMap();
+    if (gardenAdventure.explored.includes(activeAdventureIndex)) toast("探索完成！三件收藏已加入收藏冊，來佈置你的營地吧。");
+  });
+  $("#close-adventure").addEventListener("click", function() {
+    const completed = gardenAdventure.explored.includes(activeAdventureIndex);
+    closeGardenAdventure();
+    if (!completed) return;
+    const camp = $("#garden-camp");
+    camp.scrollIntoView({ behavior: "smooth", block: "start" });
+    const firstTab = $("#garden-collection-tabs button");
+    if (firstTab) firstTab.focus({ preventScroll: true });
+    else camp.focus({ preventScroll: true });
+  });
+  $("#adventure-backdrop").addEventListener("click", closeGardenAdventure);
+  document.addEventListener("keydown", function(event) {
+    if (event.key === "Escape" && !$("#garden-adventure-layer").hidden) closeGardenAdventure();
+  });
   $("#garden-zone-list").addEventListener("click", function(event) {
     const button = event.target.closest("[data-garden-category]");
     if (!button) return;
     gardenSelectedCategory = button.dataset.gardenCategory;
     renderGardenMap();
+  });
+  $("#garden-collection-tabs").addEventListener("click", function(event) {
+    const button = event.target.closest("[data-collection-filter]");
+    if (!button) return;
+    gardenCollectionFilter = button.dataset.collectionFilter;
+    renderGardenCamp();
+  });
+  $("#garden-collection-grid").addEventListener("click", function(event) {
+    const button = event.target.closest("[data-camp-item]");
+    if (!button) return;
+    const item = getGardenCollection().find(function(candidate) { return candidate.id === button.dataset.campItem; });
+    if (!item) return;
+    gardenAdventure.campDisplay = Object.assign({ badge: "", companion: "", postcard: "", landmark: "" }, gardenAdventure.campDisplay || {});
+    gardenAdventure.campDisplay[item.type] = item.id;
+    if (!mockLedger.setGardenAdventure(gardenAdventure)) {
+      updateStorageStatus();
+      toast(mockLedger.getStatus().warning || "無法儲存營地擺設，請重試。");
+      return;
+    }
+    updateStorageStatus();
+    renderGardenCamp();
+    toast("「" + item.name + "」已放進營地。");
+  });
+  $("#garden-camp-slots").addEventListener("click", function(event) {
+    const button = event.target.closest("[data-camp-slot-clear]");
+    if (!button) return;
+    const slot = button.dataset.campSlotClear;
+    if (!Object.hasOwn(gardenAdventure.campDisplay || {}, slot)) return;
+    gardenAdventure.campDisplay[slot] = "";
+    if (!mockLedger.setGardenAdventure(gardenAdventure)) {
+      updateStorageStatus();
+      toast(mockLedger.getStatus().warning || "無法儲存營地擺設，請重試。");
+      return;
+    }
+    updateStorageStatus();
+    renderGardenCamp();
+    toast("已從營地取下收藏品。");
   });
   $("#report-categories").addEventListener("click", function(event) {
     const button = event.target.closest("[data-category]");
@@ -809,11 +1122,6 @@ function initialize() {
   });
   $("#calendar-clear").addEventListener("click", function() { calendarDateFilter = ""; renderReport(); });
   $("#clear-filter").addEventListener("click", function() { reportFilter = ""; renderReport(); });
-  $("#dismiss-day-prompt").addEventListener("click", function() {
-    mockLedger.dismissPrompt(todayISO);
-    renderDayPrompt();
-    updateStorageStatus();
-  });
   $("#sign-out").addEventListener("click", function() {
     mockAuth.signOut();
     currentUser = null;
@@ -862,6 +1170,10 @@ function initialize() {
       $("#error").textContent = !$("#category").value
         ? "這個項目沒有明確分類，請先選擇最適合的分類。"
         : "請輸入正確的金額、內容、分類與日期。";
+      if (!$("#category").value) {
+        $("#entry-options").open = true;
+        $("#category").focus();
+      }
       return;
     }
     if (!CATEGORIES[entryType][$("#category").value].includes($("#subcategory").value)) {

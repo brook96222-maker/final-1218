@@ -7,6 +7,12 @@ function normalizeDescription(value) {
   return String(value || "").trim().toLocaleLowerCase().replace(/\s+/g, " ");
 }
 
+function isMonthKey(value) {
+  if (typeof value !== "string" || !/^\d{4}-(0[1-9]|1[0-2])$/.test(value)) return false;
+  const [year, month] = value.split("-").map(Number);
+  return Number.isInteger(year) && year > 0 && month >= 1 && month <= 12;
+}
+
 function isTransaction(value) {
   if (!value || (value.type !== "expense" && value.type !== "income") ||
       !Number.isSafeInteger(Number(value.amount)) || Number(value.amount) <= 0 ||
@@ -139,6 +145,24 @@ export function createMockLedgerService(options = {}) {
     return write("watched-category", String(category || ""));
   }
 
+  function getMonthlyBudget(month) {
+    if (!isMonthKey(month)) return 0;
+    const budgets = read("monthly-budgets", {});
+    if (!budgets || typeof budgets !== "object" || Array.isArray(budgets)) return 0;
+    const amount = Number(budgets[month]);
+    return Number.isSafeInteger(amount) && amount > 0 ? amount : 0;
+  }
+
+  function setMonthlyBudget(month, amount) {
+    if (!isMonthKey(month)) return false;
+    if (amount !== 0 && (!Number.isSafeInteger(Number(amount)) || Number(amount) <= 0)) return false;
+    const stored = read("monthly-budgets", {});
+    const budgets = stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
+    if (Number(amount) === 0) delete budgets[month];
+    else budgets[month] = Number(amount);
+    return write("monthly-budgets", budgets);
+  }
+
   function getGardenDays(transactions = []) {
     const saved = read("garden-days", []);
     const dates = new Set(Array.isArray(saved) ? saved.filter((value) => /^\d{4}-\d{2}-\d{2}$/.test(value)) : []);
@@ -153,6 +177,66 @@ export function createMockLedgerService(options = {}) {
     days.push(date);
     days.sort();
     return write("garden-days", days);
+  }
+
+  function getGardenAdventure() {
+    const saved = read("garden-adventure", {});
+    const unlockedCount = Number.isInteger(saved && saved.unlockedCount)
+      ? Math.max(1, Math.min(20, saved.unlockedCount))
+      : 1;
+    const explored = Array.isArray(saved && saved.explored)
+      ? Array.from(new Set(saved.explored.filter((index) => Number.isInteger(index) && index >= 0 && index < unlockedCount)))
+      : [];
+    const found = saved && saved.found && typeof saved.found === "object" && !Array.isArray(saved.found) ? saved.found : {};
+    const safeFound = {};
+    Object.keys(found).forEach((key) => {
+      const index = Number(key);
+      if (!Number.isInteger(index) || index < 0 || index >= unlockedCount || explored.includes(index) || !Array.isArray(found[key])) return;
+      safeFound[index] = Array.from(new Set(found[key].filter((choice) => Number.isInteger(choice) && choice >= 0 && choice < 3))).slice(0, 3);
+    });
+    const campDisplay = normalizeCampDisplay(saved && saved.campDisplay);
+    return { unlockedCount, explored, found: safeFound, campDisplay };
+  }
+
+  function normalizeCampDisplay(value) {
+    const slots = { badge: "", companion: "", postcard: "", landmark: "" };
+    const allowed = {
+      badge: /^\d{1,2}-badge$/,
+      companion: /^\d{1,2}-companion$/,
+      postcard: /^\d{1,2}-postcard$/,
+      landmark: /^landmark-(?:5|10|15|20)$/
+    };
+    const source = value && typeof value === "object" && !Array.isArray(value) ? value : {};
+    Object.keys(slots).forEach((slot) => {
+      const itemId = typeof source[slot] === "string" ? source[slot].slice(0, 40) : "";
+      if (allowed[slot].test(itemId)) slots[slot] = itemId;
+    });
+    // Older previews stored one featured item as a string. Keep it when it
+    // matches one of the new collectible IDs.
+    if (typeof value === "string") {
+      Object.keys(slots).some((slot) => {
+        if (allowed[slot].test(value)) {
+          slots[slot] = value;
+          return true;
+        }
+        return false;
+      });
+    }
+    return slots;
+  }
+
+  function setGardenAdventure(state) {
+    if (!state || !Number.isInteger(state.unlockedCount) || state.unlockedCount < 1 || state.unlockedCount > 20 || !Array.isArray(state.explored)) return false;
+    const explored = Array.from(new Set(state.explored.filter((index) => Number.isInteger(index) && index >= 0 && index < state.unlockedCount)));
+    const found = state.found && typeof state.found === "object" && !Array.isArray(state.found) ? state.found : {};
+    const safeFound = {};
+    Object.keys(found).forEach((key) => {
+      const index = Number(key);
+      if (!Number.isInteger(index) || index < 0 || index >= state.unlockedCount || explored.includes(index) || !Array.isArray(found[key])) return;
+      safeFound[index] = Array.from(new Set(found[key].filter((choice) => Number.isInteger(choice) && choice >= 0 && choice < 3))).slice(0, 3);
+    });
+    const campDisplay = normalizeCampDisplay(state.campDisplay);
+    return write("garden-adventure", { unlockedCount: state.unlockedCount, explored, found: safeFound, campDisplay });
   }
 
   function getPromptDismissedDate() {
@@ -172,7 +256,7 @@ export function createMockLedgerService(options = {}) {
   }
 
   function deleteAllUserData() {
-    const names = ["transactions", "category-rules", "watched-category", "garden-days", "prompt-dismissed-date"];
+    const names = ["transactions", "category-rules", "watched-category", "garden-days", "garden-adventure", "prompt-dismissed-date", "monthly-budgets"];
     names.forEach((name) => { delete memory[name]; });
     if (!storage) {
       persistenceAvailable = false;
@@ -198,8 +282,12 @@ export function createMockLedgerService(options = {}) {
     saveCategoryRule,
     getWatchedCategory,
     setWatchedCategory,
+    getMonthlyBudget,
+    setMonthlyBudget,
     getGardenDays,
     markGardenDay,
+    getGardenAdventure,
+    setGardenAdventure,
     getPromptDismissedDate,
     dismissPrompt,
     getStatus,

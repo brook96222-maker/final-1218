@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f4f7f4">
+  <meta name="theme-color" content="#f3effa">
   <title>花惹發｜個人記帳</title>
-  <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="stylesheet" href="styles.css?v=7ab94f5">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=flower-mark-1">
+  <link rel="stylesheet" href="styles.css?v=market-budget-1">
 </head>
 <body>
   <section id="auth-view" class="auth-view" hidden aria-labelledby="auth-title">
     <div class="auth-card">
-      <span class="brand-icon" aria-hidden="true">✳</span>
+      <span class="brand-icon" aria-hidden="true"><img class="brand-mark" src="favicon.svg?v=flower-mark-1" alt=""></span>
       <p class="eyebrow">花惹發 · 前端功能展示</p>
       <h1 id="auth-title">回到你的記帳花園</h1>
       <p class="muted">目前使用模擬登入服務，不會連線 Google 或 Firebase。</p>
@@ -21,12 +21,11 @@
   </section>
   <div class="app">
     <aside class="sidebar">
-      <a class="brand" href="#"><span class="brand-icon">✳</span><span><b>花惹發</b><small>PERSONAL FINANCE</small></span></a>
+      <a class="brand" href="#"><span class="brand-icon" aria-hidden="true"><img class="brand-mark" src="favicon.svg?v=flower-mark-1" alt=""></span><span><b>花惹發</b><small>PERSONAL FINANCE</small></span></a>
       <p class="nav-caption">工作區</p>
       <nav class="nav" aria-label="主要功能">
         <button class="nav-button active" data-view="overview"><span>▦</span>總覽</button>
         <button class="nav-button" data-view="garden"><span>✿</span>花園地圖</button>
-        <button class="nav-button" data-view="entry"><span>＋</span>快速記帳</button>
         <button class="nav-button" data-view="report"><span>◷</span>收支回顧</button>
         <button class="nav-button" data-view="settings"><span>⚙</span>帳號設定</button>
       </nav>
@@ -38,115 +37,107 @@
     <main class="main">
       <header class="topbar">
         <div class="breadcrumb">個人帳本 <span>/</span> <b id="crumb">總覽</b></div>
-        <div class="top-actions"><time id="today"></time><button class="primary" data-go="entry">＋ 新增記帳</button></div>
+        <div class="top-actions"><time id="today"></time><button class="primary" data-go="entry">＋ 快速記帳</button></div>
       </header>
 
       <section class="view active" id="overview">
         <section class="garden-hero" id="garden-hero" data-growth="sprout" aria-label="記帳花園">
           <div class="garden-copy">
             <p class="garden-kicker">YOUR LITTLE MONEY GARDEN</p>
-            <h1>讓每一筆記錄<br>都長成一片綠意</h1>
-            <p class="garden-description">慢慢記、慢慢長。每次記帳，都是替自己的生活種下一點從容。</p>
+            <h1>讓每一筆記錄<br>都綻放成一座花園</h1>
+            <p class="garden-description">簡單記下每筆收支，花園就會慢慢長大。</p>
             <div class="garden-stage"><span class="garden-stage-dot"></span><strong id="garden-title">小芽剛冒出</strong><span class="garden-stage-tag">你的花園</span></div>
             <div class="garden-week">
               <div class="garden-progress-label"><span>本週記帳日</span><b><span id="garden-days">0</span> / 7 天</b></div>
               <div class="garden-track" role="progressbar" aria-label="本週記帳天數" aria-valuemin="0" aria-valuemax="7" aria-valuenow="0" aria-valuetext="0 / 7 天" id="garden-progress"><span></span></div>
               <small id="garden-progress-text">有記下來的日子，都是成長的一部分。</small>
             </div>
-            <button class="primary garden-cta" data-go="entry">＋ 照料花園，記下一筆</button>
+            <button class="primary garden-cta" data-go="entry">＋ 快速記一筆</button>
           </div>
           <div class="garden-visual" aria-hidden="true">
             <span class="garden-orbit orbit-one"></span><span class="garden-orbit orbit-two"></span>
             <svg class="garden-plant" viewBox="0 0 360 330" xmlns="http://www.w3.org/2000/svg">
               <defs>
-                <linearGradient id="leaf-green" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9acb8c"/><stop offset="1" stop-color="#347957"/></linearGradient>
-                <linearGradient id="leaf-light" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c5dc91"/><stop offset="1" stop-color="#5a9a67"/></linearGradient>
+                <linearGradient id="leaf-violet" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#bf8cf0"/><stop offset="1" stop-color="#6353d8"/></linearGradient>
+                <linearGradient id="leaf-coral" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb3a4"/><stop offset="1" stop-color="#e97075"/></linearGradient>
+                <linearGradient id="leaf-light" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c991dc"/><stop offset="1" stop-color="#8a5a9a"/></linearGradient>
                 <linearGradient id="pot-clay" x1="0" y1="0" x2="0.9" y2="1"><stop offset="0" stop-color="#e2a06d"/><stop offset="1" stop-color="#bd704b"/></linearGradient>
                 <linearGradient id="pot-rim" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f2c293"/><stop offset="1" stop-color="#cf875b"/></linearGradient>
               </defs>
-              <circle cx="188" cy="161" r="121" fill="#eaf3e7"/>
+              <circle cx="188" cy="161" r="121" fill="#f0e7f3"/>
               <circle cx="274" cy="76" r="22" fill="#f1d995" opacity=".9"/>
-              <path d="M176 236C175 196 178 157 184 110M177 206C160 183 143 167 120 152M178 219C202 193 220 170 231 142M180 177C166 153 159 127 159 99M183 154C202 132 212 111 214 88" fill="none" stroke="#447c58" stroke-width="6" stroke-linecap="round"/>
-              <path class="leaf leaf-main" d="M125 158C94 158 77 139 82 113C108 109 129 128 125 158Z" fill="url(#leaf-green)"/>
-              <path class="leaf-vein" d="M88 119C101 130 111 141 122 153" fill="none" stroke="#d2e1ad" stroke-width="2" opacity=".8"/>
+              <path d="M176 236C175 196 178 157 184 110M177 206C160 183 143 167 120 152M178 219C202 193 220 170 231 142M180 177C166 153 159 127 159 99M183 154C202 132 212 111 214 88" fill="none" stroke="#6e447c" stroke-width="6" stroke-linecap="round"/>
+              <path class="leaf leaf-main" d="M125 158C94 158 77 139 82 113C108 109 129 128 125 158Z" fill="url(#leaf-violet)"/>
+              <path class="leaf-vein" d="M88 119C101 130 111 141 122 153" fill="none" stroke="#d4ade1" stroke-width="2" opacity=".8"/>
               <path class="leaf leaf-main" d="M228 151C231 122 252 104 278 110C281 136 260 155 228 151Z" fill="url(#leaf-light)"/>
-              <path class="leaf-vein" d="M273 116C258 128 245 138 232 148" fill="none" stroke="#e1e9bb" stroke-width="2" opacity=".8"/>
+              <path class="leaf-vein" d="M273 116C258 128 245 138 232 148" fill="none" stroke="#ffe0bb" stroke-width="2" opacity=".8"/>
               <path class="leaf leaf-extra" d="M157 128C129 119 119 96 131 74C155 78 170 100 157 128Z" fill="url(#leaf-light)"/>
-              <path class="leaf-vein leaf-extra" d="M135 82C144 96 151 110 157 124" fill="none" stroke="#e1e9bb" stroke-width="2" opacity=".8"/>
-              <path class="leaf leaf-extra" d="M213 121C211 94 228 74 254 75C261 99 244 120 213 121Z" fill="url(#leaf-green)"/>
-              <path class="leaf-vein leaf-extra" d="M250 81C237 94 226 106 216 118" fill="none" stroke="#d2e1ad" stroke-width="2" opacity=".8"/>
-              <path class="leaf leaf-crown" d="M177 104C156 85 157 61 177 45C197 61 197 85 177 104Z" fill="url(#leaf-green)"/>
-              <path class="leaf-vein leaf-crown" d="M177 51V100" fill="none" stroke="#d2e1ad" stroke-width="2" opacity=".8"/>
+              <path class="leaf-vein leaf-extra" d="M135 82C144 96 151 110 157 124" fill="none" stroke="#ffe0bb" stroke-width="2" opacity=".8"/>
+              <path class="leaf leaf-extra" d="M213 121C211 94 228 74 254 75C261 99 244 120 213 121Z" fill="url(#leaf-coral)"/>
+              <path class="leaf-vein leaf-extra" d="M250 81C237 94 226 106 216 118" fill="none" stroke="#d4ade1" stroke-width="2" opacity=".8"/>
+              <path class="leaf leaf-crown" d="M177 104C156 85 157 61 177 45C197 61 197 85 177 104Z" fill="url(#leaf-violet)"/>
+              <path class="leaf-vein leaf-crown" d="M177 51V100" fill="none" stroke="#d4ade1" stroke-width="2" opacity=".8"/>
               <path class="leaf leaf-extra" d="M113 202C86 199 73 178 81 155C105 154 122 173 113 202Z" fill="url(#leaf-light)"/>
-              <path class="leaf-vein leaf-extra" d="M86 161C97 174 105 186 112 198" fill="none" stroke="#e1e9bb" stroke-width="2" opacity=".8"/>
-              <path class="leaf leaf-extra" d="M239 197C241 171 260 155 285 162C286 186 267 203 239 197Z" fill="url(#leaf-green)"/>
-              <path class="leaf-vein leaf-extra" d="M280 167C267 178 254 188 243 195" fill="none" stroke="#d2e1ad" stroke-width="2" opacity=".8"/>
+              <path class="leaf-vein leaf-extra" d="M86 161C97 174 105 186 112 198" fill="none" stroke="#ffe0bb" stroke-width="2" opacity=".8"/>
+              <path class="leaf leaf-extra" d="M239 197C241 171 260 155 285 162C286 186 267 203 239 197Z" fill="url(#leaf-violet)"/>
+              <path class="leaf-vein leaf-extra" d="M280 167C267 178 254 188 243 195" fill="none" stroke="#d4ade1" stroke-width="2" opacity=".8"/>
               <g class="garden-bloom" transform="translate(177 45)" fill="#f3cf76"><ellipse cy="-10" ry="8" rx="5"/><ellipse cy="10" ry="8" rx="5"/><ellipse cx="-10" rx="8" ry="5"/><ellipse cx="10" rx="8" ry="5"/><circle r="4" fill="#c48243"/></g>
-              <ellipse cx="180" cy="258" rx="91" ry="15" fill="#416a4e" opacity=".12"/>
+              <ellipse cx="180" cy="258" rx="91" ry="15" fill="#60416a" opacity=".12"/>
               <path d="M119 219H241L227 294Q225 305 212 305H148Q135 305 133 294Z" fill="url(#pot-clay)"/>
               <path d="M119 216Q119 210 126 210H234Q241 210 241 216V231Q241 236 235 236H125Q119 236 119 231Z" fill="url(#pot-rim)"/>
               <path d="M143 251Q180 262 217 251" fill="none" stroke="#f6c093" stroke-width="4" opacity=".55" stroke-linecap="round"/>
               <path d="M158 280H202" fill="none" stroke="#9b593e" stroke-width="3" opacity=".25" stroke-linecap="round"/>
-              <circle cx="82" cy="88" r="4" fill="#e9b86c"/><circle cx="286" cy="190" r="5" fill="#c5d99a"/><path d="M285 122l4 7 7 4-7 4-4 7-4-7-7-4 7-4z" fill="#e7bd6d" opacity=".85"/>
+              <circle cx="82" cy="88" r="4" fill="#e9b86c"/><circle cx="286" cy="190" r="5" fill="#c99ad9"/><path d="M285 122l4 7 7 4-7 4-4 7-4-7-7-4 7-4z" fill="#e7bd6d" opacity=".85"/>
             </svg>
           </div>
         </section>
-        <aside class="day-prompt" id="day-prompt" hidden aria-live="polite">
-          <span class="day-prompt-icon" aria-hidden="true">☀</span>
-          <div><b>今天還沒記帳</b><small>有支出或收入時再記下來就好，不需要為了進度多記一筆。</small></div>
-          <button class="secondary" type="button" data-go="entry">記下一筆</button>
-          <button class="prompt-dismiss" id="dismiss-day-prompt" type="button" aria-label="收起今日提示">×</button>
-        </aside>
         <div class="summary-grid">
-          <article class="summary"><span>本月支出</span><strong id="total-expense">NT$ 0</strong><small id="expense-count">0 筆支出</small></article>
+          <article class="summary summary-expense">
+            <span>本月支出</span><strong id="total-expense">NT$ 0</strong><small id="expense-count">0 筆支出</small>
+            <div class="budget-summary" id="budget-summary" aria-live="polite"></div>
+            <form class="budget-editor" id="budget-form" hidden>
+              <label for="budget-amount">設定本月支出預算</label>
+              <div class="budget-editor-row"><span>NT$</span><input id="budget-amount" type="number" min="1" step="1" inputmode="numeric" placeholder="例如 15000" required><button type="submit">儲存</button></div>
+              <p id="budget-error" role="alert" hidden></p>
+              <div class="budget-editor-actions"><button id="budget-clear" type="button" hidden>移除預算</button><button id="budget-cancel" type="button">取消</button></div>
+            </form>
+          </article>
           <article class="summary"><span>本月收入</span><strong id="total-income">NT$ 0</strong><small>生活費、薪資與其他收入</small></article>
           <article class="summary"><span>本月結餘</span><strong id="balance">NT$ 0</strong><small>收入扣除支出</small></article>
         </div>
         <div class="overview-grid">
           <section class="panel">
-            <div class="panel-title"><div><h2>本月花費類別</h2><small>點選收支回顧查看明細</small></div><button class="link" data-go="report">全部 →</button></div>
-            <div id="categories" class="category-list"></div>
-            <button class="wide-link" data-go="report">查看完整收支回顧 <span>→</span></button>
+            <div class="panel-title"><div><h2>常用項目</h2><small>點一下帶入內容，再填金額即可</small></div></div>
+            <div id="shortcuts-list" class="shortcut-list quick-shortcuts"></div>
           </section>
           <section class="panel">
-            <div class="panel-title"><div><h2>最近記帳</h2><small>最新的交易紀錄</small></div><button class="link" data-go="report">查看回顧 →</button></div>
+            <div class="panel-title"><div><h2>最近記帳</h2><small>最近 3 筆收支</small></div><button class="link" data-go="report">全部 →</button></div>
             <div id="recent" class="records"></div>
-          </section>
-          <section class="panel overview-chart">
-            <div class="panel-title"><div><h2>本月支出趨勢</h2><small>依週查看支出變化</small></div><span class="chip" id="month-label"></span></div>
-            <div class="chart" id="chart"></div><div class="chart-total"><span>本月支出</span><b id="chart-total">NT$ 0</b></div>
           </section>
         </div>
       </section>
 
       <section class="view" id="entry" hidden>
-          <div class="heading"><div><p class="eyebrow">快速新增 · <span id="entry-day"></span></p><h1 id="entry-heading">記下一筆</h1><p class="muted">輸入內容後會提供分類建議，你也可以自行修改。</p></div></div>
+          <div class="heading"><div><p class="eyebrow">快速新增 · <span id="entry-day"></span></p><h1 id="entry-heading">記下一筆</h1><p class="muted">填金額和項目即可，系統會自動帶入分類與今天日期。</p></div></div>
         <div class="entry-grid">
           <section class="panel entry-panel">
             <form id="entry-form">
               <div class="toggle"><button type="button" class="type active" data-type="expense" aria-pressed="true">支出</button><button type="button" class="type" data-type="income" aria-pressed="false">收入</button></div>
-              <div class="smart-entry">
-                <label for="smart-line">一句話快速記帳</label>
-                <div class="smart-row"><input id="smart-line" type="text" placeholder="例如：拿鐵 65、昨天午餐 120"><button id="smart-parse" type="button">帶入</button></div>
-                <small id="smart-feedback" aria-live="polite">輸入內容與金額，系統會幫你填入表單。</small>
-              </div>
               <label class="field"><span>金額</span><div class="amount"><span>NT$</span><input id="amount" type="number" min="1" step="1" placeholder="0" required></div></label>
               <label class="field"><span>收支內容</span><input id="description" class="input" type="text" maxlength="60" placeholder="例如：拿鐵、午餐、生活費" required></label>
-              <div class="suggestion"><span>✦</span><div><small>分類建議</small><b id="suggestion">輸入內容後顯示建議</b></div><em id="suggestion-label">待輸入</em></div>
-              <div class="form-row">
-                <label class="field"><span>分類</span><select id="category" class="input" required></select></label>
-                <label class="field"><span>細項</span><select id="subcategory" class="input" required></select></label>
-              </div>
-              <label class="field"><span id="date-label">交易日期</span><input id="date" class="input" type="date" required></label>
-              <div class="form-actions"><small>預設今天，也可以補記之前的消費。</small><span class="entry-actions"><button class="secondary" id="cancel-edit" type="button" hidden>取消</button><button class="primary" id="save-entry" type="submit">儲存記帳</button></span></div>
+              <div class="suggestion"><span aria-hidden="true">✦</span><div><small>自動分類</small><b id="suggestion">輸入項目後顯示分類</b></div><em id="suggestion-label">待輸入</em><button class="suggestion-edit" id="edit-entry-options" type="button">修改</button></div>
+              <details class="entry-options" id="entry-options">
+                <summary>需要改分類或補記日期？</summary>
+                <div class="form-row">
+                  <label class="field"><span>分類</span><select id="category" class="input"></select></label>
+                  <label class="field"><span>細項</span><select id="subcategory" class="input"></select></label>
+                </div>
+                <label class="field"><span id="date-label">消費日期</span><input id="date" class="input" type="date" required></label>
+              </details>
+              <div class="form-actions"><small>日期預設今天，補記時可再調整。</small><span class="entry-actions"><button class="secondary" id="cancel-edit" type="button" hidden>取消</button><button class="primary" id="save-entry" type="submit">儲存記帳</button></span></div>
               <p id="error" class="error" role="alert"></p>
             </form>
           </section>
-          <aside class="panel shortcuts">
-            <div class="panel-title"><div><h2>常用項目</h2><small>依你的記錄習慣排列</small></div></div>
-            <div id="shortcuts-list" class="shortcut-list"></div>
-            <div class="tip">先確認分類建議，再依實際消費調整即可。</div>
-          </aside>
         </div>
       </section>
 
@@ -207,13 +198,13 @@
           <div>
             <p class="eyebrow">YOUR GARDEN · A MAP OF YOUR HABITS</p>
             <h1>花園全景</h1>
-            <p class="muted">每個記帳日都讓土地向外舒展。不同花圃呈現你的收支類別。</p>
+            <p class="muted">每累積 3 筆收支記帳，地圖下一站就會亮起；點站點解鎖並開始探索。</p>
           </div>
         </div>
 
         <div class="garden-map-stats">
-          <article class="map-stat"><span class="map-stat-icon">☀</span><span><small>累積記帳日</small><b id="map-record-days">0 天</b></span></article>
-          <article class="map-stat"><span class="map-stat-icon">✿</span><span><small>本月發芽花圃</small><b id="map-active-zones">0 / 5 區</b></span></article>
+          <article class="map-stat"><span class="map-stat-icon">☀</span><span><small>累積記帳筆數</small><b id="map-record-days">0 筆</b></span></article>
+          <article class="map-stat"><span class="map-stat-icon">✿</span><span><small>已解鎖花園</small><b id="map-active-zones">1 / 20 區</b></span></article>
           <article class="map-stat"><span class="map-stat-icon">↗</span><span><small id="map-month-label">本月支出</small><b id="map-month-expense">NT$ 0</b></span></article>
         </div>
 
@@ -221,41 +212,47 @@
           <div class="garden-map-toolbar">
             <div>
               <div class="map-kicker"><span></span> MY GARDEN MAP</div>
-              <h2>沿著小徑，看看每一片生活</h2>
-              <p id="map-expansion-copy">記下生活的日常，花園就會慢慢展開。</p>
+              <h2>遠行花園 · 20 個景點</h2>
+              <p id="map-expansion-copy">每累積 3 筆紀錄後，點擊待開啟的地圖站點即可解鎖。</p>
             </div>
             <label class="map-month-picker"><span>花圃收支月份</span><input id="garden-month" type="month"></label>
           </div>
 
-          <div class="garden-world" id="garden-world" data-stage="0" aria-label="可互動的記帳花園地圖">
+          <div class="garden-world" id="garden-world" data-stage="0" aria-label="長距離花園地圖；達成記帳條件後，點擊待開啟站點解鎖並探索">
+            <svg class="journey-art" id="journey-art" viewBox="0 0 1000 1964" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <ol class="garden-journey" id="garden-journey" aria-label="二十站花園旅程"></ol>
             <svg class="world-art" viewBox="0 0 1000 590" preserveAspectRatio="none" aria-hidden="true">
               <defs>
-                <linearGradient id="world-ground" x1="0" y1="0" x2=".9" y2="1"><stop offset="0" stop-color="#e4f1df"/><stop offset=".58" stop-color="#d4e8d0"/><stop offset="1" stop-color="#c7dfc5"/></linearGradient>
+                <linearGradient id="world-ground" x1="0" y1="0" x2=".9" y2="1"><stop offset="0" stop-color="#ecdff1"/><stop offset=".58" stop-color="#e2d0e8"/><stop offset="1" stop-color="#d8c5df"/></linearGradient>
                 <linearGradient id="world-path" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f5edda"/><stop offset="1" stop-color="#e7d9b9"/></linearGradient>
-                <linearGradient id="world-water" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#c7e4df"/><stop offset="1" stop-color="#95c8c2"/></linearGradient>
-                <filter id="world-shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="12" stdDeviation="12" flood-color="#476a4f" flood-opacity=".12"/></filter>
+                <linearGradient id="world-water" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#c7dbe4"/><stop offset="1" stop-color="#95b9c8"/></linearGradient>
+                <filter id="world-shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="12" stdDeviation="12" flood-color="#61476a" flood-opacity=".12"/></filter>
               </defs>
-              <path class="map-outer-bank" d="M75 156C125 91 236 80 322 99c73-37 163-28 222 2 78-31 174-8 211 35 84-8 158 45 166 113 10 82-53 131-113 153-16 79-101 113-187 89-69 39-164 34-222 1-79 24-154-2-185-42-86 1-149-50-145-120-46-47-44-124 6-174Z" fill="#c8dec2" opacity=".55"/>
+              <path class="map-outer-bank" d="M75 156C125 91 236 80 322 99c73-37 163-28 222 2 78-31 174-8 211 35 84-8 158 45 166 113 10 82-53 131-113 153-16 79-101 113-187 89-69 39-164 34-222 1-79 24-154-2-185-42-86 1-149-50-145-120-46-47-44-124 6-174Z" fill="#d7c2de" opacity=".55"/>
               <path class="map-main-land" d="M104 166C153 111 242 105 324 123c68-34 148-28 207-1 72-27 153-10 191 28 74-4 136 40 148 99 12 65-35 112-96 135-20 67-90 97-166 77-64 34-142 31-198 4-68 20-133-2-160-37-74 2-128-42-126-101-40-42-37-117 10-161Z" fill="url(#world-ground)" filter="url(#world-shadow)"/>
-              <path class="map-contour contour-one" d="M134 178c49-46 116-48 181-31 70-31 129-22 187 3 71-24 131-8 167 25 65-4 111 32 123 75 11 43-24 79-75 95-18 59-73 78-132 63-55 31-116 26-163 2-57 17-111-1-135-29-63 1-105-34-101-78-32-34-29-89 9-125Z" fill="none" stroke="#b7d3b1" stroke-width="2"/>
+              <path class="map-contour contour-one" d="M134 178c49-46 116-48 181-31 70-31 129-22 187 3 71-24 131-8 167 25 65-4 111 32 123 75 11 43-24 79-75 95-18 59-73 78-132 63-55 31-116 26-163 2-57 17-111-1-135-29-63 1-105-34-101-78-32-34-29-89 9-125Z" fill="none" stroke="#cab1d3" stroke-width="2"/>
               <path class="map-path" d="M164 333c83-56 132-51 203-26 60 20 91 16 137-29 37-37 72-53 121-30 42 20 57 55 108 57 41 2 69-16 111-46M472 307c-35 39-57 77-46 121 8 32 33 49 43 76M355 310c-17 35-31 70-74 93-33 17-61 18-105 16" fill="none" stroke="url(#world-path)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
               <path class="map-path-edge" d="M164 333c83-56 132-51 203-26 60 20 91 16 137-29 37-37 72-53 121-30 42 20 57 55 108 57 41 2 69-16 111-46M472 307c-35 39-57 77-46 121 8 32 33 49 43 76M355 310c-17 35-31 70-74 93-33 17-61 18-105 16" fill="none" stroke="#d4c49f" stroke-width="1.5" stroke-dasharray="2 12" stroke-linecap="round"/>
-              <g class="map-pond expansion-stage-2"><ellipse cx="500" cy="459" rx="92" ry="35" fill="#aed6cf"/><ellipse cx="500" cy="457" rx="72" ry="23" fill="url(#world-water)"/><path d="M451 458c19-10 38-10 57 0m14 5c13-6 26-6 39 0" fill="none" stroke="#edf8ee" stroke-width="3" stroke-linecap="round" opacity=".8"/></g>
-              <g class="map-greenhouse expansion-stage-3" transform="translate(759 381)"><path d="M0 49 45 4l45 45v52H0Z" fill="#f3eee0" stroke="#b7c8a8" stroke-width="3"/><path d="M11 49h68v43H11Z" fill="#c8ded0" stroke="#a6bea7" stroke-width="2"/><path d="M45 4v88M12 49l33-33 34 33" fill="none" stroke="#9aaf93" stroke-width="3"/><path d="M29 91V66h31v25" fill="#dfc89f"/></g>
-              <g class="map-orchard expansion-stage-4" fill="#7daf7f"><circle cx="227" cy="461" r="24"/><circle cx="279" cy="476" r="19"/><circle cx="226" cy="461" r="12" fill="#a9cb83"/><circle cx="279" cy="476" r="10" fill="#b5d28f"/></g>
+              <g class="map-pond expansion-stage-2"><ellipse cx="500" cy="459" rx="92" ry="35" fill="#aecad6"/><ellipse cx="500" cy="457" rx="72" ry="23" fill="url(#world-water)"/><path d="M451 458c19-10 38-10 57 0m14 5c13-6 26-6 39 0" fill="none" stroke="#f5edf8" stroke-width="3" stroke-linecap="round" opacity=".8"/></g>
+              <g class="map-greenhouse expansion-stage-3" transform="translate(759 381)"><path d="M0 49 45 4l45 45v52H0Z" fill="#f3eee0" stroke="#c0a8c8" stroke-width="3"/><path d="M11 49h68v43H11Z" fill="#d8c8de" stroke="#b8a6be" stroke-width="2"/><path d="M45 4v88M12 49l33-33 34 33" fill="none" stroke="#a893af" stroke-width="3"/><path d="M29 91V66h31v25" fill="#dfc89f"/></g>
+              <g class="map-orchard expansion-stage-4" fill="#a27daf"><circle cx="227" cy="461" r="24"/><circle cx="279" cy="476" r="19"/><circle cx="226" cy="461" r="12" fill="#b983cb"/><circle cx="279" cy="476" r="10" fill="#c18fd2"/></g>
               <g class="map-sparkles" fill="#d4ad5d"><path d="m814 153 4 9 9 4-9 4-4 9-4-9-9-4 9-4z"/><circle cx="180" cy="258" r="4"/><circle cx="665" cy="484" r="4"/></g>
             </svg>
             <div class="map-sun" aria-hidden="true"><span>☀</span></div>
             <div class="map-cloud cloud-one" aria-hidden="true"></div><div class="map-cloud cloud-two" aria-hidden="true"></div>
             <div class="map-frontier expansion-stage-1" aria-hidden="true"><span>花園正在延伸</span></div>
-            <div id="garden-zone-list" class="garden-zone-list"></div>
           </div>
 
           <div class="map-progress-row">
             <div class="map-progress-symbol" aria-hidden="true">✦</div>
-            <div class="map-progress-copy"><b id="map-stage-title">起始綠地</b><small id="map-stage-next">記帳日會讓花園地圖逐步展開。</small></div>
-            <div class="map-progress-meter" role="progressbar" aria-label="花園地圖擴展進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="map-stage-progress"><span></span></div>
+            <div class="map-progress-copy"><b id="map-stage-title">起始綠地</b><small id="map-stage-next">點擊地圖站點，解鎖或繼續探索。</small></div>
+            <div class="map-progress-meter" role="progressbar" aria-label="下一個花園解鎖進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="map-stage-progress"><span></span></div>
           </div>
+
+          <section class="garden-category-section" aria-labelledby="garden-categories-title">
+            <div class="garden-category-heading"><h3 id="garden-categories-title">分類花圃</h3><p>點選分類查看本月收支與最近記錄。</p></div>
+            <div id="garden-zone-list" class="garden-zone-list"></div>
+          </section>
         </section>
 
         <section class="garden-detail panel" aria-live="polite" aria-labelledby="map-detail-title">
@@ -266,9 +263,38 @@
           <div class="garden-detail-total"><small id="map-detail-total-label">本月支出</small><strong id="map-detail-total">NT$ 0</strong><span id="map-detail-meta">0 筆紀錄</span></div>
           <div class="garden-detail-records"><div class="panel-title"><div><h2>這片花圃的記帳</h2><small id="map-detail-record-caption">依日期顯示最近紀錄</small></div><button class="link" data-go="report">查看完整回顧 →</button></div><div id="map-detail-record-list" class="records"></div></div>
         </section>
-        <p class="garden-map-note">花園依有記帳的日期成長，不看花費金額；每一片花圃只用來整理對應類別的收支。</p>
+        <section class="garden-camp panel" id="garden-camp" tabindex="-1" aria-labelledby="garden-camp-title">
+          <div class="camp-heading">
+            <div><p class="eyebrow">YOUR LITTLE GARDEN CAMP</p><h2 id="garden-camp-title">我的花園營地</h2><p class="muted">探索後帶回徽章、旅伴與明信片，挑選喜歡的收藏佈置營地。</p></div>
+            <div class="camp-totals"><span>旅途收藏 <b id="garden-keepsake-total">0</b></span><span>營地地標 <b id="garden-landmark-total">0 / 4</b></span></div>
+          </div>
+          <div class="camp-landscape">
+            <div class="camp-skyline" aria-hidden="true"><span>✦</span><span>☾</span><span>✧</span></div>
+            <div class="camp-landscape-label"><span>✦</span> 把旅程留下來 <span>✦</span></div>
+            <div class="camp-display-slots" id="garden-camp-slots" aria-live="polite"></div>
+            <p class="camp-landmark-progress" id="garden-landmark-progress">探索景點，收集營地地標。</p>
+          </div>
+          <section class="garden-collection" aria-labelledby="garden-collection-title">
+            <div class="collection-heading"><div><h3 id="garden-collection-title">旅程收藏冊</h3><p id="garden-collection-caption">探索完成後，收藏會收進這裡。</p></div><span class="collection-note">每站探索 · 3 件紀念</span></div>
+            <div class="collection-tabs" id="garden-collection-tabs" role="group" aria-label="收藏品分類"></div>
+            <div class="collection-grid" id="garden-collection-grid" aria-live="polite"></div>
+          </section>
+        </section>
+        <p class="garden-map-note">每累積 3 筆紀錄，點擊地圖上「待你開啟」的站點即可解鎖；進入後可收集景點印記，與消費金額無關。</p>
       </section>
     </main>
+  </div>
+  <div class="adventure-layer" id="garden-adventure-layer" hidden>
+    <button class="adventure-backdrop" id="adventure-backdrop" type="button" aria-label="關閉花園探索視窗"></button>
+    <section class="adventure-dialog" id="garden-adventure-dialog" role="dialog" aria-modal="true" aria-labelledby="adventure-title" tabindex="-1">
+      <div class="adventure-topline"><span aria-hidden="true">✦</span> 花園探索</div>
+      <h2 id="adventure-title">探索新景點</h2>
+      <p class="adventure-intro" id="adventure-intro">選擇一個角落，找出藏在景點裡的紀念物。</p>
+      <div class="adventure-progress"><span>找到的景點印記</span><b id="adventure-count">0 / 3</b></div>
+      <div class="adventure-choices" id="adventure-choices"></div>
+      <p class="adventure-result" id="adventure-result" aria-live="polite"></p>
+      <div class="adventure-actions"><button class="secondary" id="close-adventure" type="button">稍後繼續</button></div>
+    </section>
   </div>
   <dialog class="confirm-dialog" id="delete-account-dialog" aria-labelledby="delete-dialog-title">
     <div class="dialog-icon" aria-hidden="true">!</div>
@@ -280,6 +306,6 @@
     <div class="dialog-actions"><button class="secondary" id="cancel-delete-account" type="button">取消</button><button class="danger-button" id="confirm-delete-account" type="button" disabled>確認刪除</button></div>
   </dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="app.js"></script>
+  <script type="module" src="app.js?v=garden-camp-1"></script>
 </body>
 </html>

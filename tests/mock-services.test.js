@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createMockLedgerService } from "../mock-ledger-service.js";
 import { createMockAuthService } from "../mock-auth-service.js";
+import { GARDEN_DESTINATIONS, getGardenProgress } from "../garden-journey.js";
 
 function createMemoryStorage(initial = {}) {
   const values = new Map(Object.entries(initial));
@@ -25,6 +26,17 @@ test("mock ledger saves valid transactions and rejects invalid amounts", () => {
   assert.deepEqual(service.getTransactions(), [transaction]);
   assert.equal(service.saveTransactions([{ ...transaction, amount: 0 }]), false);
   assert.deepEqual(service.getTransactions(), [transaction]);
+});
+
+test("monthly budgets are stored by month, validated, and removable", () => {
+  const service = createMockLedgerService({ storage: createMemoryStorage() });
+  assert.equal(service.getMonthlyBudget("2026-12"), 0);
+  assert.equal(service.setMonthlyBudget("2026-12", 15000), true);
+  assert.equal(service.getMonthlyBudget("2026-12"), 15000);
+  assert.equal(service.getMonthlyBudget("2027-01"), 0);
+  assert.equal(service.setMonthlyBudget("2026-13", 10000), false);
+  assert.equal(service.setMonthlyBudget("2026-12", 0), true);
+  assert.equal(service.getMonthlyBudget("2026-12"), 0);
 });
 
 test("mock ledger remains usable in memory when browser storage is unavailable", () => {
@@ -98,17 +110,68 @@ test("garden counts unique dates, independently of transaction amount", () => {
   assert.equal(service.getGardenDays(records).length, 3);
 });
 
+test("garden camp display saves one collectible in each available display slot", () => {
+  const storage = createMemoryStorage();
+  const service = createMockLedgerService({ storage });
+  const initial = service.getGardenAdventure();
+  assert.deepEqual(initial.campDisplay, { badge: "", companion: "", postcard: "", landmark: "" });
+  const state = {
+    ...initial,
+    unlockedCount: 6,
+    explored: [0, 1, 2, 3, 4],
+    campDisplay: {
+      badge: "4-badge",
+      companion: "2-companion",
+      postcard: "0-postcard",
+      landmark: "landmark-5",
+      unknown: "unexpected-value"
+    }
+  };
+  assert.equal(service.setGardenAdventure(state), true);
+  assert.deepEqual(service.getGardenAdventure().campDisplay, {
+    badge: "4-badge",
+    companion: "2-companion",
+    postcard: "0-postcard",
+    landmark: "landmark-5"
+  });
+});
+
+test("garden journey opens its next area after every three saved records", () => {
+  assert.equal(GARDEN_DESTINATIONS.length, 20);
+  assert.deepEqual(
+    [0, 1, 2, 3, 6].map((count) => getGardenProgress(count).unlockedCount),
+    [1, 1, 1, 2, 3]
+  );
+  assert.equal(getGardenProgress(2).remaining, 1);
+  assert.equal(getGardenProgress(3).current.name, "蝴蝶草坪");
+  assert.equal(getGardenProgress(3).next.name, "溪畔木橋");
+  assert.equal(getGardenProgress(3).remaining, 3);
+});
+
+test("garden journey reaches all twenty destinations after 57 records", () => {
+  const progress = getGardenProgress(57);
+  assert.equal(progress.unlockedCount, 20);
+  assert.equal(progress.current.name, "永恆花園");
+  assert.equal(progress.next, null);
+  assert.equal(progress.progress, 100);
+  assert.equal(progress.routeProgress, 100);
+});
+
 test("account deletion removes this demo account's records but leaves unrelated browser data", () => {
   const storage = createMemoryStorage({
     "huarefa-mock:demo-user:transactions:v1": "[]",
     "huarefa-mock:demo-user:category-rules:v1": "{}",
+    "huarefa-mock:demo-user:monthly-budgets:v1": JSON.stringify({ "2026-12": 15000 }),
     "other-app:settings": "keep"
   });
   const service = createMockLedgerService({ storage });
+  assert.equal(service.getMonthlyBudget("2026-12"), 15000);
   assert.equal(service.deleteAllUserData(), true);
   assert.equal(storage.has("huarefa-mock:demo-user:transactions:v1"), false);
   assert.equal(storage.has("huarefa-mock:demo-user:category-rules:v1"), false);
+  assert.equal(storage.has("huarefa-mock:demo-user:monthly-budgets:v1"), false);
   assert.equal(storage.getItem("other-app:settings"), "keep");
+  assert.equal(service.getMonthlyBudget("2026-12"), 0);
 });
 
 test("mock user data is namespaced by account id", () => {
