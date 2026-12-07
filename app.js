@@ -467,8 +467,8 @@ function renderPersonalGarden() {
 
   $("#flower-bed").innerHTML = gardenPlot.map(function(cell, index) {
     if (!cell) {
-      return '<button class="flower-plot-cell is-empty" type="button" data-plot-cell="' + index + '" aria-label="第 ' + (index + 1) + ' 格空花圃，點擊選擇花種">' +
-        '<span class="plot-cell-number">' + String(index + 1).padStart(2, "0") + '</span><span class="plot-empty-mark" aria-hidden="true">＋</span><b>空花圃</b><small>點選種花</small></button>';
+      return '<button class="flower-plot-cell is-empty" type="button" data-plot-cell="' + index + '" aria-label="第 ' + (index + 1) + ' 塊空土壤，點擊挑選花種並立即種在這裡">' +
+        '<span class="plot-cell-number">' + String(index + 1).padStart(2, "0") + '</span><span class="plot-empty-mark" aria-hidden="true">＋</span><b>空土壤</b><small>點土壤種植</small></button>';
     }
     const flower = GARDEN_DESTINATIONS[cell.flowerIndex];
     if (!flower) return "";
@@ -491,7 +491,7 @@ function renderPersonalGarden() {
   $("#flower-bloom-count").textContent = bloomCount + " 朵";
   $("#garden-bloom-tab-count").textContent = plantedCount + " / 9";
   $("#flower-next-seed-hint").textContent = nextHint;
-  $("#personal-garden-guide").textContent = "把探索時發現的花種種進這片花園。每新增一筆記帳，已種的花都會長大一階；消費金額不影響生長。";
+  $("#personal-garden-guide").textContent = "點一塊土壤挑選花種，選好後就會直接種在這裡。每新增一筆記帳，已種的花都會長大一階；消費金額不影響生長。";
   $("#flower-seed-grid").innerHTML = flowerIndices.map(function(index) {
     const flower = GARDEN_DESTINATIONS[index];
     const grownHere = gardenPlot.filter(function(cell) { return cell && cell.flowerIndex === index; }).length;
@@ -549,10 +549,10 @@ function renderFlowerPlanter(index) {
   const cell = gardenPlot[index];
   const currentFlower = cell ? GARDEN_DESTINATIONS[cell.flowerIndex] : null;
   const flowers = availableFlowerIndices();
-  $("#planter-title").textContent = "第 " + (index + 1) + " 格花圃 · 選花種";
+  $("#planter-title").textContent = "第 " + (index + 1) + " 塊土壤 · 挑選花種";
   $("#planter-intro").textContent = currentFlower
     ? "目前種著「" + currentFlower.flowerName + "」。選另一種花會重新種下，成長從頭開始。"
-    : "選一種已發現的花種，種進這格空土。";
+    : "選一種已發現的花種，就會立刻種在這塊土壤上，顯示在你的花園裡。";
   $("#planter-seed-grid").innerHTML = flowers.map(function(flowerIndex) {
     const flower = GARDEN_DESTINATIONS[flowerIndex];
     const selected = cell && cell.flowerIndex === flowerIndex;
