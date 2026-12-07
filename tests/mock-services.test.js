@@ -126,7 +126,7 @@ test("garden progress migrates forward without retaining retired display items",
   assert.equal(JSON.parse(storage.getItem("huarefa-mock:demo-user:garden-adventure:v1")).campDisplay, undefined);
 });
 
-test("garden flower plot persists nine cells and rejects invalid plant data", () => {
+test("garden flower plot persists nine cells, allows one of each flower, and rejects extra copies", () => {
   const service = createMockLedgerService({ storage: createMemoryStorage() });
   const emptyPlot = Array(9).fill(null);
   assert.deepEqual(service.getGardenPlot(), emptyPlot);
@@ -135,6 +135,9 @@ test("garden flower plot persists nine cells and rejects invalid plant data", ()
   planted[8] = { flowerIndex: 19, plantedAtCount: 12 };
   assert.equal(service.setGardenPlot(planted), true);
   assert.deepEqual(service.getGardenPlot(), planted);
+  const duplicateFlower = planted.slice();
+  duplicateFlower[1] = { flowerIndex: 0, plantedAtCount: 4 };
+  assert.equal(service.setGardenPlot(duplicateFlower), false);
   assert.equal(service.setGardenPlot([{ flowerIndex: 20, plantedAtCount: 0 }]), false);
   assert.deepEqual(service.getGardenPlot(), planted);
 });

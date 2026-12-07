@@ -462,8 +462,8 @@ function renderPersonalGarden() {
   const flowerIndices = availableFlowerIndices();
   let plantedCount = 0;
   let bloomCount = 0;
-  const stages = ["種子", "發芽", "花苞", "盛開"];
-  const stageIcons = ["🌰", "🌱", "🌷"];
+  const stages = ["剛種下", "成長中", "花苞", "盛開"];
+  const stageIcons = ["🌱", "🌿", "🌷"];
 
   $("#flower-bed").innerHTML = gardenPlot.map(function(cell, index) {
     if (!cell) {
@@ -491,11 +491,12 @@ function renderPersonalGarden() {
   $("#flower-bloom-count").textContent = bloomCount + " 朵";
   $("#garden-bloom-tab-count").textContent = plantedCount + " / 9";
   $("#flower-next-seed-hint").textContent = nextHint;
-  $("#personal-garden-guide").textContent = "點一塊土壤挑選花種，選好後就會直接種在這裡。每新增一筆記帳，已種的花都會長大一階；消費金額不影響生長。";
+  $("#personal-garden-guide").textContent = "點一塊土壤挑選花種，選好後就會直接種在這裡。同一種花在花園裡只種一株；每新增一筆記帳，已種的花都會長大一階。";
   $("#flower-seed-grid").innerHTML = flowerIndices.map(function(index) {
     const flower = GARDEN_DESTINATIONS[index];
-    const grownHere = gardenPlot.filter(function(cell) { return cell && cell.flowerIndex === index; }).length;
-    return '<article class="flower-seed-card" style="--flower-color:' + flower.flowerColor + '"><span class="seed-flower-icon" aria-hidden="true">' + flower.flowerIcon + '</span><div><b>' + safe(flower.flowerName) + '</b><small>' + safe(flower.name) + ' · 種植 ' + grownHere + ' 格</small></div></article>';
+    const plantedAt = gardenPlot.map(function(cell, plotIndex) { return cell && cell.flowerIndex === index ? plotIndex + 1 : null; }).filter(Boolean);
+    const plantedLabel = plantedAt.length ? "已種在第 " + plantedAt.join("、") + " 格" : "種子 · 尚未種植";
+    return '<article class="flower-seed-card" style="--flower-color:' + flower.flowerColor + '"><span class="seed-flower-icon" aria-hidden="true">' + flower.flowerIcon + '</span><div><b>' + safe(flower.flowerName) + '</b><small>' + safe(flower.name) + ' · ' + plantedLabel + '</small></div></article>';
   }).join("");
 }
 
@@ -551,13 +552,17 @@ function renderFlowerPlanter(index) {
   const flowers = availableFlowerIndices();
   $("#planter-title").textContent = "第 " + (index + 1) + " 塊土壤 · 挑選花種";
   $("#planter-intro").textContent = currentFlower
-    ? "目前種著「" + currentFlower.flowerName + "」。選另一種花會重新種下，成長從頭開始。"
-    : "選一種已發現的花種，就會立刻種在這塊土壤上，顯示在你的花園裡。";
+    ? "目前種著「" + currentFlower.flowerName + "」。同一種花只能種一株；改種其他花會讓原花種回到收藏。"
+    : "每種花只能種一株。選擇尚未種下的花種，就會立刻長在這塊土壤上。";
   $("#planter-seed-grid").innerHTML = flowers.map(function(flowerIndex) {
     const flower = GARDEN_DESTINATIONS[flowerIndex];
     const selected = cell && cell.flowerIndex === flowerIndex;
-    return '<button class="planter-seed-option' + (selected ? " is-selected" : "") + '" type="button" data-plant-flower="' + flowerIndex + '" style="--flower-color:' + flower.flowerColor + '"' + (selected ? " disabled" : "") + '>' +
-      '<span class="planter-flower-icon" aria-hidden="true">' + flower.flowerIcon + '</span><span><b>' + safe(flower.flowerName) + '</b><small>' + safe(flower.name) + '</small></span><span class="planter-choice-mark">' + (selected ? "已種下" : currentFlower ? "換種" : "種下") + '</span></button>';
+    const plantedElsewhere = gardenPlot.findIndex(function(plot, plotIndex) { return plotIndex !== index && plot && plot.flowerIndex === flowerIndex; });
+    const unavailable = plantedElsewhere !== -1;
+    const disabled = selected || unavailable;
+    const choiceMark = selected ? "已種下" : unavailable ? "已種在第 " + (plantedElsewhere + 1) + " 格" : currentFlower ? "換種" : "種下";
+    return '<button class="planter-seed-option' + (selected ? " is-selected" : unavailable ? " is-unavailable" : "") + '" type="button" data-plant-flower="' + flowerIndex + '" style="--flower-color:' + flower.flowerColor + '"' + (disabled ? " disabled" : "") + '>' +
+      '<span class="planter-flower-icon" aria-hidden="true">' + flower.flowerIcon + '</span><span><b>' + safe(flower.flowerName) + '</b><small>' + safe(flower.name) + '</small></span><span class="planter-choice-mark">' + choiceMark + '</span></button>';
   }).join("");
 }
 
@@ -1081,6 +1086,10 @@ function initialize() {
     if (!button || activePlotCell < 0) return;
     const flowerIndex = Number(button.dataset.plantFlower);
     if (!availableFlowerIndices().includes(flowerIndex)) return;
+    if (gardenPlot.some(function(plot, plotIndex) { return plotIndex !== activePlotCell && plot && plot.flowerIndex === flowerIndex; })) {
+      toast("每種花只能種一株，這個花種已經在花園裡了。");
+      return;
+    }
     gardenPlot[activePlotCell] = { flowerIndex, plantedAtCount: transactions.length };
     if (!mockLedger.setGardenPlot(gardenPlot)) {
       gardenPlot = mockLedger.getGardenPlot();

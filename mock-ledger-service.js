@@ -209,7 +209,12 @@ export function createMockLedgerService(options = {}) {
 
   function setGardenPlot(cells) {
     if (!Array.isArray(cells) || cells.length !== 9) return false;
+    const existingCounts = new Map();
+    getGardenPlot().forEach((cell) => {
+      if (cell) existingCounts.set(cell.flowerIndex, (existingCounts.get(cell.flowerIndex) || 0) + 1);
+    });
     const safeCells = [];
+    const nextCounts = new Map();
     for (const cell of cells) {
       if (cell === null) {
         safeCells.push(null);
@@ -218,6 +223,10 @@ export function createMockLedgerService(options = {}) {
       if (!cell || !Number.isInteger(cell.flowerIndex) || cell.flowerIndex < 0 || cell.flowerIndex >= 20 ||
           !Number.isSafeInteger(cell.plantedAtCount) || cell.plantedAtCount < 0) return false;
       safeCells.push({ flowerIndex: cell.flowerIndex, plantedAtCount: cell.plantedAtCount });
+      nextCounts.set(cell.flowerIndex, (nextCounts.get(cell.flowerIndex) || 0) + 1);
+    }
+    for (const [flowerIndex, count] of nextCounts) {
+      if (count > Math.max(1, existingCounts.get(flowerIndex) || 0)) return false;
     }
     return write("garden-plot", safeCells);
   }
