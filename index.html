@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f3effa">
   <title>花惹發｜個人記帳</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=flower-mark-1">
-  <link rel="stylesheet" href="styles.css?v=separate-garden-2">
+  <link rel="stylesheet" href="styles.css?v=separate-garden-3">
 </head>
 <body>
   <section id="auth-view" class="auth-view" hidden aria-labelledby="auth-title">
@@ -208,7 +208,7 @@
           <article class="map-stat"><span class="map-stat-icon">↗</span><span><small id="map-month-label">本月支出</small><b id="map-month-expense">NT$ 0</b></span></article>
         </div>
 
-        <div class="garden-mode-tabs" role="group" aria-label="花園區域">
+        <div class="garden-mode-tabs" id="garden-mode-tabs" role="group" aria-label="花園區域">
           <button class="garden-mode-tab is-active" id="exploration-tab" type="button" aria-pressed="true" aria-controls="exploration-view" data-garden-mode="exploration">🗺️ 探索地圖</button>
           <button class="garden-mode-tab" id="personal-garden-tab" type="button" aria-pressed="false" aria-controls="personal-garden-view" data-garden-mode="personal">🌷 我的花園 <span id="garden-bloom-tab-count">0 / 9</span></button>
         </div>
@@ -322,6 +322,6 @@
     <div class="dialog-actions"><button class="secondary" id="cancel-delete-account" type="button">取消</button><button class="danger-button" id="confirm-delete-account" type="button" disabled>確認刪除</button></div>
   </dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="app.js?v=separate-garden-2"></script>
+  <script type="module" src="app.js?v=separate-garden-3"></script>
 </body>
 </html>

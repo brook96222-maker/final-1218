@@ -519,7 +519,6 @@ function renderGardenDiscovery(index, newlyFound) {
 
 function setGardenMode(mode, shouldScroll) {
   const isPersonalGarden = mode === "personal";
-  const targetView = isPersonalGarden ? $("#personal-garden-view") : $("#exploration-view");
   $("#exploration-view").hidden = isPersonalGarden;
   $("#personal-garden-view").hidden = !isPersonalGarden;
   $("#exploration-tab").classList.toggle("is-active", !isPersonalGarden);
@@ -527,7 +526,7 @@ function setGardenMode(mode, shouldScroll) {
   $("#personal-garden-tab").classList.toggle("is-active", isPersonalGarden);
   $("#personal-garden-tab").setAttribute("aria-pressed", String(isPersonalGarden));
   if (isPersonalGarden) renderPersonalGarden();
-  if (shouldScroll && targetView) targetView.scrollIntoView({ behavior: "smooth", block: "start" });
+  if (shouldScroll) $("#garden-mode-tabs").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function openGardenDiscovery(index, newlyFound) {
@@ -1067,9 +1066,7 @@ function initialize() {
   $("#discovery-backdrop").addEventListener("click", closeGardenDiscovery);
   $("#discovery-to-garden").addEventListener("click", function() {
     closeGardenDiscovery();
-    setGardenMode("personal", false);
-    const garden = $("#personal-garden-view");
-    garden.scrollIntoView({ behavior: "smooth", block: "start" });
+    setGardenMode("personal", true);
     const firstPlot = $("#flower-bed [data-plot-cell]");
     if (firstPlot) firstPlot.focus({ preventScroll: true });
   });
