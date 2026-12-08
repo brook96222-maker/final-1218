@@ -292,9 +292,6 @@ function renderGarden() {
   $("#garden-title").textContent = stage[0];
   $("#garden-hero").dataset.growth = stage[1];
   $("#garden-days").textContent = String(days);
-  $("#garden-progress-text").textContent = days >= 7
-    ? "本週花園已吸收滿滿養分。"
-    : days > 0 ? "有記下來的日子，都是成長的一部分。" : "想到時記下一筆，就能替花園添一點養分。";
   $("#garden-progress").setAttribute("aria-valuenow", String(days));
   $("#garden-progress").setAttribute("aria-valuetext", days + " / 7 天");
   $("#garden-progress span").style.width = (days / 7 * 100) + "%";

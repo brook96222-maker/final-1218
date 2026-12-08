@@ -1187,3 +1187,41 @@ body.has-adventure { overflow: hidden; }
 @media (max-width: 880px) {
   .report-grid { grid-template-columns: 1fr; }
 }
+
+/* Keep the farm level as the first, clearest item in the overview hero. */
+.garden-copy { max-width: 520px; }
+.farm-level-card {
+  width: min(100%, 460px);
+  gap: 14px;
+  margin: 0 0 18px;
+  padding: 14px 15px;
+  border-color: rgba(112, 79, 124, .2);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, .78);
+  box-shadow: 0 7px 20px rgba(65, 43, 73, .08), inset 0 1px 0 rgba(255,255,255,.9);
+}
+.farm-level-medallion { width: 58px; height: 58px; border-radius: 17px; }
+.farm-level-medallion small { font-size: 9px; }
+.farm-level-medallion b { font-size: 26px; }
+.farm-level-heading strong { font-size: 14px; }
+.farm-level-heading > span { font-size: 10px; }
+.farm-level-track { height: 7px; margin-top: 7px; }
+.farm-level-copy > small { margin-top: 6px; font-size: 10px; }
+.farm-level-visit { padding: 9px 11px; border-radius: 10px; font-size: 10px; }
+.garden-copy h1 { margin: 0 0 8px; color: #3f2348; font-size: clamp(25px, 2.5vw, 32px); line-height: 1.2; letter-spacing: -.045em; }
+.garden-stage { margin-bottom: 14px; }
+.garden-stage strong { color: #725d79; font-size: 12px; }
+.garden-week { max-width: 420px; margin: 0 0 17px; }
+.garden-week > small { display: none; }
+
+@media (max-width: 620px) {
+  .farm-level-card { width: 100%; gap: 10px; margin-bottom: 15px; padding: 12px; }
+  .farm-level-medallion { width: 52px; height: 52px; border-radius: 15px; }
+  .farm-level-medallion b { font-size: 23px; }
+  .farm-level-heading strong { font-size: 12px; }
+  .farm-level-heading > span, .farm-level-copy > small { font-size: 9px; }
+  .farm-level-visit { padding: 8px; font-size: 9px; }
+  .garden-copy h1 { margin-bottom: 7px; font-size: 25px; }
+  .garden-stage { margin-bottom: 12px; }
+  .garden-week { margin-bottom: 14px; }
+}

@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f3effa">
   <title>花惹發｜個人記帳</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=flower-mark-1">
-  <link rel="stylesheet" href="styles.css?v=farm-levels-1">
+  <link rel="stylesheet" href="styles.css?v=overview-level-2">
 </head>
 <body>
   <section id="auth-view" class="auth-view" hidden aria-labelledby="auth-title">
@@ -43,23 +43,20 @@
       <section class="view active" id="overview">
         <section class="garden-hero" id="garden-hero" data-growth="sprout" aria-label="記帳花園">
           <div class="garden-copy">
-            <p class="garden-kicker">YOUR LITTLE MONEY GARDEN</p>
-            <h1>讓每一筆記錄<br>都綻放成一座花園</h1>
-            <p class="garden-description">簡單記下每筆收支，花園就會慢慢長大。</p>
-            <div class="garden-stage"><span class="garden-stage-dot"></span><strong id="garden-title">小芽剛冒出</strong><span class="garden-stage-tag">你的花園</span></div>
-            <div class="garden-week">
-              <div class="garden-progress-label"><span>本週記帳日</span><b><span id="garden-days">0</span> / 7 天</b></div>
-              <div class="garden-track" role="progressbar" aria-label="本週記帳天數" aria-valuemin="0" aria-valuemax="7" aria-valuenow="0" aria-valuetext="0 / 7 天" id="garden-progress"><span></span></div>
-              <small id="garden-progress-text">有記下來的日子，都是成長的一部分。</small>
-            </div>
             <div class="farm-level-card" id="farm-level-card" data-level="1">
               <span class="farm-level-medallion" aria-hidden="true"><small>LV</small><b id="farm-level-number">1</b></span>
               <div class="farm-level-copy">
-                <div class="farm-level-heading"><strong id="farm-level-title">新手農人</strong><span id="farm-level-count">0 / 1 種花</span></div>
+                <div class="farm-level-heading"><strong id="farm-level-title">新手農人</strong><span id="farm-level-count">0 / 20 種花</span></div>
                 <div class="farm-level-track" id="farm-level-progress" role="progressbar" aria-label="農場升級進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
                 <small id="farm-level-next">再種 1 種花，解鎖「農地名牌」</small>
               </div>
               <button class="farm-level-visit" type="button" data-go="garden">看花田 <span aria-hidden="true">→</span></button>
+            </div>
+            <h1>記帳花園</h1>
+            <div class="garden-stage"><span class="garden-stage-dot"></span><strong id="garden-title">小芽剛冒出</strong></div>
+            <div class="garden-week">
+              <div class="garden-progress-label"><span>本週記帳日</span><b><span id="garden-days">0</span> / 7 天</b></div>
+              <div class="garden-track" role="progressbar" aria-label="本週記帳天數" aria-valuemin="0" aria-valuemax="7" aria-valuenow="0" aria-valuetext="0 / 7 天" id="garden-progress"><span></span></div>
             </div>
             <button class="primary garden-cta" data-go="entry">＋ 快速記一筆</button>
           </div>
@@ -329,6 +326,6 @@
     <div class="dialog-actions"><button class="secondary" id="cancel-delete-account" type="button">取消</button><button class="danger-button" id="confirm-delete-account" type="button" disabled>確認刪除</button></div>
   </dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="app.js?v=farm-levels-1"></script>
+  <script type="module" src="app.js?v=overview-level-2"></script>
 </body>
 </html>
