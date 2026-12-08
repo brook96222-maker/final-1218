@@ -197,10 +197,42 @@ function classify(text, type) {
   return content ? { category: "", subcategory: "", label: "需要確認分類" } : null;
 }
 
+function parseEntryText(value) {
+  const text = String(value || "").trim();
+  const candidates = [
+    text.match(/^(.+?)\s*(?:NT\$|\$)\s*([\d,]+)(?:\s*元)?$/i),
+    text.match(/^(.+?)\s+([\d,]+)(?:\s*元)?$/),
+    text.match(/^(.*[\u3400-\u9fff].*?)([\d,]+)\s*元$/),
+    text.match(/^(.*[\u3400-\u9fff].*?)([\d,]+)$/),
+    text.match(/^\s*(?:NT\$|\$)?\s*([\d,]+)(?:\s*元)?\s+(.+)$/i)
+  ];
+  for (let index = 0; index < candidates.length; index += 1) {
+    const match = candidates[index];
+    if (!match) continue;
+    const isLeadingAmount = index === 4;
+    const description = (isLeadingAmount ? match[2] : match[1]).trim();
+    const amountText = (isLeadingAmount ? match[1] : match[2]).replaceAll(",", "");
+    const amount = Number(amountText);
+    if (description && description.length <= 60 && Number.isSafeInteger(amount) && amount > 0) {
+      return { description: description, amount: amount };
+    }
+  }
+  return null;
+}
+
+function syncEntryText() {
+  const text = $("#entry-text").value.trim();
+  const parsed = parseEntryText(text);
+  $("#description").value = parsed ? parsed.description : text;
+  $("#amount").value = parsed ? String(parsed.amount) : "";
+  $("#error").textContent = "";
+  updateSuggestion();
+}
+
 function updateSuggestion() {
   const result = classify($("#description").value, entryType);
   if (!result) {
-    $("#suggestion").textContent = "輸入內容後顯示建議";
+    $("#suggestion").textContent = "輸入項目和金額後顯示分類";
     $("#suggestion-label").textContent = "待輸入";
     selectCategories(entryType, "", "");
     return;
@@ -860,7 +892,7 @@ function resetEntryForm() {
   $("#save-entry").textContent = "儲存記帳";
   $("#cancel-edit").hidden = true;
   $("#entry-options").open = false;
-  $("#suggestion").textContent = "輸入內容後顯示建議";
+  $("#suggestion").textContent = "輸入項目和金額後顯示分類";
   $("#suggestion-label").textContent = "待輸入";
   $("#error").textContent = "";
   setEntryType("expense");
@@ -876,6 +908,7 @@ function editTransaction(id) {
   setEntryType(item.type);
   $("#amount").value = item.amount;
   $("#description").value = item.description;
+  $("#entry-text").value = item.description + " " + item.amount;
   $("#date").value = item.date;
   $("#entry-day").textContent = item.date.replaceAll("-", "/");
   selectCategories(item.type, item.category, item.subcategory);
@@ -885,7 +918,7 @@ function editTransaction(id) {
   $("#save-entry").textContent = "更新記帳";
   $("#cancel-edit").hidden = false;
   $("#entry-options").open = true;
-  $("#amount").focus();
+  $("#entry-text").focus();
 }
 
 function deleteTransaction(id) {
@@ -1000,6 +1033,7 @@ function initialize() {
     setEntryType(button.dataset.type || "expense");
     $("#description").value = button.dataset.description;
     $("#amount").value = "";
+    $("#entry-text").value = button.dataset.description + " ";
     const rule = mockLedger.getCategoryRule(button.dataset.description, entryType);
     selectCategories(entryType, rule ? rule.category : button.dataset.category, rule ? rule.subcategory : button.dataset.subcategory);
     $("#suggestion").textContent = $("#category").value
@@ -1007,13 +1041,13 @@ function initialize() {
       : "請確認分類";
     $("#suggestion-label").textContent = rule ? "沿用你的選擇" : "常用項目";
     $("#error").textContent = "";
-    $("#amount").focus();
+    $("#entry-text").focus();
   });
   $("#edit-entry-options").addEventListener("click", function() {
     $("#entry-options").open = true;
     $("#category").focus();
   });
-  $("#description").addEventListener("input", updateSuggestion);
+  $("#entry-text").addEventListener("input", syncEntryText);
   $("#category").addEventListener("change", function() {
     const values = CATEGORIES[entryType][$("#category").value] || [];
     $("#subcategory").innerHTML = values.map(function(name) { return '<option value="' + safe(name) + '">' + safe(name) + "</option>"; }).join("");
@@ -1201,7 +1235,12 @@ function initialize() {
     const amount = Number($("#amount").value);
     const description = $("#description").value.trim();
     const date = $("#date").value;
-    if (!Number.isSafeInteger(amount) || amount <= 0 || !description || !$("#category").value || !isValidISODate(date)) {
+    if (!Number.isSafeInteger(amount) || amount <= 0) {
+      $("#error").textContent = "請在項目後輸入金額，例如「拿鐵 65」。";
+      $("#entry-text").focus();
+      return;
+    }
+    if (!description || !$("#category").value || !isValidISODate(date)) {
       $("#error").textContent = !$("#category").value
         ? "這個項目沒有明確分類，請先選擇最適合的分類。"
         : "請輸入正確的金額、內容、分類與日期。";
