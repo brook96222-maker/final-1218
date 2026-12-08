@@ -1,7 +1,8 @@
 import { createMockLedgerService } from "./mock-ledger-service.js?v=monthly-budget-2";
 import { createMockAuthService } from "./mock-auth-service.js";
 import { GARDEN_DESTINATIONS, getGardenProgress } from "./garden-journey.js";
-import { createGardenField3D } from "./garden-field-3d.js?v=real-farm-2";
+import { createGardenField3D } from "./garden-field-3d.js?v=real-farm-3";
+import { getGardenLevel } from "./garden-levels.js?v=farm-levels-1";
 
 const CATEGORIES = {
   expense: {
@@ -236,6 +237,7 @@ function renderOverview() {
   $("#balance").textContent = formatMoney(totals.income - totals.expense);
   $("#expense-count").textContent = expenses.length + " 筆支出";
   renderBudgetSummary(totals.expense);
+  renderGardenLevel(mockLedger.getGardenPlot());
   const recent = sortTransactions(transactions).slice(0, 3);
   $("#recent").innerHTML = recent.length ? recent.map(function(item) { return recordMarkup(item, false); }).join("") : '<div class="empty">新增第一筆記帳，這裡就會顯示紀錄。</div>';
   renderGarden();
@@ -296,6 +298,28 @@ function renderGarden() {
   $("#garden-progress").setAttribute("aria-valuenow", String(days));
   $("#garden-progress").setAttribute("aria-valuetext", days + " / 7 天");
   $("#garden-progress span").style.width = (days / 7 * 100) + "%";
+}
+
+function renderGardenLevel(plot) {
+  const plantedCount = new Set((plot || mockLedger.getGardenPlot())
+    .filter(Boolean)
+    .map(function(cell) { return cell.flowerIndex; })).size;
+  const status = getGardenLevel(plantedCount);
+  const levelLabel = "農場 Lv." + status.current.level + " · " + status.current.title;
+  $("#farm-level-number").textContent = String(status.current.level);
+  $("#farm-level-title").textContent = status.current.title;
+  $("#farm-level-count").textContent = plantedCount + " / 20 種花";
+  $("#farm-level-next").textContent = status.next
+    ? "再種 " + status.flowersToNext + " 種花，解鎖「" + status.next.reward + "」"
+    : "最高等級！「" + status.current.reward + "」已解鎖";
+  const progress = $("#farm-level-progress");
+  progress.setAttribute("aria-valuenow", String(status.progress));
+  progress.setAttribute("aria-valuetext", status.next
+    ? levelLabel + "，已種 " + plantedCount + " 種，還差 " + status.flowersToNext + " 種解鎖「" + status.next.reward + "」"
+    : levelLabel + "，已種滿 20 種花");
+  $("#farm-level-progress span").style.width = status.progress + "%";
+  $("#farm-level-card").dataset.level = String(status.current.level);
+  return status;
 }
 
 function renderGardenJourney(progress) {
@@ -470,8 +494,9 @@ function renderPersonalGarden() {
     plantedCount += 1;
     if (growth === 3) bloomCount += 1;
   });
+  const farmLevel = renderGardenLevel(gardenPlot);
   if (!gardenField3D) gardenField3D = createGardenField3D($("#flower-bed"));
-  gardenField3D.update(gardenPlot, GARDEN_DESTINATIONS, transactions.length);
+  gardenField3D.update(gardenPlot, GARDEN_DESTINATIONS, transactions.length, farmLevel.current.level);
 
   const expansion = getGardenProgress(transactions.length, gardenAdventure.unlockedCount);
   const nextHint = expansion.waitingForConfirmation
@@ -485,7 +510,7 @@ function renderPersonalGarden() {
   $("#garden-bloom-tab-count").textContent = plantedCount + " / " + gardenPlot.length;
   $("#flower-next-seed-hint").textContent = nextHint;
   $("#flower-bed").setAttribute("aria-label", "我的花田，共 " + gardenPlot.length + " 個可種植土壤");
-  $("#personal-garden-guide").textContent = "這片大花田有 " + gardenPlot.length + " 塊土壤，你可以自由挑選位置安排花種。同一種花在田裡只種一株；每新增一筆記帳，已種的花都會長大一階。";
+  $("#personal-garden-guide").textContent = "這片大花田有 " + gardenPlot.length + " 塊土壤，你可以自由挑選位置安排花種。不同花種提升農場等級並解鎖裝飾；每新增一筆記帳，已種的花都會長大一階。";
   $("#flower-seed-grid").innerHTML = flowerIndices.map(function(index) {
     const flower = GARDEN_DESTINATIONS[index];
     const plantedAt = gardenPlot.map(function(cell, plotIndex) { return cell && cell.flowerIndex === index ? plotIndex + 1 : null; }).filter(Boolean);
@@ -1084,6 +1109,8 @@ function initialize() {
       toast("每種花只能種一株，這個花種已經在花田裡了。");
       return;
     }
+    const previousFlowerCount = new Set(gardenPlot.filter(Boolean).map(function(plot) { return plot.flowerIndex; })).size;
+    const previousLevel = getGardenLevel(previousFlowerCount).current.level;
     gardenPlot[activePlotCell] = { flowerIndex, plantedAtCount: transactions.length };
     if (!mockLedger.setGardenPlot(gardenPlot)) {
       gardenPlot = mockLedger.getGardenPlot();
@@ -1097,7 +1124,14 @@ function initialize() {
     renderPersonalGarden();
     const plantedCell = $("[data-plot-cell=\"" + activePlotCell + "\"]");
     if (plantedCell) plantedCell.focus();
-    toast("「" + GARDEN_DESTINATIONS[flowerIndex].flowerName + "」種在你的花田裡了。");
+    const farmLevel = getGardenLevel(new Set(gardenPlot.filter(Boolean).map(function(plot) { return plot.flowerIndex; })).size);
+    if (farmLevel.current.level > previousLevel) {
+      toast("升級！農場 Lv." + farmLevel.current.level + "「" + farmLevel.current.title + "」，解鎖「" + farmLevel.current.reward + "」！");
+    } else if (farmLevel.next) {
+      toast("「" + GARDEN_DESTINATIONS[flowerIndex].flowerName + "」種進農地了。再種 " + farmLevel.flowersToNext + " 種新花，解鎖「" + farmLevel.next.reward + "」。");
+    } else {
+      toast("「" + GARDEN_DESTINATIONS[flowerIndex].flowerName + "」已種下，百花農場主等級完成！");
+    }
   });
   $("#exploration-tab").addEventListener("click", function() { setGardenMode("exploration", true); });
   $("#personal-garden-tab").addEventListener("click", function() { setGardenMode("personal", true); });

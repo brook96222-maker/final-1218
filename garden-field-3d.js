@@ -114,6 +114,11 @@ export function createGardenField3D(container) {
   const woodMaterial = standardMaterial("#ffffff", { map: woodTexture });
   const greenLeaf = standardMaterial("#79994c");
   const foliageMaterials = [standardMaterial("#526f3b"), standardMaterial("#6e8848"), standardMaterial("#435f35"), standardMaterial("#849852")];
+  const strawMaterial = standardMaterial("#d2ae56");
+  const clothMaterial = standardMaterial("#a95157");
+  const stoneMaterial = standardMaterial("#877f75");
+  const waterMaterial = standardMaterial("#7eb8c1", { roughness: 0.34, metalness: 0.06 });
+  const glassMaterial = new THREE.MeshStandardMaterial({ color: "#c5e3df", roughness: 0.24, transparent: true, opacity: 0.38, side: THREE.DoubleSide });
   const bedMeshes = [];
   const plantGroups = [];
   const sharedPlantMaterials = new Set([greenLeaf]);
@@ -310,6 +315,220 @@ export function createGardenField3D(container) {
   }
   addShed();
 
+  const decorationRoot = new THREE.Group();
+  scene.add(decorationRoot);
+  let decorationLevel = 1;
+
+  function decorationBox(group, width, height, depth, material, x, y, z) {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), material);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    group.add(mesh);
+    return mesh;
+  }
+
+  function makeSignpost() {
+    const group = new THREE.Group();
+    const boardCanvas = document.createElement("canvas");
+    boardCanvas.width = 512;
+    boardCanvas.height = 256;
+    const context = boardCanvas.getContext("2d");
+    context.fillStyle = "#73513a";
+    context.fillRect(0, 0, 512, 256);
+    context.strokeStyle = "#d8b978";
+    context.lineWidth = 12;
+    context.strokeRect(17, 17, 478, 222);
+    context.fillStyle = "#fbefd2";
+    context.font = "bold 76px sans-serif";
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.fillText("我的花田", 256, 134);
+    const signTexture = new THREE.CanvasTexture(boardCanvas);
+    signTexture.colorSpace = THREE.SRGBColorSpace;
+    const boardMaterial = standardMaterial("#ffffff", { map: signTexture });
+    decorationBox(group, 0.13, 1.1, 0.13, woodMaterial, -0.44, 0.54, 0);
+    decorationBox(group, 0.13, 1.1, 0.13, woodMaterial, 0.44, 0.54, 0);
+    decorationBox(group, 1.32, 0.66, 0.14, boardMaterial, 0, 1.1, 0);
+    group.position.set(-7.7, 0, 6.1);
+    return group;
+  }
+
+  function makeScarecrow() {
+    const group = new THREE.Group();
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.095, 2.35, 8), woodMaterial);
+    post.position.y = 1.12;
+    post.castShadow = true;
+    group.add(post);
+    const arms = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 1.48, 8), woodMaterial);
+    arms.position.set(0, 1.75, 0);
+    arms.rotation.z = Math.PI / 2;
+    arms.castShadow = true;
+    group.add(arms);
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.72, 0.32), clothMaterial);
+    torso.position.set(0, 1.42, 0);
+    torso.castShadow = true;
+    group.add(torso);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 10), strawMaterial);
+    head.position.set(0, 2.02, 0);
+    head.castShadow = true;
+    group.add(head);
+    const hat = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.28, 8), woodMaterial);
+    hat.position.set(0, 2.37, 0);
+    hat.castShadow = true;
+    group.add(hat);
+    decorationBox(group, 0.42, 0.11, 0.54, strawMaterial, -0.2, 0.28, 0);
+    decorationBox(group, 0.42, 0.11, 0.54, strawMaterial, 0.2, 0.28, 0);
+    group.position.set(7.55, 0, 2.5);
+    return group;
+  }
+
+  function makeBench() {
+    const group = new THREE.Group();
+    for (let index = 0; index < 3; index += 1) {
+      decorationBox(group, 1.48, 0.11, 0.13, woodMaterial, 0, 0.57, -0.14 + index * 0.14);
+    }
+    for (const x of [-0.58, 0.58]) {
+      decorationBox(group, 0.13, 0.52, 0.48, woodMaterial, x, 0.31, 0);
+      decorationBox(group, 0.13, 0.72, 0.12, woodMaterial, x, 0.87, -0.19);
+    }
+    decorationBox(group, 1.45, 0.1, 0.12, woodMaterial, 0, 0.98, -0.21);
+    decorationBox(group, 1.45, 0.1, 0.12, woodMaterial, 0, 0.78, -0.21);
+    group.position.set(-7.65, 0, 2.65);
+    group.rotation.y = Math.PI / 2;
+    return group;
+  }
+
+  function makeFlowerArch() {
+    const group = new THREE.Group();
+    for (const x of [-1.08, 1.08]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.11, 2.05, 8), woodMaterial);
+      post.position.set(x, 1.02, 0);
+      post.castShadow = true;
+      group.add(post);
+    }
+    const archCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-1.08, 1.95, 0), new THREE.Vector3(-0.92, 2.4, 0),
+      new THREE.Vector3(-0.48, 2.67, 0), new THREE.Vector3(0, 2.75, 0),
+      new THREE.Vector3(0.48, 2.67, 0), new THREE.Vector3(0.92, 2.4, 0),
+      new THREE.Vector3(1.08, 1.95, 0)
+    ]);
+    const arch = new THREE.Mesh(new THREE.TubeGeometry(archCurve, 36, 0.085, 8, false), archGreenMaterial);
+    arch.castShadow = true;
+    group.add(arch);
+    for (let index = 0; index < 9; index += 1) {
+      const angle = (index / 8) * Math.PI;
+      const flower = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 8), index % 2 ? flowerDecorationPink : flowerDecorationGold);
+      flower.position.set(Math.cos(angle) * 0.96, 2.0 + Math.sin(angle) * 0.58, 0.02);
+      flower.scale.set(1.25, 0.82, 0.78);
+      group.add(flower);
+    }
+    group.position.set(0, 0, 6.35);
+    return group;
+  }
+
+  const archGreenMaterial = standardMaterial("#435e37");
+  const flowerDecorationPink = standardMaterial("#d987aa");
+  const flowerDecorationGold = standardMaterial("#e5bd59");
+
+  function makeWaterPump() {
+    const group = new THREE.Group();
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.42, 0.72, 16), woodMaterial);
+    barrel.position.y = 0.36;
+    barrel.castShadow = true;
+    group.add(barrel);
+    for (const y of [0.12, 0.62]) {
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.025, 6, 24), stoneMaterial);
+      band.rotation.x = Math.PI / 2;
+      band.position.y = y;
+      group.add(band);
+    }
+    const pump = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 0.74, 10), stoneMaterial);
+    pump.position.set(0, 0.94, 0);
+    pump.castShadow = true;
+    group.add(pump);
+    const spout = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.045, 8, 16, Math.PI), stoneMaterial);
+    spout.rotation.z = Math.PI / 2;
+    spout.position.set(0, 1.22, 0.14);
+    group.add(spout);
+    const water = new THREE.Mesh(new THREE.CircleGeometry(0.34, 24), waterMaterial);
+    water.rotation.x = -Math.PI / 2;
+    water.position.set(0, 0.71, 0);
+    group.add(water);
+    group.position.set(7.55, 0, -0.9);
+    return group;
+  }
+
+  function makeBirdbath() {
+    const group = new THREE.Group();
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.36, 0.28, 14), stoneMaterial);
+    base.position.y = 0.14;
+    group.add(base);
+    const column = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.23, 0.72, 14), standardMaterial("#aaa094"));
+    column.position.y = 0.62;
+    column.castShadow = true;
+    group.add(column);
+    const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.59, 0.28, 0.18, 20), stoneMaterial);
+    bowl.position.y = 1.08;
+    bowl.castShadow = true;
+    group.add(bowl);
+    const water = new THREE.Mesh(new THREE.CircleGeometry(0.49, 24), waterMaterial);
+    water.rotation.x = -Math.PI / 2;
+    water.position.y = 1.18;
+    group.add(water);
+    group.position.set(-7.55, 0, -2.0);
+    return group;
+  }
+
+  function makeGreenhouse() {
+    const group = new THREE.Group();
+    const walls = new THREE.Mesh(new THREE.BoxGeometry(1.72, 1.35, 1.34), glassMaterial);
+    walls.position.y = 0.68;
+    walls.castShadow = true;
+    group.add(walls);
+    for (const x of [-0.87, 0.87]) {
+      for (const z of [-0.68, 0.68]) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.085, 1.5, 0.085), woodMaterial);
+        post.position.set(x, 0.73, z);
+        post.castShadow = true;
+        group.add(post);
+      }
+    }
+    const roofShape = new THREE.Shape();
+    roofShape.moveTo(-1.0, 0);
+    roofShape.lineTo(0, 0.66);
+    roofShape.lineTo(1.0, 0);
+    roofShape.lineTo(-1.0, 0);
+    const roof = new THREE.Mesh(new THREE.ExtrudeGeometry(roofShape, { depth: 1.48, bevelEnabled: false }), glassMaterial);
+    roof.position.set(0, 1.42, -0.74);
+    roof.castShadow = true;
+    group.add(roof);
+    const door = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.9, 0.05), standardMaterial("#78905a"));
+    door.position.set(0, 0.46, 0.69);
+    group.add(door);
+    group.position.set(7.48, 0, -4.8);
+    return group;
+  }
+
+  const decorationBuilders = [null, null, makeSignpost, makeScarecrow, makeBench, makeFlowerArch, makeWaterPump, makeBirdbath, makeGreenhouse];
+  function updateFarmDecorations(level) {
+    const nextLevel = Math.max(1, Math.min(8, Number(level) || 1));
+    if (nextLevel === decorationLevel) return;
+    while (decorationRoot.children.length) {
+      const child = decorationRoot.children[0];
+      decorationRoot.remove(child);
+      child.traverse(function(node) {
+        if (!node.isMesh) return;
+        node.geometry.dispose();
+      });
+    }
+    for (let levelIndex = 2; levelIndex <= nextLevel; levelIndex += 1) {
+      const builder = decorationBuilders[levelIndex];
+      if (builder) decorationRoot.add(builder());
+    }
+    decorationLevel = nextLevel;
+  }
+
   for (let index = 0; index < FIELD_COLUMNS * FIELD_ROWS; index += 1) {
     const row = Math.floor(index / FIELD_COLUMNS);
     const column = index % FIELD_COLUMNS;
@@ -439,7 +658,8 @@ export function createGardenField3D(container) {
     updateHitPositions();
   }
 
-  function update(plot, destinations, transactionCount) {
+  function update(plot, destinations, transactionCount, farmLevel) {
+    updateFarmDecorations(farmLevel);
     clearPlants();
     plot.forEach(function(cell, index) {
       if (!cell) return;

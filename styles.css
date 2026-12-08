@@ -80,6 +80,19 @@ h1 { margin-bottom: 6px; font-size: 25px; line-height: 1.2; letter-spacing: -.04
 .garden-track { height: 8px; overflow: hidden; border-radius: 10px; background: rgba(100, 67, 111, .14); }
 .garden-track span { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #996da8, #523479); transition: width .45s ease; }
 .garden-week > small { display: block; min-height: 16px; margin-top: 6px; color: #7e7382; font-size: 10px; }
+.farm-level-card { width: min(100%, 390px); display: flex; align-items: center; gap: 9px; margin: 0 0 11px; padding: 8px 9px; border: 1px solid rgba(112, 79, 124, .16); border-radius: 12px; background: rgba(255, 255, 255, .58); }
+.farm-level-medallion { width: 39px; height: 39px; flex: 0 0 auto; display: grid; align-content: center; justify-items: center; border: 1px solid rgba(183, 143, 72, .52); border-radius: 12px; background: linear-gradient(145deg, #fff2d3, #f1d9a1); color: #77572c; box-shadow: inset 0 1px 0 rgba(255,255,255,.8); }
+.farm-level-medallion small { font-size: 7px; font-weight: 900; line-height: 1; letter-spacing: .06em; }
+.farm-level-medallion b { font-size: 18px; line-height: 1; }
+.farm-level-copy { min-width: 0; flex: 1; }
+.farm-level-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+.farm-level-heading strong { overflow: hidden; color: #4e3a57; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.farm-level-heading > span { flex: 0 0 auto; color: #7c6c80; font-size: 8px; font-variant-numeric: tabular-nums; }
+.farm-level-track { height: 5px; overflow: hidden; margin-top: 5px; border-radius: 6px; background: rgba(101, 72, 109, .13); }
+.farm-level-track > span { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #d4a94f, #8d63a0); transition: width .38s ease; }
+.farm-level-copy > small { display: block; overflow: hidden; margin-top: 4px; color: #807383; font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
+.farm-level-visit { flex: 0 0 auto; padding: 6px 7px; border: 1px solid rgba(112, 79, 124, .14); border-radius: 8px; background: rgba(255,255,255,.62); color: #694c74; font-size: 8px; font-weight: 800; cursor: pointer; }
+.farm-level-visit:hover, .farm-level-visit:focus-visible { background: #fff; outline: 2px solid rgba(141,99,160,.35); outline-offset: 1px; }
 .garden-cta { min-height: 40px; padding: 0 16px; border-radius: 11px; }
 .garden-visual { min-width: 0; position: relative; display: grid; place-items: center; align-self: stretch; }
 .garden-plant { position: relative; z-index: 1; width: min(100%, 355px); height: 294px; overflow: visible; filter: drop-shadow(0 10px 10px rgba(78, 53, 87, .07)); }
@@ -377,6 +390,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .garden-copy h1 { font-size: 27px; }
   .garden-description { max-width: none; margin: 8px 0 11px; }
   .garden-week { max-width: none; margin: 12px 0 7px; }
+  .farm-level-card { width: 100%; margin-bottom: 9px; }
+  .farm-level-medallion { width: 36px; height: 36px; }
+  .farm-level-heading strong { font-size: 9px; }
+  .farm-level-heading > span, .farm-level-copy > small { font-size: 8px; }
   .garden-visual { min-height: 210px; margin-top: 0; }
   .garden-plant { width: min(100%, 280px); height: 224px; }
   .orbit-one { width: 205px; height: 205px; }
