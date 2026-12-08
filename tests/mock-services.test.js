@@ -126,13 +126,13 @@ test("garden progress migrates forward without retaining retired display items",
   assert.equal(JSON.parse(storage.getItem("huarefa-mock:demo-user:garden-adventure:v1")).campDisplay, undefined);
 });
 
-test("garden flower plot persists nine cells, allows one of each flower, and rejects extra copies", () => {
+test("large garden plot persists 36 spots, allows one of each flower, and rejects extra copies", () => {
   const service = createMockLedgerService({ storage: createMemoryStorage() });
-  const emptyPlot = Array(9).fill(null);
+  const emptyPlot = Array(36).fill(null);
   assert.deepEqual(service.getGardenPlot(), emptyPlot);
   const planted = emptyPlot.slice();
   planted[0] = { flowerIndex: 0, plantedAtCount: 4 };
-  planted[8] = { flowerIndex: 19, plantedAtCount: 12 };
+  planted[35] = { flowerIndex: 19, plantedAtCount: 12 };
   assert.equal(service.setGardenPlot(planted), true);
   assert.deepEqual(service.getGardenPlot(), planted);
   const duplicateFlower = planted.slice();
@@ -140,6 +140,22 @@ test("garden flower plot persists nine cells, allows one of each flower, and rej
   assert.equal(service.setGardenPlot(duplicateFlower), false);
   assert.equal(service.setGardenPlot([{ flowerIndex: 20, plantedAtCount: 0 }]), false);
   assert.deepEqual(service.getGardenPlot(), planted);
+});
+
+test("expanding the garden preserves every flower in the original nine spots", () => {
+  const legacyPlot = Array(9).fill(null);
+  legacyPlot[0] = { flowerIndex: 0, plantedAtCount: 3 };
+  legacyPlot[8] = { flowerIndex: 4, plantedAtCount: 7 };
+  const storage = createMemoryStorage({
+    "huarefa-mock:demo-user:garden-plot:v1": JSON.stringify(legacyPlot)
+  });
+  const service = createMockLedgerService({ storage });
+  const expandedPlot = service.getGardenPlot();
+  assert.equal(expandedPlot.length, 36);
+  assert.deepEqual(expandedPlot[0], legacyPlot[0]);
+  assert.deepEqual(expandedPlot[8], legacyPlot[8]);
+  assert.equal(expandedPlot[9], null);
+  assert.equal(expandedPlot[35], null);
 });
 
 test("garden journey opens its next area after every three saved records", () => {
