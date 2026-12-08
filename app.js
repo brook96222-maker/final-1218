@@ -1,6 +1,7 @@
 import { createMockLedgerService } from "./mock-ledger-service.js?v=monthly-budget-2";
 import { createMockAuthService } from "./mock-auth-service.js";
 import { GARDEN_DESTINATIONS, getGardenProgress } from "./garden-journey.js";
+import { createGardenField3D } from "./garden-field-3d.js?v=real-farm-2";
 
 const CATEGORIES = {
   expense: {
@@ -55,6 +56,7 @@ let activeAdventureIndex = -1;
 let gardenPlot = mockLedger.getGardenPlot();
 let activePlotCell = -1;
 let toastTimeout;
+let gardenField3D = null;
 
 function localDate(date) {
   return date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");
@@ -462,23 +464,14 @@ function renderPersonalGarden() {
   const flowerIndices = availableFlowerIndices();
   let plantedCount = 0;
   let bloomCount = 0;
-  const stages = ["剛種下", "成長中", "花苞", "盛開"];
-  const stageIcons = ["🌱", "🌿", "🌷"];
-
-  $("#flower-bed").innerHTML = gardenPlot.map(function(cell, index) {
-    if (!cell) {
-      return '<button class="flower-plot-cell is-empty" type="button" data-plot-cell="' + index + '" aria-label="第 ' + (index + 1) + ' 塊空土壤，點擊挑選花種並立即種在這裡">' +
-        '<span class="plot-cell-number">' + String(index + 1).padStart(2, "0") + '</span><span class="plot-empty-mark" aria-hidden="true">＋</span><b>空土壤</b><small>點土壤種植</small></button>';
-    }
-    const flower = GARDEN_DESTINATIONS[cell.flowerIndex];
-    if (!flower) return "";
-    plantedCount += 1;
+  gardenPlot.forEach(function(cell) {
+    if (!cell) return;
     const growth = Math.min(3, Math.max(0, transactions.length - cell.plantedAtCount));
+    plantedCount += 1;
     if (growth === 3) bloomCount += 1;
-    const icon = growth === 3 ? flower.flowerIcon : stageIcons[growth];
-    return '<button class="flower-plot-cell is-planted growth-' + growth + '" type="button" data-plot-cell="' + index + '" style="--flower-color:' + flower.flowerColor + '" aria-label="第 ' + (index + 1) + ' 格，' + safe(flower.flowerName + "，" + stages[growth] + "，點擊查看花種") + '">' +
-      '<span class="plot-cell-number">' + String(index + 1).padStart(2, "0") + '</span><span class="plot-plant-icon" aria-hidden="true">' + icon + '</span><b>' + safe(flower.flowerName) + '</b><small>' + stages[growth] + (growth < 3 ? " · 再記 " + (3 - growth) + " 筆" : " · 花開了") + '</small><span class="flower-growth-track" aria-hidden="true"><i style="width:' + (growth / 3 * 100) + '%"></i></span></button>';
-  }).join("");
+  });
+  if (!gardenField3D) gardenField3D = createGardenField3D($("#flower-bed"));
+  gardenField3D.update(gardenPlot, GARDEN_DESTINATIONS, transactions.length);
 
   const expansion = getGardenProgress(transactions.length, gardenAdventure.unlockedCount);
   const nextHint = expansion.waitingForConfirmation
