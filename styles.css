@@ -13,7 +13,7 @@
   --amber: #c3974d;
   --blue: #8d78a8;
   --purple: #9985a5;
-  font-family: Inter, "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+  font-family: Inter, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 }
