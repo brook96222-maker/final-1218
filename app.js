@@ -1,31 +1,11 @@
-import { createMockLedgerService } from "./mock-ledger-service.js?v=monthly-budget-2";
+import { createMockLedgerService } from "./mock-ledger-service.js?v=copy-tone-1";
 import { createMockAuthService } from "./mock-auth-service.js";
-import { GARDEN_DESTINATIONS, getGardenProgress } from "./garden-journey.js";
-import { createGardenField3D } from "./garden-field-3d.js?v=real-farm-3";
-import { getGardenLevel } from "./garden-levels.js?v=farm-levels-1";
+import { GARDEN_DESTINATIONS, getGardenProgress } from "./garden-journey.js?v=copy-tone-1";
+import { createGardenField3D } from "./garden-field-3d.js?v=real-farm-4";
+import { getGardenLevel } from "./garden-levels.js?v=farm-levels-2";
+import { CATEGORIES, classifyEntry } from "./ledger-classifier.js?v=copy-tone-1";
 
-const CATEGORIES = {
-  expense: {
-    "伙食費": ["早餐", "午餐", "晚餐", "宵夜", "飲料", "其他"],
-    "娛樂": ["電影", "遊戲", "休閒", "其他"],
-    "日常用品": ["生活用品", "文具", "清潔用品", "其他"],
-    "交通": ["大眾運輸", "計程車", "共享交通", "其他"],
-    "其他": ["未分類"]
-  },
-  income: { "收入": ["生活費", "薪資／打工", "其他"] }
-};
 const COLORS = { "伙食費": "#ff7968", "娛樂": "#8b5de5", "日常用品": "#ffb84d", "交通": "#40a8e8", "其他": "#db62aa" };
-const KEYWORDS = [
-  [["珍珠奶茶", "珍奶", "波霸奶茶", "咖啡", "拿鐵", "奶茶", "飲料", "茶", "果汁"], "伙食費", "飲料"],
-  [["早餐", "蛋餅", "吐司"], "伙食費", "早餐"],
-  [["午餐", "便當"], "伙食費", "午餐"],
-  [["晚餐"], "伙食費", "晚餐"],
-  [["宵夜"], "伙食費", "宵夜"],
-  [["電影"], "娛樂", "電影"],
-  [["遊戲", "KTV", "唱歌"], "娛樂", "休閒"],
-  [["衛生紙", "洗衣", "牙膏", "日用品"], "日常用品", "生活用品"],
-  [["捷運", "公車", "火車", "計程車", "交通"], "交通", "大眾運輸"]
-];
 const CATEGORY_ORDER = ["伙食費", "娛樂", "日常用品", "交通", "其他"];
 const GLYPHS = { "伙食費": "餐", "娛樂": "票", "日常用品": "日", "交通": "行", "其他": "•", "收入": "入" };
 const LABELS = { overview: "總覽", garden: "花園地圖", entry: "快速記帳", report: "收支回顧", settings: "帳號設定" };
@@ -61,6 +41,17 @@ let gardenField3D = null;
 
 function localDate(date) {
   return date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");
+}
+
+function updateHeaderClock() {
+  const now = new Date();
+  $("#today-date").textContent = new Intl.DateTimeFormat("zh-TW", { year: "numeric", month: "long", day: "numeric" }).format(now);
+  $("#current-time").textContent = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+  $("#current-time").dateTime = now.toISOString();
+}
+
+function currentLocalTime(date = new Date()) {
+  return String(date.getHours()).padStart(2, "0") + ":" + String(date.getMinutes()).padStart(2, "0");
 }
 
 function monthKey(date) {
@@ -165,7 +156,7 @@ function recordMarkup(item, withActions) {
     '<span class="record-right"><b class="record-amount ' + (income ? "income" : "") + '">' + (income ? "+ " : "− ") + formatMoney(item.amount) + '</b><small class="record-date">' + itemDateLabel(item.date) + '</small>' + actions + '</span></article>';
 }
 
-function selectCategories(type, wanted, wantedSub) {
+function selectCategories(type, wanted, wantedSub, requireMealChoice = false) {
   const category = $("#category");
   const subcategory = $("#subcategory");
   const options = Object.keys(CATEGORIES[type]);
@@ -175,26 +166,14 @@ function selectCategories(type, wanted, wantedSub) {
   const chosen = hasChoice ? wanted : "";
   category.value = chosen;
   const subOptions = chosen ? CATEGORIES[type][chosen] : [];
-  subcategory.innerHTML = subOptions.map(function(name) { return '<option value="' + safe(name) + '">' + safe(name) + "</option>"; }).join("");
-  subcategory.value = subOptions.includes(wantedSub) ? wantedSub : subOptions[0];
+  subcategory.innerHTML = (requireMealChoice && chosen === "伙食費" ? '<option value="">請選擇餐點類型</option>' : "") +
+    subOptions.map(function(name) { return '<option value="' + safe(name) + '">' + safe(name) + "</option>"; }).join("");
+  subcategory.value = requireMealChoice && chosen === "伙食費" ? "" : subOptions.includes(wantedSub) ? wantedSub : subOptions[0];
   subcategory.disabled = !chosen;
 }
 
-function classify(text, type) {
-  const content = text.trim().toLowerCase();
-  const personalRule = mockLedger.getCategoryRule(text, type);
-  if (personalRule) {
-    return { category: personalRule.category, subcategory: personalRule.subcategory, label: "沿用你的選擇", personal: true };
-  }
-  if (type === "income") {
-    if (content.includes("薪") || content.includes("打工")) return { category: "收入", subcategory: "薪資／打工", label: "依內容建議" };
-    return { category: "收入", subcategory: content.includes("生活費") ? "生活費" : "其他", label: "收入分類" };
-  }
-  const result = KEYWORDS.find(function(entry) {
-    return entry[0].some(function(word) { return content.includes(word.toLowerCase()); });
-  });
-  if (result) return { category: result[1], subcategory: result[2], label: "依內容建議" };
-  return content ? { category: "", subcategory: "", label: "需要確認分類" } : null;
+function classify(text, type, timeValue = "") {
+  return classifyEntry(text, type, timeValue, mockLedger.getCategoryRule(text, type));
 }
 
 function parseEntryText(value) {
@@ -230,10 +209,10 @@ function syncEntryText() {
 }
 
 function updateSuggestion() {
-  const result = classify($("#description").value, entryType);
+  const result = classify($("#description").value, entryType, $("#time").value);
   if (!result) {
-    $("#suggestion").textContent = "輸入項目和金額後顯示分類";
-    $("#suggestion-label").textContent = "待輸入";
+    $("#suggestion").textContent = "輸入消費內容和金額後查看分類建議";
+    $("#suggestion-label").textContent = "尚未輸入";
     selectCategories(entryType, "", "");
     return;
   }
@@ -241,6 +220,13 @@ function updateSuggestion() {
     selectCategories(entryType, "", "");
     $("#suggestion").textContent = "尚未找到明確分類，請自行選擇";
     $("#suggestion-label").textContent = result.label;
+    return;
+  }
+  if (result.needsMealChoice) {
+    selectCategories(entryType, result.category, "", true);
+    $("#suggestion").textContent = "伙食費 · 請選擇餐別";
+    $("#suggestion-label").textContent = "請選餐別";
+    $("#entry-options").open = true;
     return;
   }
   selectCategories(entryType, result.category, result.subcategory);
@@ -339,12 +325,12 @@ function renderGardenLevel(plot) {
   $("#farm-level-title").textContent = status.current.title;
   $("#farm-level-count").textContent = plantedCount + " / 20 種花";
   $("#farm-level-next").textContent = status.next
-    ? "再種 " + status.flowersToNext + " 種花，解鎖「" + status.next.reward + "」"
-    : "最高等級！「" + status.current.reward + "」已解鎖";
+    ? "再種 " + status.flowersToNext + " 種花，就能取得「" + status.next.reward + "」"
+    : "最高等級，已取得「" + status.current.reward + "」";
   const progress = $("#farm-level-progress");
   progress.setAttribute("aria-valuenow", String(status.progress));
   progress.setAttribute("aria-valuetext", status.next
-    ? levelLabel + "，已種 " + plantedCount + " 種，還差 " + status.flowersToNext + " 種解鎖「" + status.next.reward + "」"
+    ? levelLabel + "，已種 " + plantedCount + " 種，再種 " + status.flowersToNext + " 種就能取得「" + status.next.reward + "」"
     : levelLabel + "，已種滿 20 種花");
   $("#farm-level-progress span").style.width = status.progress + "%";
   $("#farm-level-card").dataset.level = String(status.current.level);
@@ -427,10 +413,10 @@ function renderGardenJourney(progress) {
     const hasSeed = index === 0 || gardenAdventure.explored.includes(index);
     const isHidden = !isUnlocked && !isPending;
     const canExplore = isUnlocked || isPending;
-    const status = isHidden ? (isNext ? "還差 " + progress.remaining + " 筆" : "尚未探索") : isPending ? "點擊開花" : hasSeed ? "花種已發現" : "尋找花種";
-    const spokenStatus = isHidden ? (isNext ? "記滿 " + destination.unlockAt + " 筆，即可探索這個區域" : "尚未探索的區域") : hasSeed ? "已找到「" + destination.flowerName + "」花種，點擊查看" : "區域已開放，點擊探索並找到「" + destination.flowerName + "」";
+    const status = isHidden ? (isNext ? "還差 " + progress.remaining + " 筆" : "尚未探索") : isPending ? "點選領取花種" : hasSeed ? "已找到花種" : "找找新花種";
+    const spokenStatus = isHidden ? (isNext ? "再記 " + destination.unlockAt + " 筆，就能探索這個區域" : "尚未探索的區域") : hasSeed ? "已找到「" + destination.flowerName + "」花種，點選查看" : "區域已開放，點選探索並尋找「" + destination.flowerName + "」";
     const name = isHidden ? "未知花園" : destination.name;
-    const caption = isHidden ? "繼續記帳，逐步揭開地圖" : destination.flowerName + " · " + destination.caption;
+    const caption = isHidden ? "繼續記帳，地圖會一站一站開放" : destination.flowerName + " · " + destination.caption;
     const icon = isHidden ? "🔒" : destination.icon;
     return '<li class="journey-stop ' + state + (isPending ? " is-pending" : "") + (hasSeed ? " is-explored" : "") + (isHidden ? " is-hidden" : "") + (index % 2 === 0 ? " side-left" : " side-right") + '" style="--row:' + (index + 1) + '"' + (canExplore ? ' role="button" tabindex="0" data-map-destination="' + index + '"' : ' aria-disabled="true"') + ' aria-label="第 ' + (index + 1) + ' 區，' + safe(name + "，" + spokenStatus) + '">' +
       '<span class="journey-index">' + String(index + 1).padStart(2, "0") + '</span>' +
@@ -458,18 +444,18 @@ function renderGardenMap() {
   $("#map-active-zones").textContent = expansion.unlockedCount + " / " + expansion.total + " 區";
   $("#map-month-label").textContent = monthName + "支出";
   $("#map-month-expense").textContent = formatMoney(monthTotals.expense);
-  $("#map-expansion-copy").textContent = "每記帳 3 筆，地圖下一站會亮起；點開區域尋找新花種。";
+  $("#map-expansion-copy").textContent = "每記滿 3 筆帳，地圖就會開放下一站；點選區域找找新花種。";
   const nextMessage = expansion.waitingForConfirmation
-    ? "條件已達成，點擊「" + expansion.next.name + "」，探索新區域並帶回「" + expansion.next.flowerName + "」。"
+    ? "下一站已開放：點選「" + expansion.next.name + "」，找找「" + expansion.next.flowerName + "」。"
     : expansion.next
       ? "再記 " + expansion.remaining + " 筆，下一區就會亮起，等你找到新花種。"
-      : "整張地圖已探索完成！二十種花都能種進你的花圃。";
+      : "地圖已全部探索完成，20 種花都能種進你的花園。";
   $("#map-stage-title").textContent = "第 " + (expansion.currentIndex + 1) + " 區 · " + expansion.current.name;
   $("#map-stage-next").textContent = nextMessage;
   $("#map-stage-progress").setAttribute("aria-valuenow", String(expansion.progress));
   $("#map-stage-progress").setAttribute("aria-valuetext", expansion.progress + "%，" + nextMessage);
   $("#map-stage-progress span").style.width = expansion.progress + "%";
-  $("#map-stage-progress").setAttribute("aria-label", expansion.waitingForConfirmation ? "已達探索條件，點擊地圖上的下一區即可帶回新花種" : "下一個花園探索進度");
+  $("#map-stage-progress").setAttribute("aria-label", expansion.waitingForConfirmation ? "已達探索條件，點選地圖上的下一區尋找新花種" : "下一站的記帳進度");
   $("#garden-world").dataset.stage = String(expansion.currentIndex);
   renderGardenJourney(expansion);
 
@@ -478,7 +464,7 @@ function renderGardenMap() {
     const selected = gardenSelectedCategory === zone.category;
     const accessibilityStatus = count ? count + " 筆紀錄" : "尚無紀錄";
     return '<button class="garden-zone ' + zone.className + (count ? " has-growth" : " awaiting-growth") + (selected ? " selected" : "") + '" type="button" data-garden-category="' + safe(zone.category) + '" aria-pressed="' + selected + '" aria-label="' + safe(zone.name + "，" + zone.category + "，" + accessibilityStatus) + '">' +
-      '<span class="zone-icon" aria-hidden="true">' + zone.icon + '</span><span class="zone-copy"><b>' + safe(zone.name) + '</b><small>' + safe(zone.category) + '</small></span><span class="zone-count">' + (count ? count + " 筆" : "待記錄") + '</span></button>';
+      '<span class="zone-icon" aria-hidden="true">' + zone.icon + '</span><span class="zone-copy"><b>' + safe(zone.name) + '</b><small>' + safe(zone.category) + '</small></span><span class="zone-count">' + (count ? count + " 筆" : "尚無紀錄") + '</span></button>';
   }).join("");
 
   const selectedZone = GARDEN_ZONES.find(function(zone) { return zone.category === gardenSelectedCategory; }) || GARDEN_ZONES[0];
@@ -493,16 +479,16 @@ function renderGardenMap() {
   const categoryLabel = selectedZone.category === "收入" ? "本月收入" : "本月支出";
 
   $("#map-detail-icon").textContent = selectedZone.icon;
-  $("#map-detail-eyebrow").textContent = selectedZone.category === "收入" ? "花園區域 · 收入" : "花園區域 · 本月觀察";
+  $("#map-detail-eyebrow").textContent = selectedZone.category === "收入" ? "花園分類 · 收入" : "花園分類 · 本月支出";
   $("#map-detail-title").textContent = selectedZone.name;
-  $("#map-detail-subtitle").textContent = selectedZone.category + "花圃 · " + selectedZone.caption;
+  $("#map-detail-subtitle").textContent = selectedZone.category + "收支 · " + selectedZone.caption;
   $("#map-detail-total-label").textContent = categoryLabel;
   $("#map-detail-total").textContent = formatMoney(selectedTotal);
   $("#map-detail-meta").textContent = selectedItems.length + " 筆紀錄 · 占" + (selectedZone.category === "收入" ? "收入 " : "支出 ") + share + "%";
   $("#map-detail-record-caption").textContent = monthName + " · 最近 " + Math.min(3, selectedItems.length) + " 筆";
   $("#map-detail-record-list").innerHTML = latest.length
     ? latest.map(function(item) { return recordMarkup(item, false); }).join("")
-    : '<div class="map-empty"><span aria-hidden="true">🌱</span><b>這片花圃還在等第一筆紀錄</b><small>記帳後，這裡會整理「' + safe(selectedZone.category) + '」的收支。</small></div>';
+    : '<div class="map-empty"><span aria-hidden="true">🌱</span><b>目前還沒有這類收支</b><small>新增相關紀錄後，金額會顯示在這裡。</small></div>';
   renderPersonalGarden();
 }
 
@@ -529,17 +515,17 @@ function renderPersonalGarden() {
 
   const expansion = getGardenProgress(transactions.length, gardenAdventure.unlockedCount);
   const nextHint = expansion.waitingForConfirmation
-    ? "地圖的「" + expansion.next.name + "」已亮起，點擊探索可帶回「" + expansion.next.flowerName + "」。"
+    ? "「" + expansion.next.name + "」已開放，點選探索，找找「" + expansion.next.flowerName + "」。"
     : expansion.next
       ? "再記 " + expansion.remaining + " 筆，地圖下一區就會帶來新花種。"
-      : "二十種花已全部發現，選擇喜歡的品種慢慢種滿花田。";
+      : "20 種花都找到了，挑喜歡的花種進你的花園。";
   $("#flower-variety-count").textContent = flowerIndices.length + " / " + GARDEN_DESTINATIONS.length;
   $("#flower-planted-count").textContent = plantedCount + " 格";
   $("#flower-bloom-count").textContent = bloomCount + " 朵";
   $("#garden-bloom-tab-count").textContent = plantedCount + " / " + gardenPlot.length;
   $("#flower-next-seed-hint").textContent = nextHint;
-  $("#flower-bed").setAttribute("aria-label", "我的花田，共 " + gardenPlot.length + " 個可種植土壤");
-  $("#personal-garden-guide").textContent = "這片大花田有 " + gardenPlot.length + " 塊土壤，你可以自由挑選位置安排花種。不同花種提升農場等級並解鎖裝飾；每新增一筆記帳，已種的花都會長大一階。";
+  $("#flower-bed").setAttribute("aria-label", "我的花園，共 " + gardenPlot.length + " 個種植位置");
+  $("#personal-garden-guide").textContent = "花園裡有 " + gardenPlot.length + " 個種植位置，可以照自己的想法安排。種下不同的花會提升等級、取得園藝裝飾；每新增一筆記帳，花朵就會再長大一些。";
   $("#flower-seed-grid").innerHTML = flowerIndices.map(function(index) {
     const flower = GARDEN_DESTINATIONS[index];
     const plantedAt = gardenPlot.map(function(cell, plotIndex) { return cell && cell.flowerIndex === index ? plotIndex + 1 : null; }).filter(Boolean);
@@ -557,13 +543,13 @@ function renderGardenDiscovery(index, newlyFound) {
     ? destination.caption + "。這片新區域長著一種從未見過的花。"
     : index === 0
       ? "這裡是你的旅程起點，第一包花種已經準備好了。"
-      : "你已經探索過這裡，這裡的花種已經收進你的種子收藏。";
+      : "你已經找過這個地方，這種花已經在種子收藏裡了。";
   $("#discovery-seed-name").textContent = destination.flowerName;
-  $("#discovery-seed-caption").textContent = newlyFound ? "新花種已加入種子收藏" : "已發現 · 可種進我的花田";
+  $("#discovery-seed-caption").textContent = newlyFound ? "已加入種子收藏" : "已找到，可種進我的花園";
   $("#discovery-result").textContent = newlyFound
-    ? "回到自己的花田，挑一塊土壤種下它。之後每記一筆帳，花朵就會往盛開再長一階。"
-    : "你可以回到自己的花田種植這個品種，或繼續探索地圖上的下一區。";
-  $("#discovery-to-garden").textContent = "回我的花田種下";
+    ? "到我的花園挑一塊土，把它種下去。之後每記一筆帳，花就會長大一些。"
+    : "可以先到我的花園種下這種花，也可以繼續探索下一站。";
+  $("#discovery-to-garden").textContent = "到我的花園種下";
 }
 
 function setGardenMode(mode, shouldScroll) {
@@ -691,22 +677,22 @@ function renderInsight(items, monthValue) {
   const previousCategories = moneyByCategory(previousItems);
   const previousTotals = getTotals(previousItems);
   const topCategory = currentCategories[0];
-  $("#insight-period").textContent = monthLabel(monthValue) + " 消費觀察";
+  $("#insight-period").textContent = monthLabel(monthValue) + " 花費摘要";
   const focus = reportFilter || watchedCategory || (topCategory && topCategory.name) || "";
   const currentAmount = currentCategories.find(function(item) { return item.name === focus; });
   const previousAmount = previousCategories.find(function(item) { return item.name === focus; });
 
   if (!topCategory) {
     $("#insight-title").textContent = "先記下一筆消費";
-    $("#insight-text").textContent = "累積一些紀錄後，這裡會整理最高花費類別與每月變化。";
+    $("#insight-text").textContent = "有幾筆支出後，這裡會顯示花最多的類別和每月變化。";
     $("#watch-category").hidden = true;
     return;
   }
 
   $("#watch-category").hidden = false;
   const amount = currentAmount ? currentAmount.amount : 0;
-  const label = watchedCategory === focus ? "你正在留意「" + focus + "」" :
-    focus === topCategory.name ? monthLabel(monthValue) + "最高花費是「" + focus + "」" : "你正在查看「" + focus + "」";
+  const label = watchedCategory === focus ? "目前查看「" + focus + "」" :
+    focus === topCategory.name ? monthLabel(monthValue) + "花最多的是「" + focus + "」" : "目前查看「" + focus + "」";
   $("#insight-title").textContent = label + " · " + formatMoney(amount);
   if (previousTotals.expense > 0) {
     const delta = amount - (previousAmount ? previousAmount.amount : 0);
@@ -718,12 +704,12 @@ function renderInsight(items, monthValue) {
     }
   } else {
     const share = totals.expense ? Math.round(amount / totals.expense * 100) : 0;
-    $("#insight-text").textContent = "這個類別占 " + monthLabel(monthValue) + " 支出的 " + share + "%。加入更多月份紀錄後，可回頭比較趨勢。";
+    $("#insight-text").textContent = "這個類別占 " + monthLabel(monthValue) + " 支出的 " + share + "%。記下其他月份的支出後，就能比較變化。";
   }
   const watchButton = $("#watch-category");
   watchButton.dataset.category = focus;
   watchButton.setAttribute("aria-pressed", String(watchedCategory === focus));
-  watchButton.textContent = watchedCategory === focus ? "已加入觀察" : "加入觀察";
+  watchButton.textContent = watchedCategory === focus ? "取消關注" : "關注這類花費";
 }
 
 function renderCalendar(items, monthValue) {
@@ -754,7 +740,7 @@ function renderCalendar(items, monthValue) {
   $("#calendar-grid").innerHTML = cells;
   $("#calendar-caption").textContent = calendarDateFilter
     ? month + " 月 " + Number(calendarDateFilter.slice(8, 10)) + " 日 · " + formatMoney(expensesByDate[calendarDateFilter] || 0)
-    : "選擇日期查看當天紀錄";
+    : "選一天查看當日紀錄";
   $("#calendar-clear").hidden = !calendarDateFilter;
 }
 
@@ -778,7 +764,7 @@ function renderReport() {
   $("#report-period-text").textContent = reportMode === "month" ? periodLabel : weekLabel(start);
   $("#report-description").textContent = reportMode === "month"
     ? "依月份查看金額與類別細項。"
-    : "週期為星期一至星期日，依交易日期整理收支。";
+    : "每週從星期一開始，依收支日期整理紀錄。";
   $("#report-expense-label").textContent = periodLabel + "支出";
   $("#report-income-label").textContent = periodLabel + "收入";
   $("#report-balance-label").textContent = periodLabel + "結餘";
@@ -834,7 +820,7 @@ function renderReport() {
     return matchesCategory && matchesDate;
   });
   const dayText = calendarDateFilter ? Number(calendarDateFilter.slice(5, 7)) + " 月 " + Number(calendarDateFilter.slice(8, 10)) + " 日" : "";
-  $("#detail-title").textContent = (reportFilter || "交易") + (dayText ? " · " + dayText : "") + (reportFilter ? "明細" : "紀錄");
+  $("#detail-title").textContent = (reportFilter || "收支") + (dayText ? " · " + dayText : "") + (reportFilter ? "明細" : "紀錄");
   $("#detail-subtitle").textContent = periodLabel + "共 " + filtered.length + " 筆紀錄";
   $("#clear-filter").hidden = !reportFilter;
   const ordered = sortTransactions(filtered);
@@ -851,6 +837,7 @@ function go(view) {
   $("#crumb").textContent = LABELS[view] || "總覽";
   if (view === "entry") {
     $("#date").value = todayISO;
+    $("#time").value = currentLocalTime();
     $("#entry-day").textContent = todayISO.replaceAll("-", "/");
   }
   if (view === "report") renderReport();
@@ -892,9 +879,10 @@ function resetEntryForm() {
   $("#save-entry").textContent = "儲存記帳";
   $("#cancel-edit").hidden = true;
   $("#entry-options").open = false;
-  $("#suggestion").textContent = "輸入項目和金額後顯示分類";
-  $("#suggestion-label").textContent = "待輸入";
+  $("#suggestion").textContent = "輸入消費內容和金額後查看分類建議";
+  $("#suggestion-label").textContent = "尚未輸入";
   $("#error").textContent = "";
+  $("#time").value = currentLocalTime();
   setEntryType("expense");
   $("#date").value = todayISO;
   $("#entry-day").textContent = todayISO.replaceAll("-", "/");
@@ -910,6 +898,7 @@ function editTransaction(id) {
   $("#description").value = item.description;
   $("#entry-text").value = item.description + " " + item.amount;
   $("#date").value = item.date;
+  $("#time").value = item.time || currentLocalTime();
   $("#entry-day").textContent = item.date.replaceAll("-", "/");
   selectCategories(item.type, item.category, item.subcategory);
   $("#suggestion").textContent = item.category + (item.subcategory ? " · " + item.subcategory : "");
@@ -927,7 +916,7 @@ function deleteTransaction(id) {
   const nextTransactions = transactions.filter(function(tx) { return String(tx.id) !== String(id); });
   if (!mockLedger.saveTransactions(nextTransactions)) {
     updateStorageStatus();
-    toast("瀏覽器無法保存刪除，原紀錄仍保留");
+    toast("刪除未能儲存，原紀錄仍保留");
     return;
   }
   transactions = nextTransactions;
@@ -957,7 +946,7 @@ function deleteMockAccount() {
   if ($("#confirm-delete-account").disabled) return;
   if (!mockLedger.deleteAllUserData()) {
     updateStorageStatus();
-    toast(mockLedger.getStatus().warning || "無法完成模擬刪除，請重試。");
+    toast(mockLedger.getStatus().warning || "刪除未完成，請再試一次。");
     return;
   }
   mockAuth.signOut();
@@ -977,9 +966,11 @@ function deleteMockAccount() {
 function initialize() {
   renderSession();
   updateStorageStatus();
-  $("#today").textContent = new Intl.DateTimeFormat("zh-TW", { year: "numeric", month: "long", day: "numeric" }).format(today);
+  updateHeaderClock();
+  window.setInterval(updateHeaderClock, 30_000);
   $("#entry-day").textContent = todayISO.replaceAll("-", "/");
   $("#date").value = todayISO;
+  $("#time").value = currentLocalTime();
   $("#month").value = monthKey(today);
   $("#week-anchor").value = todayISO;
   $("#garden-month").value = monthKey(today);
@@ -1006,7 +997,7 @@ function initialize() {
       return;
     }
     if (!mockLedger.setMonthlyBudget(monthKey(today), amount)) {
-      error.textContent = mockLedger.getStatus().warning || "無法保存預算，請重試。";
+      error.textContent = mockLedger.getStatus().warning || "預算未能儲存，請再試一次。";
       error.hidden = false;
       return;
     }
@@ -1017,7 +1008,7 @@ function initialize() {
   $("#budget-cancel").addEventListener("click", function() { $("#budget-form").hidden = true; });
   $("#budget-clear").addEventListener("click", function() {
     if (!mockLedger.setMonthlyBudget(monthKey(today), 0)) {
-      $("#budget-error").textContent = mockLedger.getStatus().warning || "無法移除預算，請重試。";
+      $("#budget-error").textContent = mockLedger.getStatus().warning || "預算未能移除，請再試一次。";
       $("#budget-error").hidden = false;
       return;
     }
@@ -1038,8 +1029,8 @@ function initialize() {
     selectCategories(entryType, rule ? rule.category : button.dataset.category, rule ? rule.subcategory : button.dataset.subcategory);
     $("#suggestion").textContent = $("#category").value
       ? $("#category").value + " · " + $("#subcategory").value
-      : "請確認分類";
-    $("#suggestion-label").textContent = rule ? "沿用你的選擇" : "常用項目";
+      : "請選擇分類";
+    $("#suggestion-label").textContent = rule ? "沿用你的選擇" : "常見消費";
     $("#error").textContent = "";
     $("#entry-text").focus();
   });
@@ -1048,6 +1039,7 @@ function initialize() {
     $("#category").focus();
   });
   $("#entry-text").addEventListener("input", syncEntryText);
+  $("#time").addEventListener("change", updateSuggestion);
   $("#category").addEventListener("change", function() {
     const values = CATEGORIES[entryType][$("#category").value] || [];
     $("#subcategory").innerHTML = values.map(function(name) { return '<option value="' + safe(name) + '">' + safe(name) + "</option>"; }).join("");
@@ -1137,7 +1129,7 @@ function initialize() {
     const flowerIndex = Number(button.dataset.plantFlower);
     if (!availableFlowerIndices().includes(flowerIndex)) return;
     if (gardenPlot.some(function(plot, plotIndex) { return plotIndex !== activePlotCell && plot && plot.flowerIndex === flowerIndex; })) {
-      toast("每種花只能種一株，這個花種已經在花田裡了。");
+      toast("每種花只能種一株，你已經種過這種花了。");
       return;
     }
     const previousFlowerCount = new Set(gardenPlot.filter(Boolean).map(function(plot) { return plot.flowerIndex; })).size;
@@ -1146,7 +1138,7 @@ function initialize() {
     if (!mockLedger.setGardenPlot(gardenPlot)) {
       gardenPlot = mockLedger.getGardenPlot();
       updateStorageStatus();
-      toast(mockLedger.getStatus().warning || "無法保存花圃變更，請重試。");
+      toast(mockLedger.getStatus().warning || "花園變更未能儲存，請再試一次。");
       return;
     }
     $("#flower-planter-layer").hidden = true;
@@ -1157,9 +1149,9 @@ function initialize() {
     if (plantedCell) plantedCell.focus();
     const farmLevel = getGardenLevel(new Set(gardenPlot.filter(Boolean).map(function(plot) { return plot.flowerIndex; })).size);
     if (farmLevel.current.level > previousLevel) {
-      toast("升級！農場 Lv." + farmLevel.current.level + "「" + farmLevel.current.title + "」，解鎖「" + farmLevel.current.reward + "」！");
+      toast("花園升到 Lv." + farmLevel.current.level + "「" + farmLevel.current.title + "」，獲得「" + farmLevel.current.reward + "」。");
     } else if (farmLevel.next) {
-      toast("「" + GARDEN_DESTINATIONS[flowerIndex].flowerName + "」種進農地了。再種 " + farmLevel.flowersToNext + " 種新花，解鎖「" + farmLevel.next.reward + "」。");
+      toast("「" + GARDEN_DESTINATIONS[flowerIndex].flowerName + "」種好了。再種 " + farmLevel.flowersToNext + " 種新花，就能取得「" + farmLevel.next.reward + "」。");
     } else {
       toast("「" + GARDEN_DESTINATIONS[flowerIndex].flowerName + "」已種下，百花農場主等級完成！");
     }
@@ -1218,7 +1210,7 @@ function initialize() {
     renderReport();
     toast(mockLedger.getStatus().warning
       ? mockLedger.getStatus().warning
-      : (watchedCategory ? "已加入你的觀察清單" : "已從觀察清單移除"));
+      : (watchedCategory ? "已關注「" + watchedCategory + "」" : "已取消關注"));
   });
   $("#report-records").addEventListener("click", function(event) {
     const edit = event.target.closest("[data-edit]");
@@ -1236,22 +1228,29 @@ function initialize() {
     const description = $("#description").value.trim();
     const date = $("#date").value;
     if (!Number.isSafeInteger(amount) || amount <= 0) {
-      $("#error").textContent = "請在項目後輸入金額，例如「拿鐵 65」。";
+      $("#error").textContent = "請輸入消費內容和金額，例如「拿鐵 65」。";
       $("#entry-text").focus();
       return;
     }
-    if (!description || !$("#category").value || !isValidISODate(date)) {
+    if (!description || !$("#category").value || !isValidISODate(date) || !/^([01]\d|2[0-3]):[0-5]\d$/.test($("#time").value)) {
       $("#error").textContent = !$("#category").value
-        ? "這個項目沒有明確分類，請先選擇最適合的分類。"
+        ? "目前無法判斷這筆消費的分類，請自行選擇。"
         : "請輸入正確的金額、內容、分類與日期。";
       if (!$("#category").value) {
         $("#entry-options").open = true;
         $("#category").focus();
+      } else if (!CATEGORIES[entryType][$("#category").value].includes($("#subcategory").value)) {
+        $("#entry-options").open = true;
+        $("#subcategory").focus();
       }
       return;
     }
     if (!CATEGORIES[entryType][$("#category").value].includes($("#subcategory").value)) {
-      $("#error").textContent = "請選擇有效的細分類。";
+      $("#error").textContent = $("#category").value === "伙食費"
+        ? "請選擇餐點類型；這個時間落在用餐時段交界。"
+        : "請選擇有效的細分類。";
+      $("#entry-options").open = true;
+      $("#subcategory").focus();
       return;
     }
     const record = {
@@ -1263,7 +1262,8 @@ function initialize() {
       description: description,
       category: $("#category").value,
       subcategory: $("#subcategory").value,
-      date: date
+      date: date,
+      time: $("#time").value
     };
     const wasEditing = Boolean(editingId);
     const previousTransactions = transactions;
@@ -1275,7 +1275,7 @@ function initialize() {
     } else nextTransactions.push(record);
     if (!saveTransactions(nextTransactions)) {
       transactions = previousTransactions;
-      $("#error").textContent = mockLedger.getStatus().warning || "無法保存，請重試。";
+      $("#error").textContent = mockLedger.getStatus().warning || "記帳未能儲存，請再試一次。";
       return;
     }
     transactions = nextTransactions;

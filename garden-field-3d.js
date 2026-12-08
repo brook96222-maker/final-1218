@@ -46,7 +46,7 @@ function standardMaterial(color, options) {
 }
 
 export function createGardenField3D(container) {
-  container.innerHTML = '<canvas class="flower-field-canvas" aria-hidden="true"></canvas><div class="flower-field-hit-layer" aria-label="花田種植位置"></div><div class="flower-field-controls"><span>拖曳農地旋轉視角 · 滾輪縮放</span><button class="flower-field-reset" type="button" aria-label="重設農地視角">重設視角</button></div>';
+  container.innerHTML = '<canvas class="flower-field-canvas" aria-hidden="true"></canvas><div class="flower-field-hit-layer" aria-label="花園種植位置"></div><div class="flower-field-controls"><span>拖曳旋轉視角 · 滾輪縮放</span><button class="flower-field-reset" type="button" aria-label="重設視角">重設視角</button></div>';
   const canvas = container.querySelector("canvas");
   const hitLayer = container.querySelector(".flower-field-hit-layer");
   const resetButton = container.querySelector(".flower-field-reset");
@@ -78,7 +78,7 @@ export function createGardenField3D(container) {
   } catch (error) {
     container.classList.add("is-3d-unavailable");
     hitLayer.innerHTML = Array.from({ length: FIELD_COLUMNS * FIELD_ROWS }, function(_, index) {
-      return '<button class="flower-plot-hit" type="button" data-plot-cell="' + index + '" aria-label="第 ' + (index + 1) + ' 塊土壤，點擊選擇花種"><span>' + String(index + 1).padStart(2, "0") + '</span></button>';
+      return '<button class="flower-plot-hit" type="button" data-plot-cell="' + index + '" aria-label="第 ' + (index + 1) + ' 塊土壤，點選花種"><span>' + String(index + 1).padStart(2, "0") + '</span></button>';
     }).join("");
     return { update: function() {}, render: function() {} };
   }
@@ -343,7 +343,7 @@ export function createGardenField3D(container) {
     context.font = "bold 76px sans-serif";
     context.textAlign = "center";
     context.textBaseline = "middle";
-    context.fillText("我的花田", 256, 134);
+  context.fillText("我的花園", 256, 134);
     const signTexture = new THREE.CanvasTexture(boardCanvas);
     signTexture.colorSpace = THREE.SRGBColorSpace;
     const boardMaterial = standardMaterial("#ffffff", { map: signTexture });
@@ -555,7 +555,7 @@ export function createGardenField3D(container) {
     button.type = "button";
     button.dataset.plotCell = String(index);
     button.innerHTML = '<span>' + String(index + 1).padStart(2, "0") + '</span>';
-    button.setAttribute("aria-label", "第 " + (index + 1) + " 塊空土壤，點擊選擇花種並種植");
+    button.setAttribute("aria-label", "第 " + (index + 1) + " 塊空土壤，點選花種並種植");
     hitLayer.appendChild(button);
     hitButtons.push({ button: button, x: FIELD_ORIGIN_X + column * CELL_X, z: rowZPositions[row] });
   }
@@ -675,8 +675,8 @@ export function createGardenField3D(container) {
       const growth = flower ? Math.min(3, Math.max(0, transactionCount - cell.plantedAtCount)) : -1;
       item.button.classList.toggle("is-planted", Boolean(flower));
       item.button.setAttribute("aria-label", flower
-        ? "第 " + (index + 1) + " 塊土壤，已種「" + flower.flowerName + "」，" + stageNames[growth] + "，點擊查看或更換花種"
-        : "第 " + (index + 1) + " 塊空土壤，點擊挑選花種並立即種植");
+        ? "第 " + (index + 1) + " 塊土壤，已種「" + flower.flowerName + "」，" + stageNames[growth] + "，點選查看或更換花種"
+        : "第 " + (index + 1) + " 塊空土壤，點選花種即可種下");
       item.button.title = flower ? flower.flowerName + " · " + stageNames[growth] : "空土壤 · 點此種花";
     });
     renderer.render(scene, camera);

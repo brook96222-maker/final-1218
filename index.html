@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Serif+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=type-scale-8">
+  <link rel="stylesheet" href="styles.css?v=type-scale-9">
 </head>
 <body>
   <section id="auth-view" class="auth-view" hidden aria-labelledby="auth-title">
@@ -17,9 +17,9 @@
       <span class="brand-icon" aria-hidden="true"><img class="brand-mark" src="favicon.svg?v=flower-mark-1" alt=""></span>
       <p class="eyebrow">花惹發 · 前端功能展示</p>
       <h1 id="auth-title">回到你的記帳花園</h1>
-      <p class="muted">目前使用模擬登入服務，不會連線 Google 或 Firebase。</p>
+      <p class="muted">這是示範登入，不會連線 Google 或 Firebase。</p>
       <button id="mock-sign-in" class="primary" type="button">模擬 Google 登入</button>
-      <small>示範帳號 Brook · 資料僅保存在目前瀏覽器</small>
+      <small>示範帳號 Brook · 資料只會存在這個瀏覽器</small>
     </div>
   </section>
   <div class="app">
@@ -33,14 +33,14 @@
         <button class="nav-button" data-view="settings"><span>⚙</span>帳號設定</button>
       </nav>
       <div class="sidebar-fill"></div>
-      <div class="local-label"><span>⌂</span><div><b>模擬資料服務</b><small id="storage-note">資料保存在此瀏覽器</small></div></div>
+      <div class="local-label"><span>⌂</span><div><b>本機示範資料</b><small id="storage-note">資料儲存在這個瀏覽器</small></div></div>
       <button class="profile profile-button" type="button" data-go="settings" aria-label="開啟帳號設定"><span class="avatar">B</span><span><b id="profile-name">Brook</b><small id="profile-email">模擬登入</small></span><span class="profile-arrow" aria-hidden="true">›</span></button>
     </aside>
 
     <main class="main">
       <header class="topbar">
         <div class="breadcrumb">個人帳本 <span>/</span> <b id="crumb">總覽</b></div>
-        <div class="top-actions"><time id="today"></time><button class="primary" data-go="entry">＋ 快速記帳</button></div>
+        <div class="top-actions"><div id="today" aria-label="日期與目前時間"><span id="today-date"></span><time id="current-time"></time></div><button class="primary" data-go="entry">＋ 快速記帳</button></div>
       </header>
 
       <section class="view active" id="overview">
@@ -53,7 +53,7 @@
                 <div class="farm-level-track" id="farm-level-progress" role="progressbar" aria-label="農場升級進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
                 <small id="farm-level-next">再種 1 種花，解鎖「農地名牌」</small>
               </div>
-              <button class="farm-level-visit" type="button" data-go="garden">看花田 <span aria-hidden="true">→</span></button>
+              <button class="farm-level-visit" type="button" data-go="garden">看我的花園 <span aria-hidden="true">→</span></button>
             </div>
             <h1>讓每一筆記錄<br>都綻放成一座花園</h1>
             <div class="garden-stage"><span class="garden-stage-dot"></span><strong id="garden-title">小芽剛冒出</strong></div>
@@ -116,7 +116,7 @@
         </div>
         <div class="overview-grid">
           <section class="panel">
-            <div class="panel-title"><div><h2>常用項目</h2><small>點一下帶入項目，再輸入金額即可</small></div></div>
+            <div class="panel-title"><div><h2>常用消費</h2><small>點一下帶入消費內容，再輸入金額即可</small></div></div>
             <div id="shortcuts-list" class="shortcut-list quick-shortcuts"></div>
           </section>
           <section class="panel">
@@ -127,22 +127,24 @@
       </section>
 
       <section class="view" id="entry" hidden>
-          <div class="heading"><div><p class="eyebrow">快速新增 · <span id="entry-day"></span></p><h1 id="entry-heading">記下一筆</h1><p class="muted">直接輸入項目和金額，系統會自動建議分類。</p></div></div>
+          <div class="heading"><div><p class="eyebrow">快速記帳 · <span id="entry-day"></span></p><h1 id="entry-heading">記下一筆</h1><p class="muted">輸入消費內容和金額，系統會參考內容與記帳時間提供分類建議。</p></div></div>
         <div class="entry-grid">
           <section class="panel entry-panel">
             <form id="entry-form">
               <div class="toggle"><button type="button" class="type active" data-type="expense" aria-pressed="true">支出</button><button type="button" class="type" data-type="income" aria-pressed="false">收入</button></div>
               <label class="field"><span>收支內容與金額</span><input id="entry-text" class="input entry-text-input" type="text" maxlength="80" placeholder="例如：拿鐵 65、午餐 120" autocomplete="off" required><input id="amount" type="hidden"><input id="description" type="hidden"></label>
-              <div class="suggestion"><span aria-hidden="true">✦</span><div><small>自動分類</small><b id="suggestion">輸入項目和金額後顯示分類</b></div><em id="suggestion-label">待輸入</em><button class="suggestion-edit" id="edit-entry-options" type="button">修改</button></div>
+              <div class="suggestion"><span aria-hidden="true">✦</span><div><small>分類建議</small><b id="suggestion">輸入消費內容和金額後查看分類建議</b></div><em id="suggestion-label">尚未輸入</em><button class="suggestion-edit" id="edit-entry-options" type="button">調整</button></div>
               <details class="entry-options" id="entry-options">
-                <summary>需要改分類或補記日期？</summary>
+                <summary>需要改分類或補記日期、時間？</summary>
                 <div class="form-row">
                   <label class="field"><span>分類</span><select id="category" class="input"></select></label>
                   <label class="field"><span>細項</span><select id="subcategory" class="input"></select></label>
                 </div>
                 <label class="field"><span id="date-label">消費日期</span><input id="date" class="input" type="date" required></label>
+                <label class="field"><span>消費時間（24 小時制）</span><input id="time" class="input" type="time" required></label>
+                <p class="muted time-window-note">餐點時段：早餐 05:00–10:29、午餐 11:00–13:59、點心 14:00–16:59、晚餐 17:00–20:59、宵夜 22:00–04:59。交界時間請自行選擇餐點類型。</p>
               </details>
-              <div class="form-actions"><small>日期預設今天，補記時可再調整。</small><span class="entry-actions"><button class="secondary" id="cancel-edit" type="button" hidden>取消</button><button class="primary" id="save-entry" type="submit">儲存記帳</button></span></div>
+              <div class="form-actions"><small>日期和時間預設現在，補記時可調整。</small><span class="entry-actions"><button class="secondary" id="cancel-edit" type="button" hidden>取消</button><button class="primary" id="save-entry" type="submit">儲存記帳</button></span></div>
               <p id="error" class="error" role="alert"></p>
             </form>
           </section>
@@ -168,23 +170,23 @@
         </div>
         <section class="insight-card" id="insight-card" aria-live="polite">
           <span class="insight-symbol" aria-hidden="true">✦</span>
-          <div class="insight-copy"><small id="insight-period">本月消費觀察</small><strong id="insight-title">整理本月紀錄中</strong><p id="insight-text">完成記帳後，這裡會整理花費變化。</p></div>
-          <button class="insight-action" id="watch-category" type="button">加入觀察</button>
+          <div class="insight-copy"><small id="insight-period">本月花費摘要</small><strong id="insight-title">本月花費分類</strong><p id="insight-text">記下幾筆消費後，這裡會顯示各類花費變化。</p></div>
+          <button class="insight-action" id="watch-category" type="button">關注這類花費</button>
         </section>
         <section class="panel calendar-panel" id="calendar-panel">
-          <div class="panel-title"><div><h2>月曆花費熱度</h2><small id="calendar-caption">選擇日期查看當天紀錄</small></div><div class="heat-legend"><span>少</span><i></i><i></i><i></i><i></i><span>多</span></div></div>
+          <div class="panel-title"><div><h2>每日支出</h2><small id="calendar-caption">選一天查看當日紀錄</small></div><div class="heat-legend"><span>少</span><i></i><i></i><i></i><i></i><span>多</span></div></div>
           <div class="calendar-weekdays" aria-hidden="true"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>
           <div class="calendar-grid" id="calendar-grid"></div>
           <button class="calendar-clear" id="calendar-clear" type="button" hidden>清除日期篩選</button>
         </section>
         <div class="report-grid">
-          <section class="panel"><div class="panel-title"><div><h2>支出分類</h2><small>選擇類別查看細項</small></div></div><div id="report-categories"></div></section>
-          <section class="panel"><div class="panel-title"><div><h2 id="detail-title">交易明細</h2><small id="detail-subtitle">本月收支紀錄</small></div><button class="link" id="clear-filter" hidden>清除篩選</button></div><div id="report-records" class="records"></div></section>
+          <section class="panel"><div class="panel-title"><div><h2>支出分類</h2><small>選擇分類查看明細</small></div></div><div id="report-categories"></div></section>
+          <section class="panel"><div class="panel-title"><div><h2 id="detail-title">收支明細</h2><small id="detail-subtitle">本月收支紀錄</small></div><button class="link" id="clear-filter" hidden>清除篩選</button></div><div id="report-records" class="records"></div></section>
         </div>
       </section>
 
       <section class="view" id="settings" hidden>
-        <div class="heading"><div><p class="eyebrow">帳號與資料</p><h1>帳號設定</h1><p class="muted">前端展示使用模擬帳號與本機資料服務。</p></div></div>
+          <div class="heading"><div><p class="eyebrow">帳號與資料</p><h1>帳號設定</h1><p class="muted">這個版本使用示範帳號和本機資料。</p></div></div>
         <div class="settings-grid">
           <section class="panel account-panel">
             <div class="panel-title"><div><h2>目前帳號</h2><small>不會連線至 Google</small></div><span class="demo-pill">模擬服務</span></div>
@@ -194,8 +196,8 @@
           </section>
           <section class="panel data-panel">
             <div class="panel-title"><div><h2>資料與隱私</h2><small>前端展示資料只存在這個瀏覽器</small></div><span class="privacy-icon" aria-hidden="true">⌂</span></div>
-            <p>正式版會使用 Firebase Authentication 與 Firestore 保護個人帳本。本階段以模擬服務演示資料操作。</p>
-            <ul><li>交易、分類修正與花園進度分開保存。</li><li>刪除帳號會清除本機示範帳本，不會影響其他網站資料。</li></ul>
+            <p>正式版會使用 Firebase Authentication 與 Firestore 保護個人帳本。目前用示範資料呈現操作流程。</p>
+            <ul><li>收支紀錄、分類調整和花園進度分開儲存。</li><li>刪除示範帳號會清除這個瀏覽器中的示範資料。</li></ul>
             <button class="danger-button" id="delete-account" type="button">刪除示範帳號與全部資料</button>
           </section>
         </div>
@@ -206,7 +208,7 @@
           <div>
             <p class="eyebrow">YOUR GARDEN · A MAP OF YOUR HABITS</p>
             <h1>花園全景</h1>
-            <p class="muted">每記下 3 筆收支，就能點亮地圖下一站；帶回新花種，慢慢種成自己的花園。</p>
+            <p class="muted">每記下 3 筆收支，地圖就會開放下一站；找到新花種，再種進自己的花園。</p>
           </div>
         </div>
 
@@ -218,7 +220,7 @@
 
         <div class="garden-mode-tabs" id="garden-mode-tabs" role="group" aria-label="花園區域">
           <button class="garden-mode-tab is-active" id="exploration-tab" type="button" aria-pressed="true" aria-controls="exploration-view" data-garden-mode="exploration">🗺️ 探索地圖</button>
-          <button class="garden-mode-tab" id="personal-garden-tab" type="button" aria-pressed="false" aria-controls="personal-garden-view" data-garden-mode="personal">🌷 我的花田 <span id="garden-bloom-tab-count">0 / 36</span></button>
+          <button class="garden-mode-tab" id="personal-garden-tab" type="button" aria-pressed="false" aria-controls="personal-garden-view" data-garden-mode="personal">🌷 我的花園 <span id="garden-bloom-tab-count">0 / 36</span></button>
         </div>
 
         <div class="garden-mode-view" id="exploration-view">
@@ -227,14 +229,14 @@
             <div>
               <div class="map-kicker"><span></span> MY GARDEN MAP</div>
               <h2>遠行花園 · 20 個探索區域</h2>
-              <p id="map-expansion-copy">每記帳 3 筆，地圖下一站會亮起；點開區域尋找新花種。</p>
+              <p id="map-expansion-copy">每記帳 3 筆，地圖就會開放下一站；點選區域找找新花種。</p>
             </div>
-            <label class="map-month-picker"><span>花圃收支月份</span><input id="garden-month" type="month"></label>
+            <label class="map-month-picker"><span>查看月份</span><input id="garden-month" type="month"></label>
           </div>
 
-          <div class="garden-world" id="garden-world" data-stage="0" aria-label="長距離花園地圖；達成記帳條件後，點擊待開啟站點解鎖並探索">
+          <div class="garden-world" id="garden-world" data-stage="0" aria-label="花園探索地圖；達成記帳條件後，點選新開放的站點繼續探索">
             <svg class="journey-art" id="journey-art" viewBox="0 0 1000 1964" preserveAspectRatio="none" aria-hidden="true"></svg>
-            <ol class="garden-journey" id="garden-journey" aria-label="逐步探索的二十區花園地圖"></ol>
+            <ol class="garden-journey" id="garden-journey" aria-label="依序探索 20 個區域的花園地圖"></ol>
             <svg class="world-art" viewBox="0 0 1000 590" preserveAspectRatio="none" aria-hidden="true">
               <defs>
                 <linearGradient id="world-ground" x1="0" y1="0" x2=".9" y2="1"><stop offset="0" stop-color="#ecdff1"/><stop offset=".58" stop-color="#e2d0e8"/><stop offset="1" stop-color="#d8c5df"/></linearGradient>
@@ -259,12 +261,12 @@
 
           <div class="map-progress-row">
             <div class="map-progress-symbol" aria-hidden="true">✦</div>
-            <div class="map-progress-copy"><b id="map-stage-title">起始綠地</b><small id="map-stage-next">點擊地圖站點，解鎖或繼續探索。</small></div>
+            <div class="map-progress-copy"><b id="map-stage-title">起始綠地</b><small id="map-stage-next">點選地圖站點，繼續探索。</small></div>
             <div class="map-progress-meter" role="progressbar" aria-label="下一個花園解鎖進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="map-stage-progress"><span></span></div>
           </div>
 
           <section class="garden-category-section" aria-labelledby="garden-categories-title">
-            <div class="garden-category-heading"><h3 id="garden-categories-title">分類花圃</h3><p>點選分類查看本月收支與最近記錄。</p></div>
+            <div class="garden-category-heading"><h3 id="garden-categories-title">各類收支</h3><p>選擇分類，查看本月收支和最近紀錄。</p></div>
             <div id="garden-zone-list" class="garden-zone-list"></div>
           </section>
         </section>
@@ -272,24 +274,24 @@
         <section class="garden-detail panel" aria-live="polite" aria-labelledby="map-detail-title">
           <div class="garden-detail-heading">
             <div class="garden-detail-icon" id="map-detail-icon" aria-hidden="true">🌿</div>
-            <div><p class="eyebrow" id="map-detail-eyebrow">花園區域 · 本月觀察</p><h2 id="map-detail-title">香草菜圃</h2><p class="muted" id="map-detail-subtitle">伙食費花圃</p></div>
+            <div><p class="eyebrow" id="map-detail-eyebrow">花園分類 · 本月支出</p><h2 id="map-detail-title">香草菜圃</h2><p class="muted" id="map-detail-subtitle">伙食費收支</p></div>
           </div>
           <div class="garden-detail-total"><small id="map-detail-total-label">本月支出</small><strong id="map-detail-total">NT$ 0</strong><span id="map-detail-meta">0 筆紀錄</span></div>
-          <div class="garden-detail-records"><div class="panel-title"><div><h2>這片花圃的記帳</h2><small id="map-detail-record-caption">依日期顯示最近紀錄</small></div><button class="link" data-go="report">查看完整回顧 →</button></div><div id="map-detail-record-list" class="records"></div></div>
+          <div class="garden-detail-records"><div class="panel-title"><div><h2>這類收支</h2><small id="map-detail-record-caption">依日期顯示最近紀錄</small></div><button class="link" data-go="report">查看完整回顧 →</button></div><div id="map-detail-record-list" class="records"></div></div>
         </section>
-        <p class="garden-map-note">每累積 3 筆記帳，點擊地圖上亮起的區域即可探索並帶回新花種。帶回的花種可以到「我的花田」種植。</p>
+        <p class="garden-map-note">每記滿 3 筆帳，點選地圖上新開放的區域，就能找到一種新花。找到的花種可以種在「我的花園」裡。</p>
         </div>
 
         <section class="personal-flower-garden panel garden-mode-view" id="personal-garden-view" aria-labelledby="personal-garden-title" hidden>
           <div class="personal-garden-heading">
-            <div><p class="eyebrow">YOUR PERSONAL FLOWER FIELD</p><h2 id="personal-garden-title">我的花田</h2><p class="muted" id="personal-garden-guide">在這片大花田自由選擇位置，種下探索時發現的花種。</p></div>
+            <div><p class="eyebrow">MY FLOWER GARDEN</p><h2 id="personal-garden-title">我的花園</h2><p class="muted" id="personal-garden-guide">挑一塊喜歡的位置，把找到的花種種下去。</p></div>
             <div class="flower-garden-stats"><span>已發現花種 <b id="flower-variety-count">1 / 20</b></span><span>正在種植 <b id="flower-planted-count">0 格</b></span><span>盛開中 <b id="flower-bloom-count">0 朵</b></span></div>
           </div>
           <div class="flower-bed-scene">
-            <div class="flower-bed-grid" id="flower-bed" role="group" aria-label="個人立體花田"></div>
+            <div class="flower-bed-grid" id="flower-bed" role="group" aria-label="我的立體花園"></div>
           </div>
           <div class="flower-seed-inventory">
-            <div class="seed-inventory-heading"><div><h3 id="flower-seed-title">種子收藏</h3><p>探索新的地圖區域，就能帶回不同花種。</p></div><span id="flower-next-seed-hint">下一包種子等待地圖探索</span></div>
+            <div class="seed-inventory-heading"><div><h3 id="flower-seed-title">找到的花種</h3><p>每探索一個新區域，就能找到一種新花。</p></div><span id="flower-next-seed-hint">繼續探索，尋找下一種花</span></div>
             <div class="flower-seed-grid" id="flower-seed-grid" aria-live="polite"></div>
           </div>
         </section>
@@ -299,35 +301,35 @@
   <div class="adventure-layer" id="garden-discovery-layer" hidden>
     <button class="adventure-backdrop" id="discovery-backdrop" type="button" aria-label="關閉新花種視窗"></button>
     <section class="adventure-dialog flower-discovery-dialog" id="garden-discovery-dialog" role="dialog" aria-modal="true" aria-labelledby="discovery-title" tabindex="-1">
-      <div class="adventure-topline"><span aria-hidden="true">✿</span> 新區域探索</div>
+      <div class="adventure-topline"><span aria-hidden="true">✿</span> 發現新花種</div>
       <div class="discovery-flower-art" id="discovery-flower-art" aria-hidden="true">🌼</div>
       <h2 id="discovery-title">發現一種新花</h2>
       <p class="adventure-intro" id="discovery-intro"></p>
       <div class="discovery-seed-card"><span>🌱</span><div><b id="discovery-seed-name">朝露雛菊</b><small id="discovery-seed-caption">新的花種已放進種子收藏</small></div></div>
       <p class="adventure-result" id="discovery-result" aria-live="polite"></p>
-      <div class="adventure-actions"><button class="secondary" id="close-discovery" type="button">繼續探索地圖</button><button class="primary" id="discovery-to-garden" type="button">回我的花田種下</button></div>
+      <div class="adventure-actions"><button class="secondary" id="close-discovery" type="button">回到地圖</button><button class="primary" id="discovery-to-garden" type="button">到我的花園種下</button></div>
     </section>
   </div>
   <div class="adventure-layer" id="flower-planter-layer" hidden>
     <button class="adventure-backdrop" id="planter-backdrop" type="button" aria-label="關閉花種選擇"></button>
     <section class="adventure-dialog flower-planter-dialog" id="flower-planter-dialog" role="dialog" aria-modal="true" aria-labelledby="planter-title" tabindex="-1">
-      <div class="adventure-topline"><span aria-hidden="true">🌱</span> 我的花田</div>
+      <div class="adventure-topline"><span aria-hidden="true">🌱</span> 我的花園</div>
       <h2 id="planter-title">為這塊土壤挑一種花</h2>
-      <p class="adventure-intro" id="planter-intro">選擇探索時發現的花種，種進你的花田。</p>
+      <p class="adventure-intro" id="planter-intro">選一種找到的花，種在這塊土上。</p>
       <div class="planter-seed-grid" id="planter-seed-grid"></div>
-      <div class="adventure-actions"><button class="secondary" id="close-planter" type="button">返回我的花田</button></div>
+      <div class="adventure-actions"><button class="secondary" id="close-planter" type="button">回到我的花園</button></div>
     </section>
   </div>
   <dialog class="confirm-dialog" id="delete-account-dialog" aria-labelledby="delete-dialog-title">
     <div class="dialog-icon" aria-hidden="true">!</div>
     <h2 id="delete-dialog-title">刪除示範帳號與資料？</h2>
-    <p>這會清除目前瀏覽器中的示範交易、分類偏好、觀察清單與花園記錄。這個操作無法復原。</p>
+    <p>這會清除目前瀏覽器中的示範收支、分類偏好、關注類別和花園紀錄。這個操作無法復原。</p>
     <label class="confirm-text-label" for="delete-confirm-input">請輸入「刪除」以繼續</label>
     <input id="delete-confirm-input" class="input" type="text" autocomplete="off">
     <label class="confirm-check"><input id="delete-confirm-check" type="checkbox"> 我了解這只會清除本機示範資料。</label>
     <div class="dialog-actions"><button class="secondary" id="cancel-delete-account" type="button">取消</button><button class="danger-button" id="confirm-delete-account" type="button" disabled>確認刪除</button></div>
   </dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="app.js?v=entry-input-2"></script>
+  <script type="module" src="app.js?v=copy-tone-1"></script>
 </body>
 </html>

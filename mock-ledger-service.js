@@ -18,7 +18,8 @@ function isTransaction(value) {
       !Number.isSafeInteger(Number(value.amount)) || Number(value.amount) <= 0 ||
       typeof value.description !== "string" || !value.description.trim() ||
       typeof value.category !== "string" || !value.category.trim() ||
-      typeof value.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value.date)) return false;
+      typeof value.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value.date) ||
+      (value.time !== undefined && value.time !== "" && !/^([01]\d|2[0-3]):[0-5]\d$/.test(String(value.time)))) return false;
   const [year, month, day] = value.date.split("-").map(Number);
   const parsed = new Date(Date.UTC(year, month - 1, day));
   return parsed.getUTCFullYear() === year && parsed.getUTCMonth() === month - 1 && parsed.getUTCDate() === day;
@@ -62,7 +63,7 @@ export function createMockLedgerService(options = {}) {
       return true;
     } catch (error) {
       persistenceAvailable = false;
-      warning = "瀏覽器無法保存示範資料，這次變更只會暫存在此分頁。";
+      warning = "瀏覽器無法儲存示範資料，這次變更只會暫存在此分頁。";
       return true;
     }
   }
@@ -76,7 +77,8 @@ export function createMockLedgerService(options = {}) {
       description: item.description.trim(),
       category: item.category,
       subcategory: String(item.subcategory || ""),
-      date: item.date
+      date: item.date,
+      ...(item.time ? { time: String(item.time) } : {})
     }));
 
     // Keep the existing local prototype's records when upgrading to this adapter.
@@ -100,7 +102,7 @@ export function createMockLedgerService(options = {}) {
 
   function saveTransactions(items) {
     if (!Array.isArray(items) || !items.every(isTransaction)) {
-      warning = "資料格式不正確，未保存這次變更。";
+      warning = "資料格式不正確，這次變更未儲存。";
       return false;
     }
     return write("transactions", items);
@@ -244,7 +246,7 @@ export function createMockLedgerService(options = {}) {
     return {
       persistenceAvailable,
       warning,
-      label: persistenceAvailable ? "模擬資料保存在此瀏覽器" : "資料僅暫存在此分頁"
+      label: persistenceAvailable ? "資料儲存在這個瀏覽器" : "資料只暫存在這個分頁"
     };
   }
 
@@ -263,7 +265,7 @@ export function createMockLedgerService(options = {}) {
       return true;
     } catch (error) {
       persistenceAvailable = false;
-      warning = "瀏覽器無法完成模擬刪除，請重試。";
+      warning = "瀏覽器無法完成示範資料刪除，請再試一次。";
       return false;
     }
   }

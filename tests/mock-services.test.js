@@ -39,6 +39,18 @@ test("monthly budgets are stored by month, validated, and removable", () => {
   assert.equal(service.getMonthlyBudget("2026-12"), 0);
 });
 
+test("mock ledger preserves a valid 24-hour consumption time", () => {
+  const service = createMockLedgerService({ storage: createMemoryStorage() });
+  const transaction = {
+    id: "timed-tx", type: "expense", amount: 85, description: "珍奶",
+    category: "伙食費", subcategory: "飲料", date: "2026-12-09", time: "14:35"
+  };
+  assert.equal(service.saveTransactions([transaction]), true);
+  assert.deepEqual(service.getTransactions(), [transaction]);
+  assert.equal(service.saveTransactions([{ ...transaction, time: "25:00" }]), false);
+  assert.deepEqual(service.getTransactions(), [transaction]);
+});
+
 test("mock ledger remains usable in memory when browser storage is unavailable", () => {
   const service = createMockLedgerService({ storage: null });
   const transaction = {
