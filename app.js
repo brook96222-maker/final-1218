@@ -877,7 +877,6 @@ function resetEntryForm() {
   $("#entry-form").reset();
   $("#entry-heading").textContent = "記下一筆";
   $("#save-entry").textContent = "儲存記帳";
-  $("#cancel-edit").hidden = true;
   $("#entry-options").open = false;
   $("#suggestion").textContent = "輸入消費內容和金額後查看分類建議";
   $("#suggestion-label").textContent = "尚未輸入";
@@ -905,7 +904,6 @@ function editTransaction(id) {
   $("#suggestion-label").textContent = "目前分類";
   $("#entry-heading").textContent = "編輯記帳";
   $("#save-entry").textContent = "更新記帳";
-  $("#cancel-edit").hidden = false;
   $("#entry-options").open = true;
   $("#entry-text").focus();
 }
@@ -1218,9 +1216,10 @@ function initialize() {
     if (edit) editTransaction(edit.dataset.edit);
     if (remove) deleteTransaction(remove.dataset.delete);
   });
-  $("#cancel-edit").addEventListener("click", function() {
+  $("#cancel-entry").addEventListener("click", function() {
+    const returnView = editingId ? "report" : "overview";
     resetEntryForm();
-    go("entry");
+    go(returnView);
   });
   $("#entry-form").addEventListener("submit", function(event) {
     event.preventDefault();
