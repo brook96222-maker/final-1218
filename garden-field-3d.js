@@ -674,9 +674,246 @@ export function createGardenField3D(container) {
     addFloweringShrub(10.15, -3.8, 1.06, "#d995a6");
   }
 
+  function addGardenTrail(points, width) {
+    const curve = new THREE.CatmullRomCurve3(points.map(function(point) {
+      return new THREE.Vector3(point[0], -0.105, point[1]);
+    }));
+    const segments = 72;
+    const vertices = [];
+    const uvs = [];
+    const indices = [];
+    for (let index = 0; index <= segments; index += 1) {
+      const t = index / segments;
+      const center = curve.getPointAt(t);
+      const tangent = curve.getTangentAt(t);
+      const sideX = -tangent.z;
+      const sideZ = tangent.x;
+      vertices.push(center.x - sideX * width / 2, center.y, center.z - sideZ * width / 2);
+      vertices.push(center.x + sideX * width / 2, center.y, center.z + sideZ * width / 2);
+      uvs.push(t * 12, 0, t * 12, 1);
+      if (index < segments) {
+        const start = index * 2;
+        indices.push(start, start + 1, start + 2, start + 1, start + 3, start + 2);
+      }
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+    geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+    const trail = new THREE.Mesh(geometry, pathMaterial);
+    trail.receiveShadow = true;
+    scene.add(trail);
+  }
+
+  function addFlowerBed(x, z, width, depth, count, seed, colors) {
+    let value = seed >>> 0;
+    const random = function() {
+      value = (value * 1664525 + 1013904223) >>> 0;
+      return value / 4294967296;
+    };
+    const bed = new THREE.Mesh(new THREE.CircleGeometry(1, 36), standardMaterial("#76894d", { roughness: 1 }));
+    bed.rotation.x = -Math.PI / 2;
+    bed.position.set(x, -0.145, z);
+    bed.scale.set(width / 2, depth / 2, 1);
+    bed.receiveShadow = true;
+    scene.add(bed);
+    const pebble = standardMaterial("#b6a17d", { roughness: 0.98 });
+    const edgeCount = Math.round(width * 2.7);
+    for (let index = 0; index < edgeCount; index += 1) {
+      const angle = index / edgeCount * Math.PI * 2;
+      const stone = new THREE.Mesh(new THREE.DodecahedronGeometry(0.1 + random() * 0.06, 0), pebble);
+      stone.position.set(x + Math.cos(angle) * width * 0.5, -0.08, z + Math.sin(angle) * depth * 0.5);
+      stone.scale.set(1.3, 0.5, 0.85);
+      stone.rotation.y = angle;
+      stone.castShadow = true;
+      scene.add(stone);
+    }
+    const stems = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.018, 0.03, 0.48, 6), standardMaterial("#617e43"), count);
+    const petals = new THREE.InstancedMesh(new THREE.SphereGeometry(0.09, 8, 6), standardMaterial("#ffffff", { roughness: 0.84 }), count * 5);
+    const centers = new THREE.InstancedMesh(new THREE.SphereGeometry(0.05, 8, 6), standardMaterial("#e8c46d"), count);
+    const palette = colors.map(function(color) { return new THREE.Color(color); });
+    const object = new THREE.Object3D();
+    let petalIndex = 0;
+    for (let index = 0; index < count; index += 1) {
+      const angle = random() * Math.PI * 2;
+      const radius = Math.sqrt(random());
+      const flowerX = x + Math.cos(angle) * radius * width * 0.38;
+      const flowerZ = z + Math.sin(angle) * radius * depth * 0.38;
+      const height = 0.35 + random() * 0.25;
+      const size = 0.75 + random() * 0.7;
+      object.position.set(flowerX, -0.05 + height / 2, flowerZ);
+      object.rotation.set(0, random() * Math.PI, 0);
+      object.scale.setScalar(size);
+      object.updateMatrix();
+      stems.setMatrixAt(index, object.matrix);
+      const color = palette[Math.floor(random() * palette.length)];
+      for (let petal = 0; petal < 5; petal += 1) {
+        const petalAngle = petal / 5 * Math.PI * 2;
+        object.position.set(flowerX + Math.cos(petalAngle) * 0.1 * size, -0.05 + height, flowerZ + Math.sin(petalAngle) * 0.1 * size);
+        object.rotation.set(0, -petalAngle, 0);
+        object.scale.set(1.3 * size, 0.43 * size, 0.95 * size);
+        object.updateMatrix();
+        petals.setMatrixAt(petalIndex, object.matrix);
+        petals.setColorAt(petalIndex, color);
+        petalIndex += 1;
+      }
+      object.position.set(flowerX, -0.035 + height, flowerZ);
+      object.rotation.set(0, 0, 0);
+      object.scale.setScalar(size);
+      object.updateMatrix();
+      centers.setMatrixAt(index, object.matrix);
+    }
+    [stems, petals, centers].forEach(function(mesh) {
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.computeBoundingSphere();
+      scene.add(mesh);
+    });
+    if (petals.instanceColor) petals.instanceColor.needsUpdate = true;
+  }
+
+  function addBench(x, z, rotation) {
+    const group = new THREE.Group();
+    const wood = standardMaterial("#805c40", { roughness: 0.93 });
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.14, 0.45), wood);
+    seat.position.y = 0.55;
+    group.add(seat);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.56, 0.12), wood);
+    back.position.set(0, 0.95, -0.18);
+    group.add(back);
+    for (const side of [-1, 1]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.58, 0.4), wood);
+      leg.position.set(side * 0.62, 0.28, 0);
+      group.add(leg);
+      const backLeg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.95, 0.1), wood);
+      backLeg.position.set(side * 0.72, 0.72, -0.18);
+      group.add(backLeg);
+    }
+    group.position.set(x, -0.16, z);
+    group.rotation.y = rotation;
+    group.traverse(function(item) { if (item.isMesh) item.castShadow = true; });
+    scene.add(group);
+  }
+
+  function addFlowerArch(x, z, rotation) {
+    const group = new THREE.Group();
+    const wood = standardMaterial("#79553b", { roughness: 0.9 });
+    for (const side of [-1, 1]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 2.5, 8), wood);
+      post.position.set(side * 1.2, 1.2, 0);
+      post.castShadow = true;
+      group.add(post);
+    }
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-1.2, 2.4, 0), new THREE.Vector3(-1, 3.0, 0),
+      new THREE.Vector3(0, 3.28, 0), new THREE.Vector3(1, 3.0, 0), new THREE.Vector3(1.2, 2.4, 0)
+    ]);
+    const top = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.1, 7, false), wood);
+    top.castShadow = true;
+    group.add(top);
+    const leaf = standardMaterial("#70884d");
+    const blossom = standardMaterial("#d995a6");
+    for (let index = 0; index < 22; index += 1) {
+      const point = curve.getPointAt(index / 21);
+      const bloom = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), index % 4 === 0 ? blossom : leaf);
+      bloom.position.set(point.x + Math.sin(index * 1.7) * 0.12, point.y + Math.cos(index * 2.1) * 0.12, (index % 2 ? 1 : -1) * 0.12);
+      bloom.scale.set(1.2, 0.8, 0.8);
+      group.add(bloom);
+    }
+    group.position.set(x, -0.12, z);
+    group.rotation.y = rotation;
+    scene.add(group);
+  }
+
+  function addGardenLantern(x, z) {
+    const group = new THREE.Group();
+    const wood = standardMaterial("#674b37", { roughness: 0.9 });
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, 1.45, 8), wood);
+    post.position.y = 0.68;
+    const glass = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.38, 0.34), standardMaterial("#f5d992", { emissive: "#d99445", emissiveIntensity: 0.26, roughness: 0.4, transparent: true, opacity: 0.86 }));
+    glass.position.y = 1.48;
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.29, 0.22, 4), wood);
+    cap.position.y = 1.78;
+    cap.rotation.y = Math.PI / 4;
+    group.add(post, glass, cap);
+    group.position.set(x, -0.16, z);
+    group.traverse(function(item) { if (item.isMesh) item.castShadow = true; });
+    scene.add(group);
+  }
+
+  function addWindmill(x, z, scale) {
+    const group = new THREE.Group();
+    const wall = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.52, 2.8, 8), standardMaterial("#e8d9bb"));
+    wall.position.y = 1.35;
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(0.56, 0.72, 8), standardMaterial("#8a6344"));
+    roof.position.y = 3.05;
+    const hub = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), standardMaterial("#d1ad6a"));
+    hub.position.set(0, 2.55, 0.45);
+    group.add(wall, roof, hub);
+    for (let index = 0; index < 4; index += 1) {
+      const blade = new THREE.Group();
+      const spar = new THREE.Mesh(new THREE.BoxGeometry(0.11, 1.5, 0.08), standardMaterial("#78563d"));
+      spar.position.y = 0.76;
+      const sail = new THREE.Mesh(new THREE.BoxGeometry(0.37, 0.88, 0.035), standardMaterial(index % 2 ? "#efe1c5" : "#bd7882"));
+      sail.position.set(0.12, 1.0, 0.03);
+      blade.add(spar, sail);
+      blade.position.set(0, 2.55, 0.53);
+      blade.rotation.z = index * Math.PI / 2;
+      group.add(blade);
+    }
+    group.position.set(x, -0.16, z);
+    group.scale.setScalar(scale);
+    group.traverse(function(item) { if (item.isMesh) item.castShadow = true; });
+    scene.add(group);
+  }
+
+  function addSurroundingGardenLife() {
+    addGardenTrail([[0, 10.8], [0.8, 13.5], [3.2, 16.2], [6.6, 18.3], [10.8, 19.5], [15.4, 22.6], [20.8, 24]], 2.15);
+    addGardenTrail([[1.1, 14], [-2.6, 16.7], [-7.6, 17.4], [-12.5, 18.6], [-17.8, 22.1]], 1.8);
+    addGardenTrail([[-10.8, 17.9], [-12.9, 14.2], [-15.6, 11.2], [-18.9, 9.1]], 1.3);
+    addGardenTrail([[12.7, 20.6], [15.8, 17.5], [17.7, 13.2], [19.2, 9.1]], 1.3);
+
+    addFlowerBed(-14.8, -0.5, 8.2, 5.7, 34, 1241, ["#f4e8d4", "#d996aa", "#d9bd75", "#b8a0c3"]);
+    addFlowerBed(15.2, -1.1, 8.6, 6.0, 38, 2468, ["#f4e8d4", "#e3bd67", "#d98e92", "#9fae76"]);
+    addFlowerBed(-15.6, 9.1, 7.0, 5.1, 30, 3857, ["#f4e8d4", "#b8a0c3", "#d996aa"]);
+    addFlowerBed(15.4, 9.4, 7.5, 5.2, 32, 5921, ["#f4e8d4", "#e3bd67", "#d996aa"]);
+    addFlowerBed(-11.7, 21.3, 8.5, 5.4, 40, 6634, ["#d996aa", "#e3bd67", "#b8a0c3", "#f4e8d4"]);
+    addFlowerBed(12.2, 22.1, 8.8, 5.7, 42, 7927, ["#f4e8d4", "#d996aa", "#e3bd67", "#9fae76"]);
+    addFlowerBed(-17.2, -11.6, 8.5, 5.4, 34, 8303, ["#f4e8d4", "#c7839d", "#d9bd75"]);
+    addFlowerBed(16.9, -11.2, 8.0, 5.0, 34, 9171, ["#d996aa", "#e3bd67", "#b8a0c3"]);
+
+    [
+      [-21, -14, 1.55], [-17, -21, 1.7], [-8, -23, 1.42], [2, -25, 1.65], [13, -22, 1.58], [21, -15, 1.48],
+      [-23, -4, 1.15], [23, -4, 1.25], [-22, 9, 1.2], [22, 10, 1.25], [-18, 19, 1.5], [19, 20, 1.55],
+      [-5, 24, 1.3], [5, 25, 1.4], [-25, 19, 1.12], [25, 18, 1.14]
+    ].forEach(function(tree) { addTree(tree[0], tree[1], tree[2]); });
+
+    addBench(-16.2, 13.1, 0.48);
+    addBench(16.6, 13.4, -0.55);
+    addFlowerArch(-12.3, 17.7, -0.52);
+    addFlowerArch(13.6, 20.2, 0.38);
+    addWindmill(20.2, -1.4, 1.05);
+    addWindmill(-20.1, -8.5, 0.88);
+    addGardenLantern(-2, 14.6);
+    addGardenLantern(4.7, 17.3);
+    addGardenLantern(-7.8, 17.4);
+    addGardenLantern(-15.2, 11.7);
+    addGardenLantern(15.4, 16.2);
+    addRabbit(-13.3, 12.8, 0.76, "#e8dfce", 0.82);
+    addRabbit(13.9, 15.6, 0.68, "#c6ab8d", -0.62);
+    addFloweringShrub(-20.4, 14.9, 1.15, "#d995a6");
+    addFloweringShrub(19.6, 18.1, 1.1, "#e1bf6b");
+    addFloweringShrub(-18.4, -17.2, 0.95, "#b89cca");
+    addButterfly(-13.8, 1.3, 1.12, "#e0ba65");
+    addButterfly(16.8, 2.5, 1.18, "#d88dad");
+    addButterfly(-9.4, 21.8, 1.28, "#b496c9");
+    addButterfly(9.2, 22.5, 1.25, "#e0ba65");
+  }
+
   scene.add(makeGardenEmblem());
   addMeadowAccents();
   addPondAndWildlife();
+  addSurroundingGardenLife();
 
   const decorationRoot = new THREE.Group();
   scene.add(decorationRoot);
