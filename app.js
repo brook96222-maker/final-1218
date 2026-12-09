@@ -1,6 +1,6 @@
 import { createMockLedgerService } from "./mock-ledger-service.js?v=copy-tone-1";
 import { createMockAuthService } from "./mock-auth-service.js";
-import { GARDEN_DESTINATIONS, getGardenProgress } from "./garden-journey.js?v=copy-tone-1";
+import { GARDEN_DESTINATIONS, getGardenProgress } from "./garden-journey.js?v=journey-map-50-v1";
 import { createGardenField3D } from "./garden-field-3d.js?v=meadow-world-7";
 import { getGardenLevel } from "./garden-levels.js?v=farm-levels-2";
 import { CATEGORIES, classifyEntry } from "./ledger-classifier.js?v=copy-tone-1";
@@ -345,15 +345,13 @@ function renderGardenJourney(progress) {
   const padding = parseFloat(journeyStyle.paddingTop) || 26;
   const paddingBottom = parseFloat(journeyStyle.paddingBottom) || 26;
   const mapHeight = rowHeight * GARDEN_DESTINATIONS.length + padding + paddingBottom;
-  const sceneryScale = rowHeight * GARDEN_DESTINATIONS.length / 1964;
+  const sceneryScale = rowHeight / 96;
   $("#journey-art").setAttribute("viewBox", "0 0 1000 " + mapHeight);
   const points = GARDEN_DESTINATIONS.map(function(destination, index) {
     return { x: index % 2 === 0 ? 216 : 784, y: padding + rowHeight / 2 + index * rowHeight };
   });
-  // Each group of stops has its own landscape motif, so the long map reads as
-  // a journey through distinct places instead of one repeating S-shaped road.
-  // Control points are intentionally hand-shaped to make petals, river bends,
-  // ridgelines, a lake loop, and the final summit spiral.
+  // The first twenty trail sections keep their original hand-shaped motifs.
+  // Continuation patterns carry the same winding route through three new regions.
   const routeCurves = [
     { firstX: 105, secondX: 915, firstY: -18, secondY: -34 },
     { firstX: 960, secondX: 925, firstY: 20, secondY: 48 },
@@ -375,6 +373,31 @@ function renderGardenJourney(progress) {
     { firstX: 980, secondX: 820, firstY: 8, secondY: 34 },
     { firstX: 55, secondX: 925, firstY: -28, secondY: -30 }
   ];
+  const continuationPatterns = [
+    { firstX: 105, secondX: 915, firstY: -25, secondY: -38 },
+    { firstX: 965, secondX: 860, firstY: 18, secondY: 54 },
+    { firstX: 58, secondX: 128, firstY: -48, secondY: 30 },
+    { firstX: 850, secondX: 430, firstY: 15, secondY: 58 },
+    { type: "ridge", firstX: 180, secondX: 820, firstY: -20, secondY: 26 },
+    { firstX: 930, secondX: 98, firstY: -5, secondY: 28 },
+    { firstX: 150, secondX: 945, firstY: -52, secondY: -32 },
+    { firstX: 420, secondX: 965, firstY: 26, secondY: 58 },
+    { type: "ridge", firstX: 860, secondX: 140, firstY: 18, secondY: -24 },
+    { firstX: 930, secondX: 125, firstY: 44, secondY: -38 }
+  ];
+  while (routeCurves.length < GARDEN_DESTINATIONS.length - 1) {
+    const continuationIndex = routeCurves.length - 19;
+    const pattern = continuationPatterns[continuationIndex % continuationPatterns.length];
+    const cycle = Math.floor(continuationIndex / continuationPatterns.length);
+    const bend = cycle % 2 === 0 ? 1 : -1;
+    routeCurves.push({
+      type: pattern.type,
+      firstX: Math.max(35, Math.min(965, pattern.firstX + bend * cycle * 9)),
+      secondX: Math.max(35, Math.min(965, pattern.secondX - bend * cycle * 7)),
+      firstY: pattern.firstY + bend * cycle * 4,
+      secondY: pattern.secondY - bend * cycle * 4
+    });
+  }
   const path = points.reduce(function(result, point, index) {
     if (index === 0) return "M " + point.x + " " + point.y;
     const previous = points[index - 1];
@@ -404,7 +427,27 @@ function renderGardenJourney(progress) {
     '<path class="journey-lake-loop" d="M500 1432c-79-50-70-143 6-146 83-3 110 92 48 126-50 27-100-26-67-64 24-27 65-7 52 20-12 25-45 14-36-6 8-18 40-18 57 2 37 44 6 110-53 109-46-1-67-37-45-63 20-24 60-12 58 14"/>' +
     '<path class="journey-summit-orbit" d="M500 1830c-74-29-92-112-27-140 69-30 132 37 91 91-33 44-96 18-81-23 12-33 57-27 56 1-1 25-34 31-40 10-5-18 20-31 38-23 50 21 41 98-14 109-45 10-75-24-55-54"/>' +
     '<g class="journey-region-label"><text x="70" y="382">花瓣迷宮</text><text x="790" y="782">溪谷吊橋</text><text x="70" y="1168">松林稜線</text><text x="800" y="1548">月湖星環</text><text x="70" y="1900">雲端花鐘</text></g></g>';
-  $("#journey-art").innerHTML = scenery + '<path class="journey-trail-base" d="' + path + '"/><path class="journey-trail-progress" pathLength="100" stroke-dasharray="' + progress.routeProgress + ' 100" d="' + path + '"/><path class="journey-trail-stitches" d="' + path + '"/>';
+  const extensionScenery = [
+    { title: "琉璃溪谷・螢火森林", back: "#deeadc", hill: "#b5d0aa", water: "#83b8c3", flower: "#d99eaf" },
+    { title: "雪絨山谷・雲頂花原", back: "#e9e6ef", hill: "#c3bfd8", water: "#a6cbd7", flower: "#f1d693" },
+    { title: "銀河花橋・萬花之境", back: "#dedff0", hill: "#b5a9d1", water: "#9db9d3", flower: "#e9a5c0" }
+  ].map(function(region, regionIndex) {
+    const top = padding + rowHeight * 20 + regionIndex * rowHeight * 10;
+    const regionScale = rowHeight / 96;
+    return '<g transform="translate(0 ' + top + ') scale(1 ' + regionScale + ')">' +
+      '<path d="M0 0H1000V960H0Z" fill="' + region.back + '" opacity=".48"/>' +
+      '<path d="M0 84C145 14 243 182 375 108S615 4 747 113 900 178 1000 78V478H0Z" fill="' + region.hill + '" opacity=".48"/>' +
+      '<path d="M0 706C175 628 297 788 455 711s315-116 545-12v261H0Z" fill="' + region.hill + '" opacity=".34"/>' +
+      '<path d="M-40 348C130 277 211 407 354 361s222-86 354-13 195 62 344-8" fill="none" stroke="' + region.water + '" stroke-width="76" opacity=".4"/>' +
+      '<path d="M-40 348C130 277 211 407 354 361s222-86 354-13 195 62 344-8" fill="none" stroke="#eff8f4" stroke-width="34" opacity=".63"/>' +
+      '<path d="M0 520C145 461 230 565 351 515s228-78 350-14 211 70 299 19" fill="none" stroke="#b99b77" stroke-width="13" stroke-dasharray="2 21" stroke-linecap="round" opacity=".58"/>' +
+      '<g fill="#647e57" opacity=".55"><circle cx="86" cy="172" r="42"/><circle cx="132" cy="164" r="31"/><circle cx="885" cy="155" r="48"/><circle cx="938" cy="178" r="32"/><circle cx="80" cy="761" r="36"/><circle cx="922" cy="744" r="43"/></g>' +
+      '<g fill="' + region.flower + '" opacity=".76"><circle cx="185" cy="262" r="9"/><circle cx="220" cy="278" r="7"/><circle cx="802" cy="244" r="10"/><circle cx="842" cy="271" r="7"/><circle cx="169" cy="644" r="8"/><circle cx="782" cy="682" r="9"/><circle cx="854" cy="655" r="7"/></g>' +
+      '<g fill="none" stroke="#8a6b94" stroke-width="5" stroke-dasharray="3 13" opacity=".48"><path d="M55 891c196-92 246 40 431-24s291-73 474 4"/></g>' +
+      '<text x="500" y="88" text-anchor="middle" fill="#786c87" font-size="25" font-weight="700" letter-spacing="5" opacity=".58">' + region.title + '</text>' +
+      '</g>';
+  }).join("");
+  $("#journey-art").innerHTML = scenery + extensionScenery + '<path class="journey-trail-base" d="' + path + '"/><path class="journey-trail-progress" pathLength="100" stroke-dasharray="' + progress.routeProgress + ' 100" d="' + path + '"/><path class="journey-trail-stitches" d="' + path + '"/>';
   $("#garden-journey").innerHTML = GARDEN_DESTINATIONS.map(function(destination, index) {
     const isCurrent = index === progress.currentIndex;
     const isUnlocked = index < progress.unlockedCount;
@@ -450,7 +493,7 @@ function renderGardenMap() {
     ? "下一站已開放：點選「" + expansion.next.name + "」，找找「" + expansion.next.flowerName + "」。"
     : expansion.next
       ? "再記 " + expansion.remaining + " 筆，下一區就會亮起，等你找到新花種。"
-      : "地圖已全部探索完成，20 種花都能種進你的花園。";
+      : "地圖已全部探索完成，50 種花都能種進你的花園。";
   $("#map-stage-title").textContent = "第 " + (expansion.currentIndex + 1) + " 區 · " + expansion.current.name;
   $("#map-stage-next").textContent = nextMessage;
   $("#map-stage-progress").setAttribute("aria-valuenow", String(expansion.progress));
@@ -519,7 +562,7 @@ function renderPersonalGarden() {
     ? "「" + expansion.next.name + "」已開放，點選探索，找找「" + expansion.next.flowerName + "」。"
     : expansion.next
       ? "再記 " + expansion.remaining + " 筆，地圖下一區就會帶來新花種。"
-      : "20 種花都找到了，挑喜歡的花種進你的花園。";
+    : "50 種花都找到了，挑喜歡的花種進你的花園。";
   $("#flower-variety-count").textContent = flowerIndices.length + " / " + GARDEN_DESTINATIONS.length;
   $("#flower-planted-count").textContent = plantedCount + " 格";
   $("#flower-bloom-count").textContent = bloomCount + " 朵";

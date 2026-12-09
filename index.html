@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Serif+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=fieldwide-1">
+  <link rel="stylesheet" href="styles.css?v=journey-map-50-v1">
 </head>
 <body>
   <section id="auth-view" class="auth-view" hidden aria-labelledby="auth-title">
@@ -214,7 +214,7 @@
 
         <div class="garden-map-stats">
           <article class="map-stat"><span class="map-stat-icon">☀</span><span><small>累積記帳筆數</small><b id="map-record-days">0 筆</b></span></article>
-          <article class="map-stat"><span class="map-stat-icon">✿</span><span><small>已探索地圖</small><b id="map-active-zones">1 / 20 區</b></span></article>
+          <article class="map-stat"><span class="map-stat-icon">✿</span><span><small>已探索地圖</small><b id="map-active-zones">1 / 50 區</b></span></article>
           <article class="map-stat"><span class="map-stat-icon">↗</span><span><small id="map-month-label">本月支出</small><b id="map-month-expense">NT$ 0</b></span></article>
         </div>
 
@@ -228,7 +228,7 @@
           <div class="garden-map-toolbar">
             <div>
               <div class="map-kicker"><span></span> MY GARDEN MAP</div>
-              <h2>遠行花園 · 20 個探索區域</h2>
+              <h2>遠行花園 · 50 個探索區域</h2>
               <p id="map-expansion-copy">每記帳 3 筆，地圖就會開放下一站；點選區域找找新花種。</p>
             </div>
             <label class="map-month-picker"><span>查看月份</span><input id="garden-month" type="month"></label>
@@ -236,7 +236,7 @@
 
           <div class="garden-world" id="garden-world" data-stage="0" aria-label="花園探索地圖；達成記帳條件後，點選新開放的站點繼續探索">
             <svg class="journey-art" id="journey-art" viewBox="0 0 1000 1964" preserveAspectRatio="none" aria-hidden="true"></svg>
-            <ol class="garden-journey" id="garden-journey" aria-label="依序探索 20 個區域的花園地圖"></ol>
+            <ol class="garden-journey" id="garden-journey" aria-label="依序探索 50 個區域的花園地圖"></ol>
             <svg class="world-art" viewBox="0 0 1000 590" preserveAspectRatio="none" aria-hidden="true">
               <defs>
                 <linearGradient id="world-ground" x1="0" y1="0" x2=".9" y2="1"><stop offset="0" stop-color="#ecdff1"/><stop offset=".58" stop-color="#e2d0e8"/><stop offset="1" stop-color="#d8c5df"/></linearGradient>
@@ -285,7 +285,7 @@
         <section class="personal-flower-garden panel garden-mode-view" id="personal-garden-view" aria-labelledby="personal-garden-title" hidden>
           <div class="personal-garden-heading">
             <div><p class="eyebrow">MY FLOWER GARDEN</p><h2 id="personal-garden-title">我的花園</h2><p class="muted" id="personal-garden-guide">挑一塊喜歡的位置，把找到的花種種下去。</p></div>
-            <div class="flower-garden-stats"><span>已發現花種 <b id="flower-variety-count">1 / 20</b></span><span>正在種植 <b id="flower-planted-count">0 格</b></span><span>盛開中 <b id="flower-bloom-count">0 朵</b></span></div>
+            <div class="flower-garden-stats"><span>已發現花種 <b id="flower-variety-count">1 / 50</b></span><span>正在種植 <b id="flower-planted-count">0 格</b></span><span>盛開中 <b id="flower-bloom-count">0 朵</b></span></div>
           </div>
           <div class="flower-bed-scene">
             <div class="flower-bed-grid" id="flower-bed" role="group" aria-label="我的立體花園"></div>
@@ -330,6 +330,6 @@
     <div class="dialog-actions"><button class="secondary" id="cancel-delete-account" type="button">取消</button><button class="danger-button" id="confirm-delete-account" type="button" disabled>確認刪除</button></div>
   </dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="app.js?v=meadow-world-7"></script>
+  <script type="module" src="app.js?v=journey-map-50-v1"></script>
 </body>
 </html>

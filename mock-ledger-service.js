@@ -184,7 +184,7 @@ export function createMockLedgerService(options = {}) {
   function getGardenAdventure() {
     const saved = read("garden-adventure", {});
     const unlockedCount = Number.isInteger(saved && saved.unlockedCount)
-      ? Math.max(1, Math.min(20, saved.unlockedCount))
+      ? Math.max(1, Math.min(50, saved.unlockedCount))
       : 1;
     const explored = Array.isArray(saved && saved.explored)
       ? Array.from(new Set(saved.explored.filter((index) => Number.isInteger(index) && index >= 0 && index < unlockedCount)))
@@ -193,7 +193,7 @@ export function createMockLedgerService(options = {}) {
   }
 
   function setGardenAdventure(state) {
-    if (!state || !Number.isInteger(state.unlockedCount) || state.unlockedCount < 1 || state.unlockedCount > 20 || !Array.isArray(state.explored)) return false;
+    if (!state || !Number.isInteger(state.unlockedCount) || state.unlockedCount < 1 || state.unlockedCount > 50 || !Array.isArray(state.explored)) return false;
     const explored = Array.from(new Set(state.explored.filter((index) => Number.isInteger(index) && index >= 0 && index < state.unlockedCount)));
     return write("garden-adventure", { unlockedCount: state.unlockedCount, explored });
   }
@@ -204,7 +204,7 @@ export function createMockLedgerService(options = {}) {
     if (!Array.isArray(saved)) return Array(plotSize).fill(null);
     return Array.from({ length: plotSize }, (_, index) => {
       const cell = saved[index];
-      if (!cell || !Number.isInteger(cell.flowerIndex) || cell.flowerIndex < 0 || cell.flowerIndex >= 20 ||
+      if (!cell || !Number.isInteger(cell.flowerIndex) || cell.flowerIndex < 0 || cell.flowerIndex >= 50 ||
           !Number.isSafeInteger(cell.plantedAtCount) || cell.plantedAtCount < 0) return null;
       return { flowerIndex: cell.flowerIndex, plantedAtCount: cell.plantedAtCount };
     });
@@ -223,7 +223,7 @@ export function createMockLedgerService(options = {}) {
         safeCells.push(null);
         continue;
       }
-      if (!cell || !Number.isInteger(cell.flowerIndex) || cell.flowerIndex < 0 || cell.flowerIndex >= 20 ||
+      if (!cell || !Number.isInteger(cell.flowerIndex) || cell.flowerIndex < 0 || cell.flowerIndex >= 50 ||
           !Number.isSafeInteger(cell.plantedAtCount) || cell.plantedAtCount < 0) return false;
       safeCells.push({ flowerIndex: cell.flowerIndex, plantedAtCount: cell.plantedAtCount });
       nextCounts.set(cell.flowerIndex, (nextCounts.get(cell.flowerIndex) || 0) + 1);

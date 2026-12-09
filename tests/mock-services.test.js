@@ -150,7 +150,7 @@ test("large garden plot persists 36 spots, allows one of each flower, and reject
   const duplicateFlower = planted.slice();
   duplicateFlower[1] = { flowerIndex: 0, plantedAtCount: 4 };
   assert.equal(service.setGardenPlot(duplicateFlower), false);
-  assert.equal(service.setGardenPlot([{ flowerIndex: 20, plantedAtCount: 0 }]), false);
+  assert.equal(service.setGardenPlot([{ flowerIndex: 50, plantedAtCount: 0 }]), false);
   assert.deepEqual(service.getGardenPlot(), planted);
 });
 
@@ -171,7 +171,7 @@ test("expanding the garden preserves every flower in the original nine spots", (
 });
 
 test("garden journey opens its next area after every three saved records", () => {
-  assert.equal(GARDEN_DESTINATIONS.length, 20);
+  assert.equal(GARDEN_DESTINATIONS.length, 50);
   assert.ok(GARDEN_DESTINATIONS.every((destination) => destination.flowerName && destination.flowerIcon && destination.flowerColor));
   assert.deepEqual(
     [0, 1, 2, 3, 6].map((count) => getGardenProgress(count).unlockedCount),
@@ -183,10 +183,10 @@ test("garden journey opens its next area after every three saved records", () =>
   assert.equal(getGardenProgress(3).remaining, 3);
 });
 
-test("garden journey reaches all twenty destinations after 57 records", () => {
-  const progress = getGardenProgress(57);
-  assert.equal(progress.unlockedCount, 20);
-  assert.equal(progress.current.name, "永恆花園");
+test("garden journey reaches all fifty destinations after 147 records", () => {
+  const progress = getGardenProgress(147);
+  assert.equal(progress.unlockedCount, 50);
+  assert.equal(progress.current.name, "萬花之境");
   assert.equal(progress.next, null);
   assert.equal(progress.progress, 100);
   assert.equal(progress.routeProgress, 100);
