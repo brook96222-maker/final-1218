@@ -60,7 +60,7 @@ export function createGardenField3D(container) {
   let cameraElevation = 0.74;
   let cameraRadius = 24;
   let userAdjustedCamera = false;
-  const target = new THREE.Vector3(0, 0.1, 0);
+  const target = new THREE.Vector3(0, 0.1, 2.4);
   const updateCamera = function() {
     const horizontal = Math.cos(cameraElevation) * cameraRadius;
     camera.position.set(
@@ -389,14 +389,16 @@ export function createGardenField3D(container) {
     const nearProps = [
       [-10.1, -6.7, 1.45], [10, -6.35, 1.45], [-10.3, -2.4, 1.1], [10.2, 1.8, 1.2],
       [-7.7, 2.65, 1.35], [-7.55, -2, 1.2], [7.55, 2.5, 1.5], [7.55, -0.9, 1.25],
-      [8, -7.2, 2.0], [7.48, -4.8, 1.8], [0, 8.7, 1.45]
+      [8, -7.2, 2.0], [7.48, -4.8, 1.8], [0, 8.7, 1.45],
+      [-4.7, 9.5, 2.2], [3.7, 8.4, 2.25], [-7.05, 8.65, 1.5], [7, 8.68, 1.5],
+      [-10.1, 3.8, 1.5], [10.15, -3.8, 1.5]
     ];
     let attempts = 0;
-    while (accentSpots.length < 112 && attempts < 1800) {
+    while (accentSpots.length < 160 && attempts < 2600) {
       attempts += 1;
       let x;
       let z;
-      if (accentSpots.length < 34) {
+      if (accentSpots.length < 42) {
         x = (random() * 2 - 1) * 6.5;
         z = 8.05 + random() * 3.25;
       } else {
@@ -407,7 +409,7 @@ export function createGardenField3D(container) {
       if (Math.abs(x) < 1.55 && z > 7.3 && z < 11.5) continue;
       if (nearProps.some(function(point) { return Math.hypot(x - point[0], z - point[1]) < point[2]; })) continue;
       if (accentSpots.some(function(point) { return Math.hypot(x - point.x, z - point.z) < 0.38; })) continue;
-      accentSpots.push({ x: x, z: z, size: 0.8 + random() * 0.55 });
+      accentSpots.push({ x: x, z: z, size: 1.08 + random() * 0.65 });
     }
 
     const bladeGeometry = new THREE.ConeGeometry(0.052, 0.38, 4, 1);
@@ -422,7 +424,7 @@ export function createGardenField3D(container) {
         const groundY = -0.2 + Math.sin(spot.x * 0.3) * 0.055 + Math.cos(spot.z * 0.35) * 0.045;
         bladeTransform.position.set(spot.x + (random() - 0.5) * 0.13, groundY + 0.16, spot.z + (random() - 0.5) * 0.13);
         bladeTransform.rotation.set((random() - 0.5) * 0.22, random() * Math.PI, (random() - 0.5) * 0.4);
-        bladeTransform.scale.set(0.72 + random() * 0.42, spot.size, 0.72 + random() * 0.42);
+        bladeTransform.scale.set(0.82 + random() * 0.48, spot.size, 0.82 + random() * 0.48);
         bladeTransform.updateMatrix();
         blades.setMatrixAt(bladeIndex, bladeTransform.matrix);
         blades.setColorAt(bladeIndex, bladeColors[Math.floor(random() * bladeColors.length)]);
@@ -432,8 +434,8 @@ export function createGardenField3D(container) {
     if (blades.instanceColor) blades.instanceColor.needsUpdate = true;
     scene.add(blades);
 
-    const flowerSpots = accentSpots.filter(function(_, index) { return index % 3 === 0; });
-    const petalGeometry = new THREE.SphereGeometry(0.06, 8, 6);
+    const flowerSpots = accentSpots.filter(function(_, index) { return index % 2 === 0; });
+    const petalGeometry = new THREE.SphereGeometry(0.07, 8, 6);
     const petalMaterial = standardMaterial("#ffffff", { roughness: 0.78 });
     const petals = new THREE.InstancedMesh(petalGeometry, petalMaterial, flowerSpots.length * 5);
     const flowerCenterGeometry = new THREE.SphereGeometry(0.047, 8, 6);
@@ -443,12 +445,12 @@ export function createGardenField3D(container) {
     let petalIndex = 0;
     flowerSpots.forEach(function(spot, flowerIndex) {
       const groundY = -0.2 + Math.sin(spot.x * 0.3) * 0.055 + Math.cos(spot.z * 0.35) * 0.045;
-      const flowerY = groundY + 0.32;
+      const flowerY = groundY + 0.38;
       for (let petal = 0; petal < 5; petal += 1) {
         const angle = (petal / 5) * Math.PI * 2;
-        bladeTransform.position.set(spot.x + Math.cos(angle) * 0.075, flowerY, spot.z + Math.sin(angle) * 0.075);
+        bladeTransform.position.set(spot.x + Math.cos(angle) * 0.09, flowerY, spot.z + Math.sin(angle) * 0.09);
         bladeTransform.rotation.set(0, -angle, 0);
-        bladeTransform.scale.set(1.25, 0.42, 0.9);
+        bladeTransform.scale.set(1.48, 0.44, 1.04);
         bladeTransform.updateMatrix();
         petals.setMatrixAt(petalIndex, bladeTransform.matrix);
         petals.setColorAt(petalIndex, flowerColors[flowerIndex % flowerColors.length]);
@@ -467,8 +469,214 @@ export function createGardenField3D(container) {
     centers.computeBoundingSphere();
   }
 
+  function meadowHeight(x, z) {
+    return -0.2 + Math.sin(x * 0.3) * 0.055 + Math.cos(z * 0.35) * 0.045;
+  }
+
+  function addRabbit(x, z, size, furColor, facing) {
+    const group = new THREE.Group();
+    const fur = standardMaterial(furColor, { roughness: 0.94 });
+    const cream = standardMaterial("#f4ead8", { roughness: 0.92 });
+    const pink = standardMaterial("#c98586", { roughness: 0.8 });
+    const dark = standardMaterial("#493c39", { roughness: 0.72 });
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.34, 14, 10), fur);
+    body.position.set(0, 0.34, -0.03);
+    body.scale.set(1.18, 0.9, 1.42);
+    body.castShadow = true;
+    group.add(body);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 14, 10), fur);
+    head.position.set(0, 0.59, 0.29);
+    head.castShadow = true;
+    group.add(head);
+    for (const side of [-1, 1]) {
+      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 8), fur);
+      ear.position.set(side * 0.13, 0.88, 0.31);
+      ear.scale.set(0.64, 1.9, 0.48);
+      ear.rotation.z = side * -0.17;
+      ear.castShadow = true;
+      group.add(ear);
+      const innerEar = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), pink);
+      innerEar.position.set(side * 0.13, 0.89, 0.35);
+      innerEar.scale.set(0.52, 1.55, 0.3);
+      innerEar.rotation.z = side * -0.17;
+      group.add(innerEar);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), dark);
+      eye.position.set(side * 0.17, 0.63, 0.49);
+      group.add(eye);
+      const paw = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), cream);
+      paw.position.set(side * 0.2, 0.1, 0.19);
+      paw.scale.set(1, 0.62, 1.28);
+      group.add(paw);
+    }
+    const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 7), cream);
+    muzzle.position.set(0, 0.5, 0.51);
+    muzzle.scale.set(1.15, 0.78, 0.72);
+    group.add(muzzle);
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), pink);
+    nose.position.set(0, 0.54, 0.57);
+    group.add(nose);
+    const tail = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 7), cream);
+    tail.position.set(0, 0.38, -0.49);
+    group.add(tail);
+    group.position.set(x, meadowHeight(x, z), z);
+    group.scale.setScalar(size);
+    group.rotation.y = facing;
+    scene.add(group);
+  }
+
+  function addDuck(x, z, size, facing, bodyColor) {
+    const group = new THREE.Group();
+    const bodyMaterial = standardMaterial(bodyColor, { roughness: 0.84 });
+    const wingMaterial = standardMaterial("#f6e6bb", { roughness: 0.88 });
+    const beakMaterial = standardMaterial("#d98243", { roughness: 0.72 });
+    const eyeMaterial = standardMaterial("#393431", { roughness: 0.72 });
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.29, 14, 10), bodyMaterial);
+    body.position.set(0, 0.1, 0);
+    body.scale.set(1.25, 0.62, 1.6);
+    body.castShadow = true;
+    group.add(body);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.32, 10), bodyMaterial);
+    neck.position.set(0, 0.28, 0.22);
+    neck.rotation.x = -0.38;
+    group.add(neck);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 9), bodyMaterial);
+    head.position.set(0, 0.42, 0.34);
+    head.castShadow = true;
+    group.add(head);
+    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.2, 5), beakMaterial);
+    beak.position.set(0, 0.38, 0.53);
+    beak.rotation.x = Math.PI / 2;
+    group.add(beak);
+    for (const side of [-1, 1]) {
+      const wing = new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 8), wingMaterial);
+      wing.position.set(side * 0.22, 0.15, -0.015);
+      wing.scale.set(0.46, 0.58, 1.08);
+      wing.rotation.y = side * -0.2;
+      group.add(wing);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 6), eyeMaterial);
+      eye.position.set(side * 0.12, 0.45, 0.43);
+      group.add(eye);
+    }
+    group.position.set(x, -0.02, z);
+    group.scale.setScalar(size);
+    group.rotation.y = facing;
+    scene.add(group);
+  }
+
+  function addButterfly(x, z, height, color) {
+    const group = new THREE.Group();
+    const wingMaterial = new THREE.MeshStandardMaterial({ color: color, roughness: 0.64, side: THREE.DoubleSide });
+    const bodyMaterial = standardMaterial("#6d5542", { roughness: 0.9 });
+    const wingGeometry = new THREE.SphereGeometry(0.095, 10, 8);
+    for (const side of [-1, 1]) {
+      const upperWing = new THREE.Mesh(wingGeometry, wingMaterial);
+      upperWing.position.set(side * 0.09, 0.02, 0);
+      upperWing.scale.set(0.9, 1.25, 0.18);
+      upperWing.rotation.z = side * -0.3;
+      group.add(upperWing);
+      const lowerWing = new THREE.Mesh(wingGeometry, wingMaterial);
+      lowerWing.position.set(side * 0.075, -0.07, 0.012);
+      lowerWing.scale.set(0.64, 0.8, 0.16);
+      lowerWing.rotation.z = side * 0.32;
+      group.add(lowerWing);
+    }
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.27, 6), bodyMaterial);
+    body.rotation.x = Math.PI / 2;
+    group.add(body);
+    group.position.set(x, height, z);
+    group.rotation.y = Math.atan2(x, z) * 0.3;
+    scene.add(group);
+  }
+
+  function addFloweringShrub(x, z, size, flowerColor) {
+    const group = new THREE.Group();
+    const shrubMaterial = standardMaterial("#70864b", { roughness: 0.96 });
+    const bloomMaterial = standardMaterial(flowerColor, { roughness: 0.82 });
+    const leafGeometry = new THREE.SphereGeometry(0.34, 10, 8);
+    [[0, 0.34, 0, 1.28, 0.82, 1.05], [-0.29, 0.27, 0.05, 1.05, 0.76, 0.96], [0.29, 0.29, 0.02, 1.1, 0.78, 0.98], [-0.11, 0.39, -0.24, 1.04, 0.88, 1.0], [0.16, 0.37, 0.22, 1.02, 0.86, 0.94]].forEach(function(item) {
+      const leaf = new THREE.Mesh(leafGeometry, shrubMaterial);
+      leaf.position.set(item[0], item[1], item[2]);
+      leaf.scale.set(item[3], item[4], item[5]);
+      leaf.castShadow = true;
+      leaf.receiveShadow = true;
+      group.add(leaf);
+    });
+    for (let index = 0; index < 6; index += 1) {
+      const angle = (index / 6) * Math.PI * 2;
+      const bloom = new THREE.Mesh(new THREE.SphereGeometry(0.085, 9, 7), bloomMaterial);
+      bloom.position.set(Math.cos(angle) * 0.39, 0.52 + (index % 2) * 0.1, Math.sin(angle) * 0.36);
+      bloom.scale.set(1, 0.68, 0.82);
+      bloom.castShadow = true;
+      group.add(bloom);
+    }
+    group.position.set(x, meadowHeight(x, z), z);
+    group.scale.setScalar(size);
+    scene.add(group);
+  }
+
+  function addPondAndWildlife() {
+    const pondX = 3.7;
+    const pondZ = 8.4;
+    const pondBase = new THREE.Mesh(new THREE.CircleGeometry(1.43, 48), standardMaterial("#9d927c", { roughness: 0.94 }));
+    pondBase.rotation.x = -Math.PI / 2;
+    pondBase.position.set(pondX, -0.115, pondZ);
+    pondBase.scale.set(1.0, 0.82, 1);
+    pondBase.receiveShadow = true;
+    scene.add(pondBase);
+    const pondWater = new THREE.Mesh(new THREE.CircleGeometry(1.28, 48), standardMaterial("#78b5bd", { roughness: 0.3, metalness: 0.08 }));
+    pondWater.rotation.x = -Math.PI / 2;
+    pondWater.position.set(pondX, -0.065, pondZ);
+    pondWater.scale.set(1.0, 0.82, 1);
+    pondWater.receiveShadow = true;
+    scene.add(pondWater);
+
+    const shoreMaterials = [standardMaterial("#aaa08e"), standardMaterial("#c5b99f"), stoneMaterial];
+    for (let index = 0; index < 22; index += 1) {
+      const angle = (index / 22) * Math.PI * 2;
+      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.13 + (index % 3) * 0.025, 0), shoreMaterials[index % shoreMaterials.length]);
+      rock.position.set(pondX + Math.cos(angle) * (1.43 + Math.sin(index * 2.4) * 0.07), -0.02 + Math.sin(index * 2.2) * 0.035, pondZ + Math.sin(angle) * (0.98 + Math.cos(index * 1.7) * 0.08));
+      rock.scale.set(1.25, 0.56, 0.88);
+      rock.rotation.y = angle;
+      rock.castShadow = true;
+      rock.receiveShadow = true;
+      scene.add(rock);
+    }
+
+    const lilyMaterial = standardMaterial("#7e9f59", { roughness: 0.72, side: THREE.DoubleSide });
+    [[2.87, 8.02], [4.38, 8.75], [3.75, 7.52]].forEach(function(position, index) {
+      const lily = new THREE.Mesh(new THREE.CircleGeometry(0.2 + (index % 2) * 0.03, 12, 0.2, Math.PI * 1.72), lilyMaterial);
+      lily.rotation.x = -Math.PI / 2;
+      lily.position.set(position[0], -0.035, position[1]);
+      lily.scale.set(1.1, 0.72, 1);
+      scene.add(lily);
+    });
+
+    const steppingStone = standardMaterial("#b4a389", { roughness: 0.95 });
+    [[1.15, 7.28], [2.03, 7.69], [2.92, 8.08]].forEach(function(point, index) {
+      const step = new THREE.Mesh(new THREE.DodecahedronGeometry(0.37 + (index % 2) * 0.06, 0), steppingStone);
+      step.position.set(point[0], -0.075, point[1]);
+      step.scale.set(1.15, 0.2, 0.82);
+      step.rotation.y = index * 0.53;
+      step.receiveShadow = true;
+      scene.add(step);
+    });
+
+    addDuck(3.35, 8.28, 0.88, 0.2, "#edc86d");
+    addDuck(4.1, 8.5, 0.69, -0.55, "#e9ad51");
+    addRabbit(-4.85, 9.15, 0.88, "#e8dfce", Math.PI / 2);
+    addRabbit(-3.57, 9.92, 0.7, "#c6ab8d", 0.45);
+    addButterfly(-6.7, 8.45, 0.62, "#d88dad");
+    addButterfly(6.9, 8.18, 0.78, "#b496c9");
+    addButterfly(-2.55, 10.4, 0.72, "#e0ba65");
+    addFloweringShrub(-7.05, 8.65, 1.0, "#d995a6");
+    addFloweringShrub(7.0, 8.68, 1.04, "#e1bf6b");
+    addFloweringShrub(-10.1, 3.8, 1.12, "#b89cca");
+    addFloweringShrub(10.15, -3.8, 1.06, "#d995a6");
+  }
+
   scene.add(makeGardenEmblem());
   addMeadowAccents();
+  addPondAndWildlife();
 
   const decorationRoot = new THREE.Group();
   scene.add(decorationRoot);
@@ -808,7 +1016,7 @@ export function createGardenField3D(container) {
     if (!width || !height) return;
     camera.aspect = width / height;
     camera.fov = width < 620 ? 44 : width < 880 ? 40 : 36;
-    if (!userAdjustedCamera) cameraRadius = width < 620 ? 34 : width < 880 ? 28 : 24;
+    if (!userAdjustedCamera) cameraRadius = width < 620 ? 30 : width < 880 ? 26 : 24;
     camera.updateProjectionMatrix();
     updateCamera();
     renderer.setSize(width, height, false);
