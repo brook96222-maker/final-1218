@@ -316,6 +316,160 @@ export function createGardenField3D(container) {
   }
   addShed();
 
+  function makeGardenEmblem() {
+    const canvas = document.createElement("canvas");
+    canvas.width = 512;
+    canvas.height = 512;
+    const context = canvas.getContext("2d");
+    context.fillStyle = "#f5ecd8";
+    context.fillRect(0, 0, 512, 512);
+    context.strokeStyle = "#9b7950";
+    context.lineWidth = 9;
+    context.strokeRect(17, 17, 478, 478);
+    context.strokeStyle = "#d8bc84";
+    context.lineWidth = 3;
+    context.strokeRect(30, 30, 452, 452);
+
+    const flowerX = 256;
+    const flowerY = 137;
+    const petalColors = ["#c77d91", "#d69a72", "#a879a4", "#e1bd67", "#b86f83", "#91a16b"];
+    petalColors.forEach(function(color, index) {
+      const angle = (index / petalColors.length) * Math.PI * 2 - Math.PI / 2;
+      context.save();
+      context.translate(flowerX + Math.cos(angle) * 28, flowerY + Math.sin(angle) * 28);
+      context.rotate(angle);
+      context.fillStyle = color;
+      context.beginPath();
+      context.ellipse(0, -17, 15, 25, 0, 0, Math.PI * 2);
+      context.fill();
+      context.restore();
+    });
+    context.fillStyle = "#e3bd65";
+    context.beginPath();
+    context.arc(flowerX, flowerY, 13, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = "#624b39";
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.font = "600 72px 'Noto Serif TC', 'Source Han Serif TC', serif";
+    context.fillText("記帳花園", 256, 290);
+    context.fillStyle = "#927858";
+    context.font = "24px 'Noto Serif TC', 'Source Han Serif TC', serif";
+    context.fillText("慢慢記・慢慢長", 256, 350);
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 4;
+    const emblem = new THREE.Group();
+    const stone = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.91, 0.12, 48), standardMaterial("#a58a67"));
+    stone.position.y = -0.055;
+    stone.receiveShadow = true;
+    stone.castShadow = true;
+    emblem.add(stone);
+    const face = new THREE.Mesh(new THREE.CircleGeometry(0.79, 48), standardMaterial("#ffffff", { map: texture, roughness: 0.84 }));
+    face.rotation.x = -Math.PI / 2;
+    face.position.y = 0.008;
+    face.receiveShadow = true;
+    emblem.add(face);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.81, 0.022, 7, 56), standardMaterial("#d4b579", { roughness: 0.72 }));
+    rim.rotation.x = -Math.PI / 2;
+    rim.position.y = 0.012;
+    emblem.add(rim);
+    emblem.position.set(0, 0, 8.7);
+    return emblem;
+  }
+
+  function addMeadowAccents() {
+    let randomValue = 20261209;
+    const random = function() {
+      randomValue = (randomValue * 1664525 + 1013904223) >>> 0;
+      return randomValue / 4294967296;
+    };
+    const accentSpots = [];
+    const nearProps = [
+      [-10.1, -6.7, 1.45], [10, -6.35, 1.45], [-10.3, -2.4, 1.1], [10.2, 1.8, 1.2],
+      [-7.7, 2.65, 1.35], [-7.55, -2, 1.2], [7.55, 2.5, 1.5], [7.55, -0.9, 1.25],
+      [8, -7.2, 2.0], [7.48, -4.8, 1.8], [0, 8.7, 1.45]
+    ];
+    let attempts = 0;
+    while (accentSpots.length < 112 && attempts < 1800) {
+      attempts += 1;
+      let x;
+      let z;
+      if (accentSpots.length < 34) {
+        x = (random() * 2 - 1) * 6.5;
+        z = 8.05 + random() * 3.25;
+      } else {
+        const side = random() < 0.5 ? -1 : 1;
+        x = side * (7.7 + random() * 2.3);
+        z = -6.8 + random() * 13.1;
+      }
+      if (Math.abs(x) < 1.55 && z > 7.3 && z < 11.5) continue;
+      if (nearProps.some(function(point) { return Math.hypot(x - point[0], z - point[1]) < point[2]; })) continue;
+      if (accentSpots.some(function(point) { return Math.hypot(x - point.x, z - point.z) < 0.38; })) continue;
+      accentSpots.push({ x: x, z: z, size: 0.8 + random() * 0.55 });
+    }
+
+    const bladeGeometry = new THREE.ConeGeometry(0.052, 0.38, 4, 1);
+    const bladeMaterial = standardMaterial("#ffffff", { roughness: 0.9, side: THREE.DoubleSide });
+    const blades = new THREE.InstancedMesh(bladeGeometry, bladeMaterial, accentSpots.length * 3);
+    blades.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+    const bladeColors = [new THREE.Color("#78904c"), new THREE.Color("#98a65e"), new THREE.Color("#5f7d42")];
+    const bladeTransform = new THREE.Object3D();
+    let bladeIndex = 0;
+    accentSpots.forEach(function(spot) {
+      for (let leaf = 0; leaf < 3; leaf += 1) {
+        const groundY = -0.2 + Math.sin(spot.x * 0.3) * 0.055 + Math.cos(spot.z * 0.35) * 0.045;
+        bladeTransform.position.set(spot.x + (random() - 0.5) * 0.13, groundY + 0.16, spot.z + (random() - 0.5) * 0.13);
+        bladeTransform.rotation.set((random() - 0.5) * 0.22, random() * Math.PI, (random() - 0.5) * 0.4);
+        bladeTransform.scale.set(0.72 + random() * 0.42, spot.size, 0.72 + random() * 0.42);
+        bladeTransform.updateMatrix();
+        blades.setMatrixAt(bladeIndex, bladeTransform.matrix);
+        blades.setColorAt(bladeIndex, bladeColors[Math.floor(random() * bladeColors.length)]);
+        bladeIndex += 1;
+      }
+    });
+    if (blades.instanceColor) blades.instanceColor.needsUpdate = true;
+    scene.add(blades);
+
+    const flowerSpots = accentSpots.filter(function(_, index) { return index % 3 === 0; });
+    const petalGeometry = new THREE.SphereGeometry(0.06, 8, 6);
+    const petalMaterial = standardMaterial("#ffffff", { roughness: 0.78 });
+    const petals = new THREE.InstancedMesh(petalGeometry, petalMaterial, flowerSpots.length * 5);
+    const flowerCenterGeometry = new THREE.SphereGeometry(0.047, 8, 6);
+    const flowerCenterMaterial = standardMaterial("#e4bb5b", { roughness: 0.82 });
+    const centers = new THREE.InstancedMesh(flowerCenterGeometry, flowerCenterMaterial, flowerSpots.length);
+    const flowerColors = [new THREE.Color("#f4e8d4"), new THREE.Color("#d996aa"), new THREE.Color("#d9bd75"), new THREE.Color("#b8a0c3")];
+    let petalIndex = 0;
+    flowerSpots.forEach(function(spot, flowerIndex) {
+      const groundY = -0.2 + Math.sin(spot.x * 0.3) * 0.055 + Math.cos(spot.z * 0.35) * 0.045;
+      const flowerY = groundY + 0.32;
+      for (let petal = 0; petal < 5; petal += 1) {
+        const angle = (petal / 5) * Math.PI * 2;
+        bladeTransform.position.set(spot.x + Math.cos(angle) * 0.075, flowerY, spot.z + Math.sin(angle) * 0.075);
+        bladeTransform.rotation.set(0, -angle, 0);
+        bladeTransform.scale.set(1.25, 0.42, 0.9);
+        bladeTransform.updateMatrix();
+        petals.setMatrixAt(petalIndex, bladeTransform.matrix);
+        petals.setColorAt(petalIndex, flowerColors[flowerIndex % flowerColors.length]);
+        petalIndex += 1;
+      }
+      bladeTransform.position.set(spot.x, flowerY + 0.012, spot.z);
+      bladeTransform.rotation.set(0, 0, 0);
+      bladeTransform.scale.set(1, 1, 1);
+      bladeTransform.updateMatrix();
+      centers.setMatrixAt(flowerIndex, bladeTransform.matrix);
+    });
+    if (petals.instanceColor) petals.instanceColor.needsUpdate = true;
+    scene.add(petals, centers);
+    blades.computeBoundingSphere();
+    petals.computeBoundingSphere();
+    centers.computeBoundingSphere();
+  }
+
+  scene.add(makeGardenEmblem());
+  addMeadowAccents();
+
   const decorationRoot = new THREE.Group();
   scene.add(decorationRoot);
   let decorationLevel = 1;

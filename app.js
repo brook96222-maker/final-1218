@@ -1,7 +1,7 @@
 import { createMockLedgerService } from "./mock-ledger-service.js?v=copy-tone-1";
 import { createMockAuthService } from "./mock-auth-service.js";
 import { GARDEN_DESTINATIONS, getGardenProgress } from "./garden-journey.js?v=copy-tone-1";
-import { createGardenField3D } from "./garden-field-3d.js?v=fieldwide-1";
+import { createGardenField3D } from "./garden-field-3d.js?v=meadow-art-1";
 import { getGardenLevel } from "./garden-levels.js?v=farm-levels-2";
 import { CATEGORIES, classifyEntry } from "./ledger-classifier.js?v=copy-tone-1";
 
