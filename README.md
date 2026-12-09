@@ -1,6 +1,6 @@
 # 花惹發｜個人記帳原型
 
-個人記帳網站，依《花惹發記帳最終系統規格書》完成核心頁面與操作流程。Google 登入使用 Firebase Authentication；收支與花園資料仍存放於瀏覽器 localStorage，尚未串接 Firestore。分類建議由前端規則提供，沒有呼叫外部 AI API。
+個人記帳網站，依《花惹發記帳最終系統規格書》完成核心頁面與操作流程。Google 和 LINE 登入使用 Firebase Authentication；收支與花園資料仍存放於瀏覽器 localStorage，尚未串接 Firestore。分類建議由前端規則提供，沒有呼叫外部 AI API。
 
 ## 開啟方式
 
@@ -24,7 +24,7 @@
 - 依週或月份查看收支摘要、分類金額、占比、細項與收支紀錄；週報以星期一至星期日為週期。
 - 月報提供每日支出月曆與花費摘要；可編輯或刪除收支紀錄。
 - 首頁在今天還沒有收支時會顯示可關閉的站內提示，不會要求推播權限。
-- 使用 Firebase Authentication 完成 Google 登入、登入狀態還原與登出；瀏覽器封鎖彈出視窗時改用重新導向流程。
+- 使用 Firebase Authentication 完成 Google 與 LINE（OIDC）登入、登入狀態還原與登出；瀏覽器封鎖彈出視窗時改用重新導向流程。
 - 帳號設定可清除目前 Google 帳號在此瀏覽器中的本機帳本資料；不會刪除 Google 或 Firebase 帳號。
 - 用一句話輸入消費內容與金額，例如「昨天午餐 120」，快速帶入表單。
 - 首頁以本週有記帳的日期呈現習慣進度；遠行地圖與花朵成長依記帳筆數推進，不依消費金額升級。
@@ -45,5 +45,5 @@
 
 - 使用 VS Code Live Server 或其他本機 HTTP 靜態伺服器開啟 `index.html`。ES modules 不支援直接以 `file://` 開啟。
 - 執行 `node --test`，測試本機資料服務的記帳驗證、分類偏好、花園資料、資料隔離與清除流程。
-- Google 登入需能連線 Firebase；測試登入前需確認 Firebase Console 已啟用 Google provider，且部署網域列在 Authentication 的授權網域中。
-- 本版本尚未連線 Firestore、Cloud Functions、LINE 登入或外部 AI API。
+- Google 和 LINE 登入需能連線 Firebase；Firebase Console 中 Google provider 與 `oidc.line` 已啟用，部署網域需列在 Authentication 的授權網域中。
+- 本版本尚未連線 Firestore、Cloud Functions 或外部 AI API。

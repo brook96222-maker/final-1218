@@ -504,6 +504,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .google-sign-in:hover:not(:disabled) { background: #fafbfc; box-shadow: 0 4px 13px rgba(34, 36, 40, .1); transform: translateY(-1px); }
 .google-sign-in:focus-visible { outline: 3px solid rgba(100, 82, 184, .25); outline-offset: 2px; }
 .google-sign-in:disabled { cursor: wait; opacity: .65; }
+.line-sign-in { width: 100%; min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 11px; padding: 0 16px; border: 1px solid #06c755; border-radius: 10px; background: #06c755; color: #ffffff; font: inherit; font-size: 15px; font-weight: 650; cursor: pointer; transition: background .18s, box-shadow .18s, transform .18s; }
+.line-sign-in:hover:not(:disabled) { border-color: #05ae4b; background: #05ae4b; box-shadow: 0 4px 13px rgba(6, 199, 85, .2); transform: translateY(-1px); }
+.line-sign-in:focus-visible { outline: 3px solid rgba(6, 199, 85, .25); outline-offset: 2px; }
+.line-sign-in:disabled { cursor: wait; opacity: .65; }
+.line-mark { min-width: 34px; padding: 3px 5px; border-radius: 9px; background: #ffffff; color: #06a847; font-size: 9px; font-weight: 850; letter-spacing: -.35px; line-height: 1.4; }
 .auth-error { width: 100%; margin: 0; padding: 10px 12px; border: 1px solid #f0d0ca; border-radius: 9px; background: #fff7f5; color: #9b4638; font-size: 13px; line-height: 1.5; text-align: left; }
 
 @media (max-width: 880px) {

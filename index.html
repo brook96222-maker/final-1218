@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Serif+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=google-auth-v1">
+  <link rel="stylesheet" href="styles.css?v=line-auth-v1">
 </head>
 <body>
   <section id="auth-view" class="auth-view" hidden aria-labelledby="auth-title">
@@ -17,11 +17,15 @@
       <span class="brand-icon" aria-hidden="true"><img class="brand-mark" src="favicon.svg?v=flower-mark-1" alt=""></span>
       <p class="eyebrow">花惹發 · 個人記帳花園</p>
       <h1 id="auth-title">回到你的記帳花園</h1>
-      <p class="muted">使用 Google 帳號登入，繼續管理自己的記帳花園。</p>
+      <p class="muted">選擇 Google 或 LINE 帳號登入，繼續管理自己的記帳花園。</p>
       <p class="auth-loading" id="auth-loading" role="status">正在確認登入狀態…</p>
       <button id="google-sign-in" class="google-sign-in" type="button" disabled>
         <svg aria-hidden="true" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.91c-.58 2.96-2.26 5.48-4.74 7.18l7.73 6C44.41 37.96 46.98 31.8 46.98 24.55z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.52 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.73-6c-2.14 1.44-4.89 2.3-8.17 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
         <span id="google-sign-in-label">以 Google 帳號繼續</span>
+      </button>
+      <button id="line-sign-in" class="line-sign-in" type="button" disabled>
+        <span class="line-mark" aria-hidden="true">LINE</span>
+        <span id="line-sign-in-label">以 LINE 帳號繼續</span>
       </button>
       <p class="auth-error" id="auth-error" role="alert" hidden></p>
       <small>登入只確認帳號身分；目前收支與花園資料保存在這個瀏覽器，尚未同步到雲端。</small>
@@ -194,7 +198,7 @@
           <div class="heading"><div><p class="eyebrow">帳號與資料</p><h1>帳號設定</h1><p class="muted">使用 Google 登入；帳本目前保存在這個瀏覽器。</p></div></div>
         <div class="settings-grid">
           <section class="panel account-panel">
-            <div class="panel-title"><div><h2>目前帳號</h2><small>Firebase Authentication</small></div><span class="demo-pill">Google 登入</span></div>
+            <div class="panel-title"><div><h2>目前帳號</h2><small>Firebase Authentication</small></div><span class="demo-pill">Google／LINE 登入</span></div>
             <div class="account-identity"><span class="avatar account-avatar">G</span><div><b id="settings-name">Google 使用者</b><small id="settings-email">Google 帳號</small></div></div>
             <p class="settings-status" id="settings-auth-state">正在確認登入狀態…</p>
             <button class="secondary" id="sign-out" type="button">登出</button>
@@ -335,6 +339,6 @@
     <div class="dialog-actions"><button class="secondary" id="cancel-delete-account" type="button">取消</button><button class="danger-button" id="confirm-delete-account" type="button" disabled>確認清除</button></div>
   </dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="app.js?v=google-auth-v1"></script>
+  <script type="module" src="app.js?v=line-auth-v1"></script>
 </body>
 </html>

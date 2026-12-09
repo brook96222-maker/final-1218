@@ -1,5 +1,5 @@
 import { createMockLedgerService } from "./mock-ledger-service.js?v=google-auth-v1";
-import { createFirebaseAuthService, getFirebaseAuthErrorMessage } from "./firebase-auth-service.js?v=google-auth-v1";
+import { createFirebaseAuthService, getFirebaseAuthErrorMessage } from "./firebase-auth-service.js?v=line-auth-v1";
 import { GARDEN_DESTINATIONS, getGardenProgress } from "./garden-journey.js?v=journey-map-50-v1";
 import { createGardenField3D } from "./garden-field-3d.js?v=meadow-world-7";
 import { getGardenLevel } from "./garden-levels.js?v=farm-levels-2";
@@ -24,7 +24,7 @@ const todayISO = localDate(today);
 let ledgerService = createMockLedgerService({ userId: "firebase-auth-pending" });
 let firebaseAuth = null;
 let authReady = false;
-let signInPending = false;
+let signInPending = "";
 let currentUser = null;
 let transactions = ledgerService.getTransactions();
 let entryType = "expense";
@@ -909,16 +909,18 @@ function updateStorageStatus() {
 function renderSession() {
   $("#auth-view").hidden = Boolean(currentUser);
   $(".app").hidden = !currentUser;
-  $("#google-sign-in").disabled = !authReady || signInPending || !firebaseAuth;
-  $("#google-sign-in-label").textContent = signInPending ? "正在開啟 Google 登入…" : "以 Google 帳號繼續";
+  $("#google-sign-in").disabled = !authReady || Boolean(signInPending) || !firebaseAuth;
+  $("#line-sign-in").disabled = !authReady || Boolean(signInPending) || !firebaseAuth;
+  $("#google-sign-in-label").textContent = signInPending === "Google" ? "正在開啟 Google 登入…" : "以 Google 帳號繼續";
+  $("#line-sign-in-label").textContent = signInPending === "LINE" ? "正在開啟 LINE 登入…" : "以 LINE 帳號繼續";
   $("#auth-loading").hidden = authReady;
   if (!currentUser) return;
-  const name = currentUser.displayName || "Google 使用者";
+  const name = currentUser.displayName || "記帳使用者";
   $("#profile-name").textContent = name;
-  $("#profile-email").textContent = currentUser.email || "Google 帳號已連線";
+  $("#profile-email").textContent = currentUser.email || currentUser.providerNames + " 帳號已連線";
   $("#settings-name").textContent = name;
   $("#settings-email").textContent = currentUser.email || "未提供電子郵件";
-  $("#settings-auth-state").textContent = "已透過 Google 登入 · 帳本資料保存在目前瀏覽器";
+  $("#settings-auth-state").textContent = "已連接 " + currentUser.providerNames + " · 帳本資料保存在目前瀏覽器";
   updateStorageStatus();
 }
 
@@ -933,7 +935,12 @@ function setCurrentUser(user) {
     uid: user.uid,
     displayName: user.displayName || "",
     email: user.email || "",
-    photoURL: user.photoURL || ""
+    photoURL: user.photoURL || "",
+    providerNames: Array.from(new Set((user.providerData || []).map(function(item) {
+      if (item.providerId === "oidc.line") return "LINE";
+      if (item.providerId === "google.com") return "Google";
+      return item.providerId;
+    }))).join("、") || "Google"
   } : null;
   ledgerService = createMockLedgerService({ userId: currentUser ? currentUser.uid : "signed-out" });
   transactions = ledgerService.getTransactions();
@@ -962,7 +969,7 @@ async function initializeFirebaseAuth() {
     }
     firebaseAuth.onAuthStateChanged(function(user) {
       authReady = true;
-      signInPending = false;
+      signInPending = "";
       if (!redirectError) showAuthError("");
       setCurrentUser(user);
     }, function(error) {
@@ -977,17 +984,17 @@ async function initializeFirebaseAuth() {
   }
 }
 
-async function handleGoogleSignIn() {
+async function handleProviderSignIn(providerName) {
   if (!firebaseAuth || signInPending) return;
-  signInPending = true;
+  signInPending = providerName;
   showAuthError("");
   renderSession();
   try {
-    await firebaseAuth.signInWithGoogle();
+    await firebaseAuth[providerName === "LINE" ? "signInWithLine" : "signInWithGoogle"]();
   } catch (error) {
-    showAuthError(error);
+    showAuthError(getFirebaseAuthErrorMessage(error, providerName));
   } finally {
-    signInPending = false;
+    signInPending = "";
     renderSession();
   }
 }
@@ -1308,7 +1315,8 @@ function initialize() {
       toast(getFirebaseAuthErrorMessage(error));
     });
   });
-  $("#google-sign-in").addEventListener("click", handleGoogleSignIn);
+  $("#google-sign-in").addEventListener("click", function() { handleProviderSignIn("Google"); });
+  $("#line-sign-in").addEventListener("click", function() { handleProviderSignIn("LINE"); });
   $("#delete-account").addEventListener("click", openDeleteAccountDialog);
   $("#cancel-delete-account").addEventListener("click", function() { $("#delete-account-dialog").close(); });
   $("#delete-confirm-input").addEventListener("input", updateDeleteConfirmation);
