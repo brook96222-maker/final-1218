@@ -676,7 +676,7 @@ export function createGardenField3D(container) {
 
   function addGardenTrail(points, width) {
     const curve = new THREE.CatmullRomCurve3(points.map(function(point) {
-      return new THREE.Vector3(point[0], -0.105, point[1]);
+      return new THREE.Vector3(point[0], meadowHeight(point[0], point[1]) + 0.025, point[1]);
     }));
     const segments = 72;
     const vertices = [];
@@ -714,7 +714,7 @@ export function createGardenField3D(container) {
     };
     const bed = new THREE.Mesh(new THREE.CircleGeometry(1, 36), standardMaterial("#76894d", { roughness: 1 }));
     bed.rotation.x = -Math.PI / 2;
-    bed.position.set(x, -0.145, z);
+    bed.position.set(x, meadowHeight(x, z) + 0.008, z);
     bed.scale.set(width / 2, depth / 2, 1);
     bed.receiveShadow = true;
     scene.add(bed);
@@ -723,7 +723,9 @@ export function createGardenField3D(container) {
     for (let index = 0; index < edgeCount; index += 1) {
       const angle = index / edgeCount * Math.PI * 2;
       const stone = new THREE.Mesh(new THREE.DodecahedronGeometry(0.1 + random() * 0.06, 0), pebble);
-      stone.position.set(x + Math.cos(angle) * width * 0.5, -0.08, z + Math.sin(angle) * depth * 0.5);
+      const stoneX = x + Math.cos(angle) * width * 0.5;
+      const stoneZ = z + Math.sin(angle) * depth * 0.5;
+      stone.position.set(stoneX, meadowHeight(stoneX, stoneZ) + 0.035, stoneZ);
       stone.scale.set(1.3, 0.5, 0.85);
       stone.rotation.y = angle;
       stone.castShadow = true;
@@ -740,9 +742,9 @@ export function createGardenField3D(container) {
       const radius = Math.sqrt(random());
       const flowerX = x + Math.cos(angle) * radius * width * 0.38;
       const flowerZ = z + Math.sin(angle) * radius * depth * 0.38;
-      const height = 0.35 + random() * 0.25;
+      const groundY = meadowHeight(flowerX, flowerZ);
       const size = 0.75 + random() * 0.7;
-      object.position.set(flowerX, -0.05 + height / 2, flowerZ);
+      object.position.set(flowerX, groundY + 0.24 * size, flowerZ);
       object.rotation.set(0, random() * Math.PI, 0);
       object.scale.setScalar(size);
       object.updateMatrix();
@@ -750,7 +752,7 @@ export function createGardenField3D(container) {
       const color = palette[Math.floor(random() * palette.length)];
       for (let petal = 0; petal < 5; petal += 1) {
         const petalAngle = petal / 5 * Math.PI * 2;
-        object.position.set(flowerX + Math.cos(petalAngle) * 0.1 * size, -0.05 + height, flowerZ + Math.sin(petalAngle) * 0.1 * size);
+        object.position.set(flowerX + Math.cos(petalAngle) * 0.1 * size, groundY + 0.45 * size, flowerZ + Math.sin(petalAngle) * 0.1 * size);
         object.rotation.set(0, -petalAngle, 0);
         object.scale.set(1.3 * size, 0.43 * size, 0.95 * size);
         object.updateMatrix();
@@ -758,7 +760,7 @@ export function createGardenField3D(container) {
         petals.setColorAt(petalIndex, color);
         petalIndex += 1;
       }
-      object.position.set(flowerX, -0.035 + height, flowerZ);
+      object.position.set(flowerX, groundY + 0.45 * size, flowerZ);
       object.rotation.set(0, 0, 0);
       object.scale.setScalar(size);
       object.updateMatrix();
