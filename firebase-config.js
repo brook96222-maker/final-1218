@@ -1,8 +1,13 @@
-// Firebase Web configuration for the existing class-1030-a86fb project.
-// These client values are public by design; never put provider secrets here.
+// Public Firebase Web App settings for the dedicated ledger project "final".
+// These values identify the client app; provider secrets must never be committed.
 export const firebaseConfig = Object.freeze({
-  apiKey: "AIzaSyCIN5WIJnX_8nMWI_Q8EImACJNaajUUGKk",
-  authDomain: "class-1030-a86fb.firebaseapp.com",
-  projectId: "class-1030-a86fb",
-  appId: "1:266244758760:web:4b53c6e68ea24504d33d5d"
+  apiKey: "AIzaSyDQHdpv701QxyTnJQhnDn699q7LfE6Kdbs",
+  authDomain: "final-cd895.firebaseapp.com",
+  projectId: "final-cd895",
+  storageBucket: "final-cd895.firebasestorage.app",
+  messagingSenderId: "814529631577",
+  appId: "1:814529631577:web:d140b6e88168e23987e848",
+  // Custom OIDC requires Firebase Authentication with Identity Platform.
+  // Keep LINE unavailable until that provider has been enabled for this project.
+  lineLoginEnabled: false
 });

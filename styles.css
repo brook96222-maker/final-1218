@@ -508,7 +508,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .line-sign-in { width: 100%; min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 11px; padding: 0 16px; border: 1px solid #06c755; border-radius: 10px; background: #06c755; color: #ffffff; font: inherit; font-size: 15px; font-weight: 650; cursor: pointer; transition: background .18s, box-shadow .18s, transform .18s; }
 .line-sign-in:hover:not(:disabled) { border-color: #05ae4b; background: #05ae4b; box-shadow: 0 4px 13px rgba(6, 199, 85, .2); transform: translateY(-1px); }
 .line-sign-in:focus-visible { outline: 3px solid rgba(6, 199, 85, .25); outline-offset: 2px; }
-.line-sign-in:disabled { cursor: wait; opacity: .65; }
+.line-sign-in:disabled { cursor: not-allowed; opacity: .56; filter: saturate(.72); }
 .line-mark { min-width: 34px; padding: 3px 5px; border-radius: 9px; background: #ffffff; color: #06a847; font-size: 9px; font-weight: 850; letter-spacing: -.35px; line-height: 1.4; }
 .auth-error { width: 100%; margin: 0; padding: 10px 12px; border: 1px solid #f0d0ca; border-radius: 9px; background: #fff7f5; color: #9b4638; font-size: 13px; line-height: 1.5; text-align: left; }
 
@@ -516,6 +516,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .nav-caption, .sidebar-fill, .local-label, .profile { display: none; }
 }
 @media (max-width: 620px) {
+  .auth-view { min-height: 100vh; min-height: 100svh; padding: 18px; }
+  .auth-card { gap: 11px; padding: 30px 22px; border-radius: 18px; }
+  .auth-card h1 { font-size: 23px; }
+  .auth-card .muted { margin: 1px 0 4px; font-size: 14px; }
+  .auth-card > small { font-size: 12px; line-height: 1.5; }
   .nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .nav-button { min-width: 0; padding-inline: 2px; font-size: 12.5px; }
   .report-period-tools { width: 100%; align-items: stretch; flex-direction: column; }

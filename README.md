@@ -1,49 +1,61 @@
-# 花惹發｜個人記帳原型
+# 花惹發｜個人記帳網站
 
-個人記帳網站，依《花惹發記帳最終系統規格書》完成核心頁面與操作流程。Google 和 LINE 登入使用 Firebase Authentication；收支與花園資料仍存放於瀏覽器 localStorage，尚未串接 Firestore。分類建議由前端規則提供，沒有呼叫外部 AI API。
+以 HTML、CSS、JavaScript ES modules 開發的響應式個人記帳網站。登入使用 Firebase Authentication；收支、分類偏好、預算與花園進度同步至專屬 Firebase 專案的 Cloud Firestore。分類建議由前端規則提供，不呼叫外部 AI API。
 
 ## 開啟方式
 
-使用 VS Code Live Server 或其他本機 HTTP 靜態伺服器開啟 index.html。
+使用 VS Code Live Server 或其他本機 HTTP 靜態伺服器開啟 `index.html`。ES modules 不支援直接以 `file://` 開啟。
 
-## 目前功能
+## 功能
 
-- 介面字體以 Inter 搭配 Noto Serif TC（思源宋體風格），並提供系統字體備援。
-- 主畫面以大型盆栽記帳花園作為視覺焦點；本週記帳日進度顯示在花園卡片，盆栽外觀依累積記帳筆數成長。
-- 花園地圖分成 50 個區域；每記下 3 筆收支，下一區就會開放，點選後可以找到一種新花。
-- 我的花園以 Three.js 繪製成可旋轉、可縮放的 3D 農地，包含隆起土床、田埂、碎石小徑、木圍籬與棚屋；36 個位置可自行安排，每種花最多種一株。原有 9 格種植資料會保留位置。每新增一筆收支，已種的花就會長大一階，與消費金額無關。
-- 農場分為 8 個等級，只依不同花種的種植數提升；升級後會在 3D 農地開放名牌、稻草人、長椅、花藤拱門、水井、鳥浴池與溫室。總覽會顯示目前等級和下一項裝飾進度。
-- 地圖下方列出伙食費、娛樂、日常用品、交通、其他及收入分類，可選月份查看類別總額、占比與最近紀錄。
-- 本月收支摘要置於花園下方；本月花費類別與最近記帳並排呈現，週支出趨勢放在更下方。
-- 查看本月支出、收入、結餘、每週支出與最近收支紀錄。
-- 可選擇設定當月支出預算；首頁顯示使用比例、可用餘額與日均參考，接近或超出上限時以色彩提示，不打斷記帳。
-- 新增支出或收入，日期預設今天，也可補記消費日期。
-- 依消費內容提供分類建議；手動調整後，會記住目前 Google 帳號在這個瀏覽器對相同消費內容的選擇。
-- 伙食費可選早餐、午餐、晚餐、宵夜、飲料等細項。
-- 常用消費捷徑依使用次數排序，只帶入內容與分類，不帶入金額。
-- 依週或月份查看收支摘要、分類金額、占比、細項與收支紀錄；週報以星期一至星期日為週期。
-- 月報提供每日支出月曆與花費摘要；可編輯或刪除收支紀錄。
-- 首頁在今天還沒有收支時會顯示可關閉的站內提示，不會要求推播權限。
-- 使用 Firebase Authentication 完成 Google 與 LINE（OIDC）登入與登出；每次開啟網站先顯示登入選擇，不會因瀏覽器保存舊登入狀態而直接跳過。瀏覽器封鎖彈出視窗時改用重新導向流程。
-- 帳號設定可清除目前 Google 帳號在此瀏覽器中的本機帳本資料；不會刪除 Google 或 Firebase 帳號。
-- 用一句話輸入消費內容與金額，例如「昨天午餐 120」，快速帶入表單。
-- 首頁以本週有記帳的日期呈現習慣進度；遠行地圖與花朵成長依記帳筆數推進，不依消費金額升級。
-- 月花費摘要比較主要支出類別和上月變化，可關注常看的類別。
-- 月曆依每日支出顯示花費情況，點選日期查看當天收支。
-- 以花園成長、儲存提示與按鈕動效提供輕量回饋，支援減少動態效果設定與鍵盤焦點提示。
-- 在收支回顧中可編輯或刪除紀錄。
-- 報表月份、摘要和金額會隨所選月份更新；收支依消費日期與新增先後排序。
-- 金額以整數新台幣紀錄，支援逗號格式快速輸入（例如「午餐 1,200」）。
-- 介面、記帳流程與資料存取分離；`firebase-auth-service.js` 負責 Firebase Authentication，`mock-ledger-service.js` 以 Firebase UID 分隔各帳號的本機帳本。
-- 收支、分類偏好、預算與花園狀態只儲存在目前瀏覽器的 localStorage；換裝置或清除瀏覽器資料後不會自動還原。首次開啟沒有收支時會顯示空白畫面，不會自動建立假資料。
-- Google 登入只確認使用者身分；Firestore 尚未串接，Google 登入帳號不代表帳本資料已備份或跨裝置同步。
-- `firebase-config.js` 使用既有 Firebase 專案的 Web 用戶端設定。Firebase Web API key 是用戶端識別設定，不是服務帳密；勿將服務帳密放入前端。
+- Google 登入、登出與個人帳本；LINE 登入按鈕會在新 Firebase 專案完成 Identity Platform OIDC 設定後開放。目前新專案提示需要升級 Authentication 服務，尚未確認是否啟用。
+- Firebase UID 作為資料隔離邊界；登入者的資料只寫入 `users/{uid}/` 底下。
+- Firestore 首次為空時，網站可在使用者確認後匯入同一瀏覽器找到的單一本機舊帳本；原始本機資料會保留。若發現多份帳本則不會自動混入。
+- Firestore 暫時離線時，記帳仍可在瀏覽器本機使用，介面會顯示同步狀態；雲端恢復後會重新同步。
+- 支援新增、編輯與刪除收支，金額以整數新台幣紀錄；可補記日期與 24 小時制消費時間。
+- 依消費內容和記帳時間提供分類建議；伙食費可選早餐、午餐、晚餐、宵夜、飲料等細項，使用者手動修正後會記住該帳號的分類選擇。
+- 常用消費捷徑會依使用次數排序，只帶入內容與分類，不帶入金額。
+- 可設定月預算、查看週報與月報、支出分類比例、每日支出月曆和最近收支。
+- 花園地圖包含 50 個區域，每記下 3 筆帳可開放下一區；我的花園提供 36 個種植位置，每種花只能種一次。
+- 農場等級依不同花種數量提升，並在 3D 農地開放裝飾。
+- 支援減少動態效果設定、鍵盤焦點提示及手機版版面。
 
-本專案使用 HTML、CSS、JavaScript ES modules。Firebase Web SDK 由 Google 的 gstatic CDN 載入；Three.js 以本機檔案提供 3D 場景。授權資訊見 `assets/THREE-LICENSE.txt`。瀏覽器若無法儲存資料，側欄會提示資料只暫存於目前分頁。
+## Firebase 設定
 
-## 執行與測試
+- Firebase 顯示名稱：`final`
+- Firebase Project ID：`final-cd895`
+- Firestore：Standard edition，`asia-east1`
+- Google Authentication 已啟用，支援信箱為專案擁有者提供的聯絡地址。
+- GitHub Pages 網域需列入 Firebase Authentication 的授權網域。
+- `firebase-config.js` 只包含 Firebase Web 用戶端公開設定。不得把服務帳密、LINE Client Secret 或其他私密憑證放進前端程式碼。
 
-- 使用 VS Code Live Server 或其他本機 HTTP 靜態伺服器開啟 `index.html`。ES modules 不支援直接以 `file://` 開啟。
-- 執行 `node --test`，測試本機資料服務的記帳驗證、分類偏好、花園資料、資料隔離與清除流程。
-- Google 和 LINE 登入需能連線 Firebase；Firebase Console 中 Google provider 與 `oidc.line` 已啟用，部署網域需列在 Authentication 的授權網域中。
-- 本版本尚未連線 Firestore、Cloud Functions 或外部 AI API。
+Firestore 資料結構：
+
+```text
+users/{uid}/transactions/{transactionId}
+users/{uid}/categoryRules/{ruleId}
+users/{uid}/monthlyBudgets/{yyyy-MM}
+users/{uid}/gardenDays/{yyyy-MM-dd}
+users/{uid}/gardenProgress/main
+users/{uid}/gardenExplored/{destinationIndex}
+users/{uid}/gardenPlots/{flowerIndex}
+users/{uid}/preferences/main
+users/{uid}/ledgerMeta/main
+```
+
+`firestore.rules` 使用預設拒絕，只允許已登入使用者存取自己的 UID 路徑，並驗證各文件欄位、型別與範圍。這是目前應用程式的原型規則；正式公開前仍應檢查規則測試結果和資料模型。
+
+## 程式分層
+
+- `app.js`：介面呈現與操作流程。
+- `firebase-auth-service.js`：Firebase Authentication 供應商登入與登出。
+- `firebase-core.js`：共用 Firebase SDK 初始化。
+- `firebase-ledger-service.js`：Firestore 讀寫、首次遷移、即時更新與同步狀態。
+- `mock-ledger-service.js`：本機資料驗證、備援儲存與舊資料匯入。
+
+## 執行與驗證
+
+- 安裝 Node.js 後，在專案資料夾執行 `node --test`。
+- Firebase 登入與雲端同步需要網路連線、已啟用的 Firebase provider、有效的授權網域與已發布的 Firestore Security Rules。
+- LINE OIDC 的 Client ID、Client Secret 和回呼網址需在 LINE Developers 與 Firebase Authentication 的新專案分別設定；憑證不得提交至 GitHub。
+- Three.js 授權資訊見 `assets/THREE-LICENSE.txt`。

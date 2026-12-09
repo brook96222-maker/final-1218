@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Serif+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=login-gate-v1">
+  <link rel="stylesheet" href="styles.css?v=final-cloud-sync-2">
 </head>
 <body>
   <section id="auth-view" class="auth-view" hidden aria-labelledby="auth-title">
@@ -17,7 +17,7 @@
       <span class="brand-icon" aria-hidden="true"><img class="brand-mark" src="favicon.svg?v=flower-mark-1" alt=""></span>
       <p class="eyebrow">花惹發 · 個人記帳花園</p>
       <h1 id="auth-title">回到你的記帳花園</h1>
-      <p class="muted">選擇 Google 或 LINE 帳號登入，繼續管理自己的記帳花園。</p>
+      <p class="muted" id="auth-provider-note">Google 登入目前可用；LINE 登入尚未完成設定。</p>
       <p class="auth-loading" id="auth-loading" role="status">正在確認登入狀態…</p>
       <p class="auth-session-note" id="auth-session-note" hidden>這個瀏覽器保留了先前的登入狀態；請選擇 Google 或 LINE，再進入帳本。</p>
       <button id="google-sign-in" class="google-sign-in" type="button" disabled>
@@ -26,10 +26,10 @@
       </button>
       <button id="line-sign-in" class="line-sign-in" type="button" disabled>
         <span class="line-mark" aria-hidden="true">LINE</span>
-        <span id="line-sign-in-label">以 LINE 帳號繼續</span>
+        <span id="line-sign-in-label">LINE 登入準備中</span>
       </button>
       <p class="auth-error" id="auth-error" role="alert" hidden></p>
-      <small>登入只確認帳號身分；目前收支與花園資料保存在這個瀏覽器，尚未同步到雲端。</small>
+      <small>登入用來確認帳號；收支與花園資料會安全同步至這個帳號專屬的 Firestore。</small>
     </div>
   </section>
   <div class="app">
@@ -43,7 +43,7 @@
         <button class="nav-button" data-view="settings"><span>⚙</span>帳號設定</button>
       </nav>
       <div class="sidebar-fill"></div>
-      <div class="local-label"><span>⌂</span><div><b>本機帳本</b><small id="storage-note">資料儲存在這個瀏覽器</small></div></div>
+      <div class="local-label"><span>⌂</span><div><b>雲端帳本</b><small id="storage-note">登入後同步至 Firestore</small></div></div>
       <button class="profile profile-button" type="button" data-go="settings" aria-label="開啟帳號設定"><span class="avatar">G</span><span><b id="profile-name">Google 使用者</b><small id="profile-email">Google 帳號</small></span><span class="profile-arrow" aria-hidden="true">›</span></button>
     </aside>
 
@@ -196,7 +196,7 @@
       </section>
 
       <section class="view" id="settings" hidden>
-          <div class="heading"><div><p class="eyebrow">帳號與資料</p><h1>帳號設定</h1><p class="muted">使用 Google 登入；帳本目前保存在這個瀏覽器。</p></div></div>
+          <div class="heading"><div><p class="eyebrow">帳號與資料</p><h1>帳號設定</h1><p class="muted">使用 Google 或 LINE 登入，收支與花園資料會同步到帳號專屬的雲端帳本。</p></div></div>
         <div class="settings-grid">
           <section class="panel account-panel">
             <div class="panel-title"><div><h2>目前帳號</h2><small>Firebase Authentication</small></div><span class="demo-pill">Google／LINE 登入</span></div>
@@ -205,10 +205,10 @@
             <button class="secondary" id="sign-out" type="button">登出</button>
           </section>
           <section class="panel data-panel">
-            <div class="panel-title"><div><h2>資料與隱私</h2><small>帳本只存在目前瀏覽器</small></div><span class="privacy-icon" aria-hidden="true">⌂</span></div>
-            <p>Google 登入已連接 Firebase Authentication。收支、預算和花園資料目前仍存在此瀏覽器，尚未連接 Firestore，也不會自動同步到其他裝置。</p>
-            <ul><li>不同 Google 帳號在此瀏覽器使用各自的本機資料區。</li><li>清除本機帳本不會刪除 Google 或 Firebase 帳號。</li></ul>
-            <button class="danger-button" id="delete-account" type="button">清除本機帳本資料</button>
+            <div class="panel-title"><div><h2>資料與隱私</h2><small>登入帳號專屬的 Firestore</small></div><span class="privacy-icon" aria-hidden="true">⌂</span></div>
+            <p>收支、分類偏好、預算與花園資料會保存在這個 Firebase 帳號專屬的 Firestore，並保留一份瀏覽器本機副本，方便離線時暫存。</p>
+            <ul><li>每個登入帳號只會讀寫自己的帳本資料。</li><li>清除帳本會刪除 Firestore 與目前瀏覽器的帳本資料，不會刪除 Google、LINE 或 Firebase 帳號。</li></ul>
+            <button class="danger-button" id="delete-account" type="button">清除帳本資料</button>
           </section>
         </div>
       </section>
@@ -332,14 +332,14 @@
   </div>
   <dialog class="confirm-dialog" id="delete-account-dialog" aria-labelledby="delete-dialog-title">
     <div class="dialog-icon" aria-hidden="true">!</div>
-    <h2 id="delete-dialog-title">清除這個瀏覽器的帳本資料？</h2>
-    <p>這會清除目前 Google 帳號在這個瀏覽器中的收支、分類偏好、預算和花園紀錄。這不會刪除 Google 或 Firebase 帳號，也不影響其他裝置。這個操作無法復原。</p>
+    <h2 id="delete-dialog-title">清除這個帳號的帳本資料？</h2>
+    <p>這會清除這個帳號在 Firestore 與目前瀏覽器中的收支、分類偏好、預算和花園紀錄。這不會刪除 Google、LINE 或 Firebase 帳號。這個操作無法復原。</p>
     <label class="confirm-text-label" for="delete-confirm-input">請輸入「刪除」以繼續</label>
     <input id="delete-confirm-input" class="input" type="text" autocomplete="off">
-    <label class="confirm-check"><input id="delete-confirm-check" type="checkbox"> 我了解這只會清除此瀏覽器中的帳本資料。</label>
+    <label class="confirm-check"><input id="delete-confirm-check" type="checkbox"> 我了解這會清除雲端與本機的帳本資料。</label>
     <div class="dialog-actions"><button class="secondary" id="cancel-delete-account" type="button">取消</button><button class="danger-button" id="confirm-delete-account" type="button" disabled>確認清除</button></div>
   </dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="app.js?v=login-gate-v1"></script>
+  <script type="module" src="app.js?v=final-cloud-sync-2"></script>
 </body>
 </html>

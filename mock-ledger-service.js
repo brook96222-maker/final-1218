@@ -250,6 +250,80 @@ export function createMockLedgerService(options = {}) {
     };
   }
 
+  function exportData() {
+    return {
+      transactions: getTransactions(),
+      categoryRules: getRules(),
+      watchedCategory: getWatchedCategory(),
+      monthlyBudgets: read("monthly-budgets", {}),
+      gardenDays: getGardenDays(),
+      gardenAdventure: getGardenAdventure(),
+      gardenPlot: getGardenPlot(),
+      promptDismissedDate: getPromptDismissedDate()
+    };
+  }
+
+  function importData(snapshot = {}) {
+    if (!snapshot || typeof snapshot !== "object" || Array.isArray(snapshot)) return false;
+    const transactions = Array.isArray(snapshot.transactions)
+      ? snapshot.transactions.filter(isTransaction)
+      : [];
+    const rules = {};
+    if (snapshot.categoryRules && typeof snapshot.categoryRules === "object" && !Array.isArray(snapshot.categoryRules)) {
+      Object.entries(snapshot.categoryRules).slice(0, 300).forEach(([key, rule]) => {
+        if (typeof key !== "string" || key.length > 180 || !rule || typeof rule !== "object" ||
+            (rule.type !== "expense" && rule.type !== "income") || typeof rule.category !== "string" ||
+            !rule.category.trim() || rule.category.length > 40) return;
+        rules[key] = {
+          normalizedDescription: String(rule.normalizedDescription || key.split("::").slice(1).join("::")).slice(0, 80),
+          type: rule.type,
+          category: rule.category.slice(0, 40),
+          subcategory: String(rule.subcategory || "").slice(0, 40),
+          source: "userConfirmed",
+          updatedAt: typeof rule.updatedAt === "string" ? rule.updatedAt.slice(0, 40) : new Date().toISOString()
+        };
+      });
+    }
+    const budgets = {};
+    if (snapshot.monthlyBudgets && typeof snapshot.monthlyBudgets === "object" && !Array.isArray(snapshot.monthlyBudgets)) {
+      Object.entries(snapshot.monthlyBudgets).slice(0, 120).forEach(([month, amount]) => {
+        if (isMonthKey(month) && Number.isSafeInteger(Number(amount)) && Number(amount) > 0 && Number(amount) <= 1000000000) {
+          budgets[month] = Number(amount);
+        }
+      });
+    }
+    const gardenDays = Array.isArray(snapshot.gardenDays)
+      ? Array.from(new Set(snapshot.gardenDays.filter((date) => typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date)))).slice(0, 5000).sort()
+      : [];
+    const adventure = snapshot.gardenAdventure && typeof snapshot.gardenAdventure === "object"
+      ? snapshot.gardenAdventure
+      : {};
+    const unlockedCount = Number.isInteger(adventure.unlockedCount) ? Math.max(1, Math.min(50, adventure.unlockedCount)) : 1;
+    const explored = Array.isArray(adventure.explored)
+      ? Array.from(new Set(adventure.explored.filter((index) => Number.isInteger(index) && index >= 0 && index < unlockedCount)))
+      : [];
+    const gardenPlot = Array(36).fill(null);
+    const plantedFlowers = new Set();
+    if (Array.isArray(snapshot.gardenPlot)) {
+      snapshot.gardenPlot.slice(0, 36).forEach((cell, index) => {
+        if (!cell || !Number.isInteger(cell.flowerIndex) || cell.flowerIndex < 0 || cell.flowerIndex >= 50 ||
+            !Number.isSafeInteger(cell.plantedAtCount) || cell.plantedAtCount < 0 || plantedFlowers.has(cell.flowerIndex)) return;
+        plantedFlowers.add(cell.flowerIndex);
+        gardenPlot[index] = { flowerIndex: cell.flowerIndex, plantedAtCount: cell.plantedAtCount };
+      });
+    }
+
+    write("transactions", transactions);
+    write("category-rules", rules);
+    write("watched-category", typeof snapshot.watchedCategory === "string" ? snapshot.watchedCategory.slice(0, 40) : "");
+    write("monthly-budgets", budgets);
+    write("garden-days", gardenDays);
+    write("garden-adventure", { unlockedCount, explored });
+    write("garden-plot", gardenPlot);
+    write("prompt-dismissed-date", typeof snapshot.promptDismissedDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(snapshot.promptDismissedDate) ? snapshot.promptDismissedDate : "");
+    return true;
+  }
+
   function deleteAllUserData() {
     const names = ["transactions", "category-rules", "watched-category", "garden-days", "garden-adventure", "garden-plot", "prompt-dismissed-date", "monthly-budgets"];
     names.forEach((name) => { delete memory[name]; });
@@ -289,9 +363,34 @@ export function createMockLedgerService(options = {}) {
     setGardenPlot,
     getPromptDismissedDate,
     dismissPrompt,
+    exportData,
+    importData,
     getStatus,
     deleteAllUserData
   };
 }
 
 export { normalizeDescription };
+
+export function listOtherLocalLedgers(currentUserId, storage = globalThis.localStorage) {
+  if (!storage) return [];
+  const userIds = new Set();
+  try {
+    for (let index = 0; index < Number(storage.length || 0); index += 1) {
+      const key = storage.key(index);
+      const match = typeof key === "string" && key.match(/^huarefa-mock:([^:]+):/);
+      if (match) userIds.add(decodeURIComponent(match[1]));
+    }
+    if (storage.getItem(LEGACY_KEYS.transactions) !== null || storage.getItem(LEGACY_KEYS.watchedCategory) !== null) {
+      userIds.add("demo-user");
+    }
+  } catch (error) {
+    return [];
+  }
+  return Array.from(userIds).filter((userId) => userId !== currentUserId && userId !== "signed-out" && userId !== "firebase-auth-pending")
+    .map((userId) => ({ userId, data: createMockLedgerService({ storage, userId }).exportData() }))
+    .filter((candidate) => candidate.data.transactions.length || Object.keys(candidate.data.categoryRules).length ||
+      candidate.data.watchedCategory || Object.keys(candidate.data.monthlyBudgets).length ||
+      candidate.data.gardenDays.length || candidate.data.gardenAdventure.unlockedCount > 1 ||
+      candidate.data.gardenPlot.some(Boolean) || candidate.data.promptDismissedDate);
+}

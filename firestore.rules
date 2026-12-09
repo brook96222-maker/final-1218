@@ -1,0 +1,159 @@
+// Prototype Firestore rules for the 花惹發 ledger.
+// All data is stored under users/{uid}/ and is private to that UID.
+// Transactions, category rules, budgets, garden dates, explored destinations,
+// and planted flowers use validated per-item documents. Small preferences and
+// progress documents have strict field allowlists and bounded values.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner(userId) {
+      return isOwner(userId) &&
+        (!('uid' in resource.data) || resource.data.uid == request.auth.uid);
+    }
+
+    function uidUnchanged(data) {
+      return !('uid' in data) || data.uid == request.auth.uid;
+    }
+
+    function uidNotModified(data) {
+      return !('uid' in data) ||
+        (!('uid' in resource.data) || data.uid == resource.data.uid);
+    }
+
+    function isShortString(value, minLength, maxLength) {
+      return value is string && value.size() >= minLength && value.size() <= maxLength;
+    }
+
+    function isValidTransaction(data) {
+      return data.keys().hasAll(['id', 'type', 'amount', 'description', 'category', 'subcategory', 'date']) &&
+        data.keys().hasOnly(['id', 'type', 'amount', 'description', 'category', 'subcategory', 'date', 'time']) &&
+        isShortString(data.id, 1, 128) &&
+        data.type in ['expense', 'income'] &&
+        data.amount is int && data.amount > 0 && data.amount <= 1000000000 &&
+        isShortString(data.description, 1, 80) &&
+        data.category in ['伙食費', '娛樂', '日常用品', '交通', '其他', '收入'] &&
+        isShortString(data.subcategory, 0, 40) &&
+        data.date is string && data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        (!('time' in data) || (data.time is string && data.time.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')));
+    }
+
+    function isValidCategoryRule(data) {
+      return data.keys().hasAll(['normalizedDescription', 'type', 'category', 'subcategory', 'source', 'updatedAt']) &&
+        data.keys().hasOnly(['normalizedDescription', 'type', 'category', 'subcategory', 'source', 'updatedAt']) &&
+        isShortString(data.normalizedDescription, 1, 80) &&
+        data.type in ['expense', 'income'] &&
+        data.category in ['伙食費', '娛樂', '日常用品', '交通', '其他', '收入'] &&
+        isShortString(data.subcategory, 0, 40) &&
+        data.source == 'userConfirmed' &&
+        isShortString(data.updatedAt, 1, 40);
+    }
+
+    function isValidBudget(monthId, data) {
+      return data.keys().hasAll(['month', 'amount']) && data.keys().hasOnly(['month', 'amount']) &&
+        data.month is string && data.month == monthId && monthId.matches('^[0-9]{4}-(0[1-9]|1[0-2])$') &&
+        data.amount is int && data.amount > 0 && data.amount <= 1000000000;
+    }
+
+    function isValidGardenDay(dateId, data) {
+      return data.keys().hasAll(['date']) && data.keys().hasOnly(['date']) &&
+        data.date is string && data.date == dateId && dateId.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidProgress(data) {
+      return data.keys().hasAll(['unlockedCount']) && data.keys().hasOnly(['unlockedCount']) &&
+        data.unlockedCount is int && data.unlockedCount >= 1 && data.unlockedCount <= 50;
+    }
+
+    function isValidExplored(destinationId, data) {
+      return data.keys().hasAll(['destinationKey']) && data.keys().hasOnly(['destinationKey']) &&
+        data.destinationKey is string && data.destinationKey == destinationId &&
+        destinationId.matches('^(0|[1-9]|[1-4][0-9])$');
+    }
+
+    function isValidGardenPlot(flowerId, data) {
+      return data.keys().hasAll(['flowerKey', 'cellIndex', 'plantedAtCount']) &&
+        data.keys().hasOnly(['flowerKey', 'cellIndex', 'plantedAtCount']) &&
+        data.flowerKey is string && data.flowerKey == flowerId &&
+        flowerId.matches('^(0|[1-9]|[1-4][0-9])$') &&
+        data.cellIndex is int && data.cellIndex >= 0 && data.cellIndex < 36 &&
+        data.plantedAtCount is int && data.plantedAtCount >= 0 && data.plantedAtCount <= 1000000;
+    }
+
+    function isValidPreferences(data) {
+      return data.keys().hasAll(['watchedCategory']) && data.keys().hasOnly(['watchedCategory']) &&
+        isShortString(data.watchedCategory, 0, 40);
+    }
+
+    function isValidLedgerMeta(data) {
+      return data.keys().hasAll(['promptDismissedDate']) && data.keys().hasOnly(['promptDismissedDate']) &&
+        isShortString(data.promptDismissedDate, 0, 10) &&
+        (data.promptDismissedDate == '' || data.promptDismissedDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'));
+    }
+
+    match /users/{userId}/transactions/{transactionId} {
+      allow read, delete: if isDocOwner(userId);
+      allow create: if isOwner(userId) && uidUnchanged(request.resource.data) && isValidTransaction(request.resource.data);
+      allow update: if isDocOwner(userId) && uidNotModified(request.resource.data) && isValidTransaction(request.resource.data);
+    }
+
+    match /users/{userId}/categoryRules/{ruleId} {
+      allow read, delete: if isDocOwner(userId);
+      allow create: if isOwner(userId) && uidUnchanged(request.resource.data) && isValidCategoryRule(request.resource.data);
+      allow update: if isDocOwner(userId) && uidNotModified(request.resource.data) && isValidCategoryRule(request.resource.data);
+    }
+
+    match /users/{userId}/monthlyBudgets/{monthId} {
+      allow read, delete: if isDocOwner(userId);
+      allow create: if isOwner(userId) && uidUnchanged(request.resource.data) && isValidBudget(monthId, request.resource.data);
+      allow update: if isDocOwner(userId) && uidNotModified(request.resource.data) && isValidBudget(monthId, request.resource.data);
+    }
+
+    match /users/{userId}/gardenDays/{dateId} {
+      allow read, delete: if isDocOwner(userId);
+      allow create: if isOwner(userId) && uidUnchanged(request.resource.data) && isValidGardenDay(dateId, request.resource.data);
+      allow update: if isDocOwner(userId) && uidNotModified(request.resource.data) && isValidGardenDay(dateId, request.resource.data);
+    }
+
+    match /users/{userId}/gardenProgress/{progressId} {
+      allow read, delete: if isDocOwner(userId);
+      allow create: if isOwner(userId) && uidUnchanged(request.resource.data) && progressId == 'main' && isValidProgress(request.resource.data);
+      allow update: if isDocOwner(userId) && uidNotModified(request.resource.data) && progressId == 'main' && isValidProgress(request.resource.data);
+    }
+
+    match /users/{userId}/gardenExplored/{destinationId} {
+      allow read, delete: if isDocOwner(userId);
+      allow create: if isOwner(userId) && uidUnchanged(request.resource.data) && isValidExplored(destinationId, request.resource.data);
+      allow update: if isDocOwner(userId) && uidNotModified(request.resource.data) && isValidExplored(destinationId, request.resource.data);
+    }
+
+    match /users/{userId}/gardenPlots/{flowerId} {
+      allow read, delete: if isDocOwner(userId);
+      allow create: if isOwner(userId) && uidUnchanged(request.resource.data) && isValidGardenPlot(flowerId, request.resource.data);
+      allow update: if isDocOwner(userId) && uidNotModified(request.resource.data) && isValidGardenPlot(flowerId, request.resource.data);
+    }
+
+    match /users/{userId}/preferences/{preferencesId} {
+      allow read, delete: if isDocOwner(userId);
+      allow create: if isOwner(userId) && uidUnchanged(request.resource.data) && preferencesId == 'main' && isValidPreferences(request.resource.data);
+      allow update: if isDocOwner(userId) && uidNotModified(request.resource.data) && preferencesId == 'main' && isValidPreferences(request.resource.data);
+    }
+
+    match /users/{userId}/ledgerMeta/{metaId} {
+      allow read, delete: if isDocOwner(userId);
+      allow create: if isOwner(userId) && uidUnchanged(request.resource.data) && metaId == 'main' && isValidLedgerMeta(request.resource.data);
+      allow update: if isDocOwner(userId) && uidNotModified(request.resource.data) && metaId == 'main' && isValidLedgerMeta(request.resource.data);
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

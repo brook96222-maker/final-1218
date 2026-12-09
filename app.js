@@ -1,5 +1,6 @@
-import { createMockLedgerService } from "./mock-ledger-service.js?v=google-auth-v1";
-import { createFirebaseAuthService, getFirebaseAuthErrorMessage } from "./firebase-auth-service.js?v=login-gate-v1";
+import { createMockLedgerService, listOtherLocalLedgers } from "./mock-ledger-service.js?v=google-auth-v1";
+import { createFirebaseAuthService, getFirebaseAuthErrorMessage } from "./firebase-auth-service.js?v=login-gate-v2";
+import { createFirebaseLedgerService } from "./firebase-ledger-service.js?v=final-firestore-2";
 import { GARDEN_DESTINATIONS, getGardenProgress } from "./garden-journey.js?v=journey-map-50-v1";
 import { createGardenField3D } from "./garden-field-3d.js?v=meadow-world-7";
 import { getGardenLevel } from "./garden-levels.js?v=farm-levels-2";
@@ -24,6 +25,8 @@ const todayISO = localDate(today);
 let ledgerService = createMockLedgerService({ userId: "firebase-auth-pending" });
 let firebaseAuth = null;
 let authReady = false;
+let ledgerReady = false;
+let ledgerSyncEpoch = 0;
 let signInPending = "";
 let sessionAuthorized = false;
 let restoredFirebaseSession = false;
@@ -902,20 +905,33 @@ function toast(message) {
 
 function updateStorageStatus() {
   const note = $("#storage-note");
-  if (!note) return;
   const status = ledgerService.getStatus();
-  note.textContent = status.label;
-  note.title = status.warning || "收支與花園資料只儲存在這個瀏覽器，尚未同步至雲端。";
+  if (note) {
+    note.textContent = status.label;
+    note.title = status.warning || "收支與花園資料會同步至這個帳號專屬的 Firestore。";
+  }
+  const accountStatus = $("#settings-auth-state");
+  if (accountStatus && currentUser) accountStatus.textContent = "已連接 " + currentUser.providerNames + " · " + status.label;
 }
 
 function renderSession() {
-  $("#auth-view").hidden = Boolean(currentUser);
-  $(".app").hidden = !currentUser;
-  $("#google-sign-in").disabled = !authReady || Boolean(signInPending) || !firebaseAuth;
-  $("#line-sign-in").disabled = !authReady || Boolean(signInPending) || !firebaseAuth;
+  const sessionReady = Boolean(currentUser && ledgerReady);
+  $("#auth-view").hidden = sessionReady;
+  $(".app").hidden = !sessionReady;
+  $("#google-sign-in").disabled = !authReady || Boolean(signInPending) || Boolean(currentUser) || !firebaseAuth;
+  const lineLoginEnabled = Boolean(authReady && firebaseAuth && firebaseAuth.lineEnabled);
+  $("#line-sign-in").disabled = !lineLoginEnabled || Boolean(signInPending) || Boolean(currentUser) || !firebaseAuth;
   $("#google-sign-in-label").textContent = signInPending === "Google" ? "正在開啟 Google 登入…" : "以 Google 帳號繼續";
-  $("#line-sign-in-label").textContent = signInPending === "LINE" ? "正在開啟 LINE 登入…" : "以 LINE 帳號繼續";
-  $("#auth-loading").hidden = authReady;
+  $("#line-sign-in-label").textContent = signInPending === "LINE"
+    ? "正在開啟 LINE 登入…"
+    : lineLoginEnabled ? "以 LINE 帳號繼續" : "LINE 登入尚未開放";
+  $("#auth-provider-note").textContent = lineLoginEnabled
+    ? "選擇 Google 或 LINE 帳號登入，繼續管理自己的記帳花園。"
+    : authReady && firebaseAuth
+      ? "目前可使用 Google 登入；LINE 登入尚未完成設定。"
+      : "正在確認登入服務狀態…";
+  $("#auth-loading").hidden = authReady && (!currentUser || ledgerReady);
+  $("#auth-loading").textContent = currentUser && !ledgerReady ? "正在載入你的雲端帳本…" : "正在確認登入狀態…";
   $("#auth-session-note").hidden = !restoredFirebaseSession;
   if (!currentUser) return;
   const name = currentUser.displayName || "記帳使用者";
@@ -923,7 +939,7 @@ function renderSession() {
   $("#profile-email").textContent = currentUser.email || currentUser.providerNames + " 帳號已連線";
   $("#settings-name").textContent = name;
   $("#settings-email").textContent = currentUser.email || "未提供電子郵件";
-  $("#settings-auth-state").textContent = "已連接 " + currentUser.providerNames + " · 帳本資料保存在目前瀏覽器";
+  $("#settings-auth-state").textContent = "已連接 " + currentUser.providerNames + " · " + ledgerService.getStatus().label;
   updateStorageStatus();
 }
 
@@ -933,7 +949,9 @@ function showAuthError(error) {
   box.hidden = !box.textContent;
 }
 
-function setCurrentUser(user) {
+async function setCurrentUser(user) {
+  const epoch = ++ledgerSyncEpoch;
+  if (ledgerService && typeof ledgerService.dispose === "function") ledgerService.dispose();
   sessionAuthorized = Boolean(user);
   restoredFirebaseSession = false;
   currentUser = user ? {
@@ -948,18 +966,75 @@ function setCurrentUser(user) {
     }))).join("、") || "Google"
   } : null;
   ledgerService = createMockLedgerService({ userId: currentUser ? currentUser.uid : "signed-out" });
+  ledgerReady = false;
   transactions = ledgerService.getTransactions();
   watchedCategory = ledgerService.getWatchedCategory();
   gardenAdventure = ledgerService.getGardenAdventure();
   gardenPlot = ledgerService.getGardenPlot();
   reportFilter = "";
   calendarDateFilter = "";
-  renderSession();
-  if (currentUser) {
-    renderOverview();
-    renderReport();
-    go("overview");
+  let migrationNotice = "";
+  if (!currentUser) {
+    renderSession();
+    return;
   }
+
+  renderSession();
+  try {
+    const localService = ledgerService;
+    const cloudService = await createFirebaseLedgerService({
+      userId: currentUser.uid,
+      localService,
+      onStatusChange: function() {
+        if (epoch !== ledgerSyncEpoch) return;
+        updateStorageStatus();
+      },
+      onDataChange: function() {
+        if (epoch !== ledgerSyncEpoch) return;
+        transactions = ledgerService.getTransactions();
+        watchedCategory = ledgerService.getWatchedCategory();
+        gardenAdventure = ledgerService.getGardenAdventure();
+        gardenPlot = ledgerService.getGardenPlot();
+        renderOverview();
+        renderReport();
+        if (document.querySelector("#garden.active")) renderGardenMap();
+      },
+      onFirstCloudSync: function() {
+        const candidates = listOtherLocalLedgers(currentUser.uid);
+        if (candidates.length === 1) {
+          const candidate = candidates[0];
+          const count = candidate.data.transactions.length;
+          const details = count ? "包含 " + count + " 筆記帳" : "包含分類、預算或花園進度";
+          if (window.confirm("這個瀏覽器找到一份舊本機帳本（" + details + "）。要將它匯入目前登入的帳號並同步至新 Firebase 專案嗎？原本的本機資料會保留。")) {
+            localService.importData(candidate.data);
+          }
+        } else if (candidates.length > 1) {
+          migrationNotice = "這個瀏覽器找到多份不同帳號的舊本機帳本；為避免混入其他帳號資料，本次沒有自動匯入，原始資料仍保留。";
+        }
+      }
+    });
+    if (epoch !== ledgerSyncEpoch) {
+      cloudService.dispose();
+      return;
+    }
+    ledgerService = cloudService;
+    await cloudService.initialize();
+  } catch (error) {
+    // Authentication and the local ledger remain usable when Firestore is offline.
+    if (epoch !== ledgerSyncEpoch) return;
+    ledgerService = createMockLedgerService({ userId: currentUser.uid });
+  }
+  if (epoch !== ledgerSyncEpoch) return;
+  ledgerReady = true;
+  transactions = ledgerService.getTransactions();
+  watchedCategory = ledgerService.getWatchedCategory();
+  gardenAdventure = ledgerService.getGardenAdventure();
+  gardenPlot = ledgerService.getGardenPlot();
+  renderSession();
+  renderOverview();
+  renderReport();
+  go("overview");
+  if (migrationNotice) toast(migrationNotice);
 }
 
 async function initializeFirebaseAuth() {
@@ -982,7 +1057,7 @@ async function initializeFirebaseAuth() {
         restoredFirebaseSession = true;
         renderSession();
       } else {
-        setCurrentUser(user);
+        void setCurrentUser(user);
       }
     }, function(error) {
       authReady = true;
@@ -1087,13 +1162,9 @@ function updateDeleteConfirmation() {
   );
 }
 
-function clearLocalAccountData() {
+async function clearLocalAccountData() {
   if ($("#confirm-delete-account").disabled) return;
-  if (!ledgerService.deleteAllUserData()) {
-    updateStorageStatus();
-    toast(ledgerService.getStatus().warning || "清除未完成，請再試一次。");
-    return;
-  }
+  const cleared = await ledgerService.deleteAllUserData();
   transactions = ledgerService.getTransactions();
   watchedCategory = "";
   gardenAdventure = ledgerService.getGardenAdventure();
@@ -1105,7 +1176,7 @@ function clearLocalAccountData() {
   renderSession();
   renderOverview();
   renderReport();
-  toast("已清除這個瀏覽器中的帳本資料");
+  toast(cleared ? "已清除帳本資料" : (ledgerService.getStatus().warning || "本機資料已清除；雲端清除尚未完成。"));
 }
 
 function initialize() {
