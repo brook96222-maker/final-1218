@@ -1,5 +1,5 @@
 import { createMockLedgerService } from "./mock-ledger-service.js?v=google-auth-v1";
-import { createFirebaseAuthService, getFirebaseAuthErrorMessage } from "./firebase-auth-service.js?v=line-auth-v1";
+import { createFirebaseAuthService, getFirebaseAuthErrorMessage } from "./firebase-auth-service.js?v=login-gate-v1";
 import { GARDEN_DESTINATIONS, getGardenProgress } from "./garden-journey.js?v=journey-map-50-v1";
 import { createGardenField3D } from "./garden-field-3d.js?v=meadow-world-7";
 import { getGardenLevel } from "./garden-levels.js?v=farm-levels-2";
@@ -25,6 +25,8 @@ let ledgerService = createMockLedgerService({ userId: "firebase-auth-pending" })
 let firebaseAuth = null;
 let authReady = false;
 let signInPending = "";
+let sessionAuthorized = false;
+let restoredFirebaseSession = false;
 let currentUser = null;
 let transactions = ledgerService.getTransactions();
 let entryType = "expense";
@@ -914,6 +916,7 @@ function renderSession() {
   $("#google-sign-in-label").textContent = signInPending === "Google" ? "正在開啟 Google 登入…" : "以 Google 帳號繼續";
   $("#line-sign-in-label").textContent = signInPending === "LINE" ? "正在開啟 LINE 登入…" : "以 LINE 帳號繼續";
   $("#auth-loading").hidden = authReady;
+  $("#auth-session-note").hidden = !restoredFirebaseSession;
   if (!currentUser) return;
   const name = currentUser.displayName || "記帳使用者";
   $("#profile-name").textContent = name;
@@ -931,6 +934,8 @@ function showAuthError(error) {
 }
 
 function setCurrentUser(user) {
+  sessionAuthorized = Boolean(user);
+  restoredFirebaseSession = false;
   currentUser = user ? {
     uid: user.uid,
     displayName: user.displayName || "",
@@ -962,7 +967,8 @@ async function initializeFirebaseAuth() {
     firebaseAuth = await createFirebaseAuthService();
     let redirectError = null;
     try {
-      await firebaseAuth.completeRedirect();
+      const redirectResult = await firebaseAuth.completeRedirect();
+      if (redirectResult && redirectResult.user) sessionAuthorized = true;
     } catch (error) {
       redirectError = error;
       showAuthError(error);
@@ -971,7 +977,13 @@ async function initializeFirebaseAuth() {
       authReady = true;
       signInPending = "";
       if (!redirectError) showAuthError("");
-      setCurrentUser(user);
+      if (user && !sessionAuthorized) {
+        currentUser = null;
+        restoredFirebaseSession = true;
+        renderSession();
+      } else {
+        setCurrentUser(user);
+      }
     }, function(error) {
       authReady = true;
       renderSession();
@@ -986,12 +998,18 @@ async function initializeFirebaseAuth() {
 
 async function handleProviderSignIn(providerName) {
   if (!firebaseAuth || signInPending) return;
+  const hadRestoredSession = restoredFirebaseSession;
   signInPending = providerName;
+  sessionAuthorized = true;
+  restoredFirebaseSession = false;
   showAuthError("");
   renderSession();
   try {
-    await firebaseAuth[providerName === "LINE" ? "signInWithLine" : "signInWithGoogle"]();
+    const result = await firebaseAuth[providerName === "LINE" ? "signInWithLine" : "signInWithGoogle"]();
+    if (result && result.user && !currentUser) setCurrentUser(result.user);
   } catch (error) {
+    sessionAuthorized = false;
+    restoredFirebaseSession = hadRestoredSession;
     showAuthError(getFirebaseAuthErrorMessage(error, providerName));
   } finally {
     signInPending = "";
