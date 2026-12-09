@@ -1,7 +1,7 @@
 import { createMockLedgerService } from "./mock-ledger-service.js?v=copy-tone-1";
 import { createMockAuthService } from "./mock-auth-service.js";
 import { GARDEN_DESTINATIONS, getGardenProgress } from "./garden-journey.js?v=copy-tone-1";
-import { createGardenField3D } from "./garden-field-3d.js?v=real-farm-4";
+import { createGardenField3D } from "./garden-field-3d.js?v=fieldwide-1";
 import { getGardenLevel } from "./garden-levels.js?v=farm-levels-2";
 import { CATEGORIES, classifyEntry } from "./ledger-classifier.js?v=copy-tone-1";
 
@@ -30,6 +30,7 @@ let reportFilter = "";
 let calendarDateFilter = "";
 let reportMode = "month";
 let editingId = "";
+let editingReturnView = "report";
 let watchedCategory = mockLedger.getWatchedCategory();
 let gardenSelectedCategory = "伙食費";
 let gardenAdventure = mockLedger.getGardenAdventure();
@@ -257,7 +258,7 @@ function renderOverview() {
   renderBudgetSummary(totals.expense);
   renderGardenLevel(mockLedger.getGardenPlot());
   const recent = sortTransactions(transactions).slice(0, 3);
-  $("#recent").innerHTML = recent.length ? recent.map(function(item) { return recordMarkup(item, false); }).join("") : '<div class="empty">新增第一筆記帳，這裡就會顯示紀錄。</div>';
+  $("#recent").innerHTML = recent.length ? recent.map(function(item) { return recordMarkup(item, true); }).join("") : '<div class="empty">新增第一筆記帳，這裡就會顯示紀錄。</div>';
   renderGarden();
   renderGardenMap();
   renderShortcuts();
@@ -487,7 +488,7 @@ function renderGardenMap() {
   $("#map-detail-meta").textContent = selectedItems.length + " 筆紀錄 · 占" + (selectedZone.category === "收入" ? "收入 " : "支出 ") + share + "%";
   $("#map-detail-record-caption").textContent = monthName + " · 最近 " + Math.min(3, selectedItems.length) + " 筆";
   $("#map-detail-record-list").innerHTML = latest.length
-    ? latest.map(function(item) { return recordMarkup(item, false); }).join("")
+    ? latest.map(function(item) { return recordMarkup(item, true); }).join("")
     : '<div class="map-empty"><span aria-hidden="true">🌱</span><b>目前還沒有這類收支</b><small>新增相關紀錄後，金額會顯示在這裡。</small></div>';
   renderPersonalGarden();
 }
@@ -874,6 +875,7 @@ function renderSession() {
 
 function resetEntryForm() {
   editingId = "";
+  editingReturnView = "report";
   $("#entry-form").reset();
   $("#entry-heading").textContent = "記下一筆";
   $("#save-entry").textContent = "儲存記帳";
@@ -887,10 +889,11 @@ function resetEntryForm() {
   $("#entry-day").textContent = todayISO.replaceAll("-", "/");
 }
 
-function editTransaction(id) {
+function editTransaction(id, returnView = "report") {
   const item = transactions.find(function(tx) { return String(tx.id) === String(id); });
   if (!item) return;
   editingId = String(item.id);
+  editingReturnView = returnView;
   go("entry");
   setEntryType(item.type);
   $("#amount").value = item.amount;
@@ -1210,14 +1213,21 @@ function initialize() {
       ? mockLedger.getStatus().warning
       : (watchedCategory ? "已關注「" + watchedCategory + "」" : "已取消關注"));
   });
-  $("#report-records").addEventListener("click", function(event) {
+  function handleRecordActions(event) {
     const edit = event.target.closest("[data-edit]");
     const remove = event.target.closest("[data-delete]");
-    if (edit) editTransaction(edit.dataset.edit);
+    if (edit) {
+      const returnView = event.currentTarget.id === "recent" ? "overview" :
+        event.currentTarget.id === "map-detail-record-list" ? "garden" : "report";
+      editTransaction(edit.dataset.edit, returnView);
+    }
     if (remove) deleteTransaction(remove.dataset.delete);
+  }
+  ["#report-records", "#recent", "#map-detail-record-list"].forEach(function(selector) {
+    $(selector).addEventListener("click", handleRecordActions);
   });
   $("#cancel-entry").addEventListener("click", function() {
-    const returnView = editingId ? "report" : "overview";
+    const returnView = editingId ? editingReturnView : "overview";
     resetEntryForm();
     go(returnView);
   });

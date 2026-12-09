@@ -53,12 +53,13 @@ export function createGardenField3D(container) {
   const scene = new THREE.Scene();
   const skyColor = new THREE.Color("#dcecf0");
   scene.background = skyColor;
-  scene.fog = new THREE.Fog(skyColor, 27, 58);
+  scene.fog = new THREE.Fog(skyColor, 48, 112);
 
   const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 120);
   let cameraYaw = 0.42;
   let cameraElevation = 0.74;
-  let cameraRadius = 28;
+  let cameraRadius = 24;
+  let userAdjustedCamera = false;
   const target = new THREE.Vector3(0, 0.1, 0);
   const updateCamera = function() {
     const horizontal = Math.cos(cameraElevation) * cameraRadius;
@@ -104,7 +105,7 @@ export function createGardenField3D(container) {
   fillLight.position.set(10, 8, -10);
   scene.add(fillLight);
 
-  const grassTexture = makeTexture("#637d43", ["#8d9b59", "#425e34", "#a09d5f", "#74814b"], 31, 6, 5);
+  const grassTexture = makeTexture("#637d43", ["#8d9b59", "#425e34", "#a09d5f", "#74814b"], 31, 33, 33);
   const soilTexture = makeTexture("#71452c", ["#a5754b", "#533722", "#bd9061", "#815431"], 817, 2.4, 1);
   const pathTexture = makeTexture("#b89a72", ["#d3b88c", "#957858", "#e2c99f", "#aa8965"], 419, 2, 1);
   const woodTexture = makeTexture("#76503a", ["#a1754f", "#593b2d", "#c08a5a"], 76, 2, 3);
@@ -122,7 +123,7 @@ export function createGardenField3D(container) {
   const bedMeshes = [];
   const plantGroups = [];
   const sharedPlantMaterials = new Set([greenLeaf]);
-  const groundGeometry = new THREE.PlaneGeometry(33, 29, 48, 42);
+  const groundGeometry = new THREE.PlaneGeometry(180, 180, 108, 108);
   const groundPositions = groundGeometry.attributes.position;
   for (let index = 0; index < groundPositions.count; index += 1) {
     const x = groundPositions.getX(index);
@@ -652,7 +653,10 @@ export function createGardenField3D(container) {
     const height = container.clientHeight;
     if (!width || !height) return;
     camera.aspect = width / height;
+    camera.fov = width < 620 ? 44 : width < 880 ? 40 : 36;
+    if (!userAdjustedCamera) cameraRadius = width < 620 ? 34 : width < 880 ? 28 : 24;
     camera.updateProjectionMatrix();
+    updateCamera();
     renderer.setSize(width, height, false);
     renderer.render(scene, camera);
     updateHitPositions();
@@ -691,6 +695,7 @@ export function createGardenField3D(container) {
   });
   container.addEventListener("pointermove", function(event) {
     if (!drag) return;
+    userAdjustedCamera = true;
     const deltaX = event.clientX - drag.x;
     const deltaY = event.clientY - drag.y;
     if (Math.abs(deltaX) + Math.abs(deltaY) > 2) drag.moved = true;
@@ -706,7 +711,8 @@ export function createGardenField3D(container) {
   container.addEventListener("pointercancel", function() { drag = null; });
   container.addEventListener("wheel", function(event) {
     event.preventDefault();
-    cameraRadius = Math.max(20, Math.min(37, cameraRadius + Math.sign(event.deltaY) * 1.45));
+    userAdjustedCamera = true;
+    cameraRadius = Math.max(20, Math.min(40, cameraRadius + Math.sign(event.deltaY) * 1.45));
     updateCamera();
     renderer.render(scene, camera);
     updateHitPositions();
@@ -714,8 +720,7 @@ export function createGardenField3D(container) {
   resetButton.addEventListener("click", function() {
     cameraYaw = 0.42;
     cameraElevation = 0.74;
-    cameraRadius = 28;
-    updateCamera();
+    userAdjustedCamera = false;
     resize();
   });
   const observer = new ResizeObserver(resize);
