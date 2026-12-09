@@ -9,17 +9,22 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Serif+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=journey-map-50-v1">
+  <link rel="stylesheet" href="styles.css?v=google-auth-v1">
 </head>
 <body>
   <section id="auth-view" class="auth-view" hidden aria-labelledby="auth-title">
     <div class="auth-card">
       <span class="brand-icon" aria-hidden="true"><img class="brand-mark" src="favicon.svg?v=flower-mark-1" alt=""></span>
-      <p class="eyebrow">花惹發 · 前端功能展示</p>
+      <p class="eyebrow">花惹發 · 個人記帳花園</p>
       <h1 id="auth-title">回到你的記帳花園</h1>
-      <p class="muted">這是示範登入，不會連線 Google 或 Firebase。</p>
-      <button id="mock-sign-in" class="primary" type="button">模擬 Google 登入</button>
-      <small>示範帳號 Brook · 資料只會存在這個瀏覽器</small>
+      <p class="muted">使用 Google 帳號登入，繼續管理自己的記帳花園。</p>
+      <p class="auth-loading" id="auth-loading" role="status">正在確認登入狀態…</p>
+      <button id="google-sign-in" class="google-sign-in" type="button" disabled>
+        <svg aria-hidden="true" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.91c-.58 2.96-2.26 5.48-4.74 7.18l7.73 6C44.41 37.96 46.98 31.8 46.98 24.55z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.52 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.73-6c-2.14 1.44-4.89 2.3-8.17 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+        <span id="google-sign-in-label">以 Google 帳號繼續</span>
+      </button>
+      <p class="auth-error" id="auth-error" role="alert" hidden></p>
+      <small>登入只確認帳號身分；目前收支與花園資料保存在這個瀏覽器，尚未同步到雲端。</small>
     </div>
   </section>
   <div class="app">
@@ -33,8 +38,8 @@
         <button class="nav-button" data-view="settings"><span>⚙</span>帳號設定</button>
       </nav>
       <div class="sidebar-fill"></div>
-      <div class="local-label"><span>⌂</span><div><b>本機示範資料</b><small id="storage-note">資料儲存在這個瀏覽器</small></div></div>
-      <button class="profile profile-button" type="button" data-go="settings" aria-label="開啟帳號設定"><span class="avatar">B</span><span><b id="profile-name">Brook</b><small id="profile-email">模擬登入</small></span><span class="profile-arrow" aria-hidden="true">›</span></button>
+      <div class="local-label"><span>⌂</span><div><b>本機帳本</b><small id="storage-note">資料儲存在這個瀏覽器</small></div></div>
+      <button class="profile profile-button" type="button" data-go="settings" aria-label="開啟帳號設定"><span class="avatar">G</span><span><b id="profile-name">Google 使用者</b><small id="profile-email">Google 帳號</small></span><span class="profile-arrow" aria-hidden="true">›</span></button>
     </aside>
 
     <main class="main">
@@ -186,19 +191,19 @@
       </section>
 
       <section class="view" id="settings" hidden>
-          <div class="heading"><div><p class="eyebrow">帳號與資料</p><h1>帳號設定</h1><p class="muted">這個版本使用示範帳號和本機資料。</p></div></div>
+          <div class="heading"><div><p class="eyebrow">帳號與資料</p><h1>帳號設定</h1><p class="muted">使用 Google 登入；帳本目前保存在這個瀏覽器。</p></div></div>
         <div class="settings-grid">
           <section class="panel account-panel">
-            <div class="panel-title"><div><h2>目前帳號</h2><small>不會連線至 Google</small></div><span class="demo-pill">模擬服務</span></div>
-            <div class="account-identity"><span class="avatar account-avatar">B</span><div><b id="settings-name">Brook</b><small id="settings-email">brook@example.test</small></div></div>
-            <p class="settings-status" id="settings-auth-state">模擬登入 · 尚未連接 Google</p>
-            <button class="secondary" id="sign-out" type="button">模擬登出</button>
+            <div class="panel-title"><div><h2>目前帳號</h2><small>Firebase Authentication</small></div><span class="demo-pill">Google 登入</span></div>
+            <div class="account-identity"><span class="avatar account-avatar">G</span><div><b id="settings-name">Google 使用者</b><small id="settings-email">Google 帳號</small></div></div>
+            <p class="settings-status" id="settings-auth-state">正在確認登入狀態…</p>
+            <button class="secondary" id="sign-out" type="button">登出</button>
           </section>
           <section class="panel data-panel">
-            <div class="panel-title"><div><h2>資料與隱私</h2><small>前端展示資料只存在這個瀏覽器</small></div><span class="privacy-icon" aria-hidden="true">⌂</span></div>
-            <p>正式版會使用 Firebase Authentication 與 Firestore 保護個人帳本。目前用示範資料呈現操作流程。</p>
-            <ul><li>收支紀錄、分類調整和花園進度分開儲存。</li><li>刪除示範帳號會清除這個瀏覽器中的示範資料。</li></ul>
-            <button class="danger-button" id="delete-account" type="button">刪除示範帳號與全部資料</button>
+            <div class="panel-title"><div><h2>資料與隱私</h2><small>帳本只存在目前瀏覽器</small></div><span class="privacy-icon" aria-hidden="true">⌂</span></div>
+            <p>Google 登入已連接 Firebase Authentication。收支、預算和花園資料目前仍存在此瀏覽器，尚未連接 Firestore，也不會自動同步到其他裝置。</p>
+            <ul><li>不同 Google 帳號在此瀏覽器使用各自的本機資料區。</li><li>清除本機帳本不會刪除 Google 或 Firebase 帳號。</li></ul>
+            <button class="danger-button" id="delete-account" type="button">清除本機帳本資料</button>
           </section>
         </div>
       </section>
@@ -322,14 +327,14 @@
   </div>
   <dialog class="confirm-dialog" id="delete-account-dialog" aria-labelledby="delete-dialog-title">
     <div class="dialog-icon" aria-hidden="true">!</div>
-    <h2 id="delete-dialog-title">刪除示範帳號與資料？</h2>
-    <p>這會清除目前瀏覽器中的示範收支、分類偏好、關注類別和花園紀錄。這個操作無法復原。</p>
+    <h2 id="delete-dialog-title">清除這個瀏覽器的帳本資料？</h2>
+    <p>這會清除目前 Google 帳號在這個瀏覽器中的收支、分類偏好、預算和花園紀錄。這不會刪除 Google 或 Firebase 帳號，也不影響其他裝置。這個操作無法復原。</p>
     <label class="confirm-text-label" for="delete-confirm-input">請輸入「刪除」以繼續</label>
     <input id="delete-confirm-input" class="input" type="text" autocomplete="off">
-    <label class="confirm-check"><input id="delete-confirm-check" type="checkbox"> 我了解這只會清除本機示範資料。</label>
-    <div class="dialog-actions"><button class="secondary" id="cancel-delete-account" type="button">取消</button><button class="danger-button" id="confirm-delete-account" type="button" disabled>確認刪除</button></div>
+    <label class="confirm-check"><input id="delete-confirm-check" type="checkbox"> 我了解這只會清除此瀏覽器中的帳本資料。</label>
+    <div class="dialog-actions"><button class="secondary" id="cancel-delete-account" type="button">取消</button><button class="danger-button" id="confirm-delete-account" type="button" disabled>確認清除</button></div>
   </dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="app.js?v=journey-map-50-v1"></script>
+  <script type="module" src="app.js?v=google-auth-v1"></script>
 </body>
 </html>

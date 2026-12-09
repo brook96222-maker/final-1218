@@ -46,7 +46,7 @@ export function createMockLedgerService(options = {}) {
       return value;
     } catch (error) {
       persistenceAvailable = false;
-      warning = "瀏覽器無法讀取示範資料，變更只會暫存在此分頁。";
+      warning = "瀏覽器無法讀取本機帳本，變更只會暫存在此分頁。";
       return fallback;
     }
   }
@@ -63,7 +63,7 @@ export function createMockLedgerService(options = {}) {
       return true;
     } catch (error) {
       persistenceAvailable = false;
-      warning = "瀏覽器無法儲存示範資料，這次變更只會暫存在此分頁。";
+      warning = "瀏覽器無法儲存本機帳本，這次變更只會暫存在此分頁。";
       return true;
     }
   }
@@ -82,7 +82,7 @@ export function createMockLedgerService(options = {}) {
     }));
 
     // Keep the existing local prototype's records when upgrading to this adapter.
-    if (storage) {
+    if (storage && userId === "demo-user") {
       try {
         const legacy = storage.getItem(LEGACY_KEYS.transactions);
         if (legacy !== null) {
@@ -136,7 +136,7 @@ export function createMockLedgerService(options = {}) {
   function getWatchedCategory() {
     const saved = read("watched-category", "");
     if (saved) return String(saved);
-    if (storage) {
+    if (storage && userId === "demo-user") {
       try { return storage.getItem(LEGACY_KEYS.watchedCategory) || ""; }
       catch (error) { persistenceAvailable = false; }
     }
@@ -255,17 +255,19 @@ export function createMockLedgerService(options = {}) {
     names.forEach((name) => { delete memory[name]; });
     if (!storage) {
       persistenceAvailable = false;
-      warning = "瀏覽器儲存未啟用；目前分頁中的示範資料已清除。";
+      warning = "瀏覽器儲存未啟用；目前分頁中的本機資料已清除。";
       return true;
     }
     try {
       names.forEach((name) => storage.removeItem(key(name)));
-      storage.removeItem(LEGACY_KEYS.transactions);
-      storage.removeItem(LEGACY_KEYS.watchedCategory);
+      if (userId === "demo-user") {
+        storage.removeItem(LEGACY_KEYS.transactions);
+        storage.removeItem(LEGACY_KEYS.watchedCategory);
+      }
       return true;
     } catch (error) {
       persistenceAvailable = false;
-      warning = "瀏覽器無法完成示範資料刪除，請再試一次。";
+      warning = "瀏覽器無法完成本機資料清除，請再試一次。";
       return false;
     }
   }

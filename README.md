@@ -1,6 +1,6 @@
 # 花惹發｜個人記帳原型
 
-個人記帳網站前端原型，依《花惹發記帳最終系統規格書》完成核心頁面與操作流程。Firebase 與外部 AI API 尚未串接；登入及資料存取使用可替換的模擬服務。
+個人記帳網站，依《花惹發記帳最終系統規格書》完成核心頁面與操作流程。Google 登入使用 Firebase Authentication；收支與花園資料仍存放於瀏覽器 localStorage，尚未串接 Firestore。分類建議由前端規則提供，沒有呼叫外部 AI API。
 
 ## 開啟方式
 
@@ -18,13 +18,14 @@
 - 查看本月支出、收入、結餘、每週支出與最近收支紀錄。
 - 可選擇設定當月支出預算；首頁顯示使用比例、可用餘額與日均參考，接近或超出上限時以色彩提示，不打斷記帳。
 - 新增支出或收入，日期預設今天，也可補記消費日期。
-- 依消費內容提供分類建議；手動調整後，會記住此示範帳號對相同消費內容的選擇。
+- 依消費內容提供分類建議；手動調整後，會記住目前 Google 帳號在這個瀏覽器對相同消費內容的選擇。
 - 伙食費可選早餐、午餐、晚餐、宵夜、飲料等細項。
 - 常用消費捷徑依使用次數排序，只帶入內容與分類，不帶入金額。
 - 依週或月份查看收支摘要、分類金額、占比、細項與收支紀錄；週報以星期一至星期日為週期。
 - 月報提供每日支出月曆與花費摘要；可編輯或刪除收支紀錄。
 - 首頁在今天還沒有收支時會顯示可關閉的站內提示，不會要求推播權限。
-- 帳號設定提供模擬登入、登出與刪除示範帳號全部資料的確認流程。
+- 使用 Firebase Authentication 完成 Google 登入、登入狀態還原與登出；瀏覽器封鎖彈出視窗時改用重新導向流程。
+- 帳號設定可清除目前 Google 帳號在此瀏覽器中的本機帳本資料；不會刪除 Google 或 Firebase 帳號。
 - 用一句話輸入消費內容與金額，例如「昨天午餐 120」，快速帶入表單。
 - 首頁以本週有記帳的日期呈現習慣進度；遠行地圖與花朵成長依記帳筆數推進，不依消費金額升級。
 - 月花費摘要比較主要支出類別和上月變化，可關注常看的類別。
@@ -33,14 +34,16 @@
 - 在收支回顧中可編輯或刪除紀錄。
 - 報表月份、摘要和金額會隨所選月份更新；收支依消費日期與新增先後排序。
 - 金額以整數新台幣紀錄，支援逗號格式快速輸入（例如「午餐 1,200」）。
-- 介面、記帳流程與資料存取分離；`mock-ledger-service.js` 儲存示範帳本，`mock-auth-service.js` 模擬登入狀態，後續可替換成 Firebase adapter。
-- 示範資料只儲存在瀏覽器 localStorage；首次開啟沒有收支時會顯示空白畫面，不會自動建立假資料。
-- 帳號刪除目前僅清除本機示範資料，不會呼叫 Google、Firebase 或任何外部服務。
+- 介面、記帳流程與資料存取分離；`firebase-auth-service.js` 負責 Firebase Authentication，`mock-ledger-service.js` 以 Firebase UID 分隔各帳號的本機帳本。
+- 收支、分類偏好、預算與花園狀態只儲存在目前瀏覽器的 localStorage；換裝置或清除瀏覽器資料後不會自動還原。首次開啟沒有收支時會顯示空白畫面，不會自動建立假資料。
+- Google 登入只確認使用者身分；Firestore 尚未串接，Google 登入帳號不代表帳本資料已備份或跨裝置同步。
+- `firebase-config.js` 使用既有 Firebase 專案的 Web 用戶端設定。Firebase Web API key 是用戶端識別設定，不是服務帳密；勿將服務帳密放入前端。
 
-本專案使用 HTML、CSS、JavaScript ES modules，Three.js 以本機檔案提供 3D 場景，不依賴外部 CDN；授權資訊見 `assets/THREE-LICENSE.txt`。瀏覽器若無法儲存資料，側欄會提示資料只暫存於目前分頁。
+本專案使用 HTML、CSS、JavaScript ES modules。Firebase Web SDK 由 Google 的 gstatic CDN 載入；Three.js 以本機檔案提供 3D 場景。授權資訊見 `assets/THREE-LICENSE.txt`。瀏覽器若無法儲存資料，側欄會提示資料只暫存於目前分頁。
 
 ## 執行與測試
 
 - 使用 VS Code Live Server 或其他本機 HTTP 靜態伺服器開啟 `index.html`。ES modules 不支援直接以 `file://` 開啟。
-- 執行 `npm test` 或 `node --test`，測試模擬資料服務的新增驗證、分類偏好、花園日期、種植資料、資料隔離、帳號刪除及模擬登入流程。
-- 專案目前不連線 Firebase Authentication、Firestore、Cloud Functions 或外部 AI API。
+- 執行 `node --test`，測試本機資料服務的記帳驗證、分類偏好、花園資料、資料隔離與清除流程。
+- Google 登入需能連線 Firebase；測試登入前需確認 Firebase Console 已啟用 Google provider，且部署網域列在 Authentication 的授權網域中。
+- 本版本尚未連線 Firestore、Cloud Functions、LINE 登入或外部 AI API。

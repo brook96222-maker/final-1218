@@ -1,5 +1,5 @@
-import { createMockLedgerService } from "./mock-ledger-service.js?v=copy-tone-1";
-import { createMockAuthService } from "./mock-auth-service.js";
+import { createMockLedgerService } from "./mock-ledger-service.js?v=google-auth-v1";
+import { createFirebaseAuthService, getFirebaseAuthErrorMessage } from "./firebase-auth-service.js?v=google-auth-v1";
 import { GARDEN_DESTINATIONS, getGardenProgress } from "./garden-journey.js?v=journey-map-50-v1";
 import { createGardenField3D } from "./garden-field-3d.js?v=meadow-world-7";
 import { getGardenLevel } from "./garden-levels.js?v=farm-levels-2";
@@ -21,21 +21,23 @@ const $ = function(selector, root) { return (root || document).querySelector(sel
 const $$ = function(selector, root) { return Array.from((root || document).querySelectorAll(selector)); };
 const today = new Date();
 const todayISO = localDate(today);
-const mockLedger = createMockLedgerService({ userId: "demo-user" });
-const mockAuth = createMockAuthService();
-let currentUser = mockAuth.getCurrentUser();
-let transactions = mockLedger.getTransactions();
+let ledgerService = createMockLedgerService({ userId: "firebase-auth-pending" });
+let firebaseAuth = null;
+let authReady = false;
+let signInPending = false;
+let currentUser = null;
+let transactions = ledgerService.getTransactions();
 let entryType = "expense";
 let reportFilter = "";
 let calendarDateFilter = "";
 let reportMode = "month";
 let editingId = "";
 let editingReturnView = "report";
-let watchedCategory = mockLedger.getWatchedCategory();
+let watchedCategory = ledgerService.getWatchedCategory();
 let gardenSelectedCategory = "伙食費";
-let gardenAdventure = mockLedger.getGardenAdventure();
+let gardenAdventure = ledgerService.getGardenAdventure();
 let activeAdventureIndex = -1;
-let gardenPlot = mockLedger.getGardenPlot();
+let gardenPlot = ledgerService.getGardenPlot();
 let activePlotCell = -1;
 let toastTimeout;
 let gardenField3D = null;
@@ -90,7 +92,7 @@ function isValidISODate(value) {
 }
 
 function saveWatchedCategory() {
-  const saved = mockLedger.setWatchedCategory(watchedCategory);
+  const saved = ledgerService.setWatchedCategory(watchedCategory);
   updateStorageStatus();
   return saved;
 }
@@ -106,7 +108,7 @@ function safe(value) {
 }
 
 function saveTransactions(items = transactions) {
-  const saved = mockLedger.saveTransactions(items);
+  const saved = ledgerService.saveTransactions(items);
   updateStorageStatus();
   return saved;
 }
@@ -174,7 +176,7 @@ function selectCategories(type, wanted, wantedSub, requireMealChoice = false) {
 }
 
 function classify(text, type, timeValue = "") {
-  return classifyEntry(text, type, timeValue, mockLedger.getCategoryRule(text, type));
+  return classifyEntry(text, type, timeValue, ledgerService.getCategoryRule(text, type));
 }
 
 function parseEntryText(value) {
@@ -256,7 +258,7 @@ function renderOverview() {
   $("#balance").textContent = formatMoney(totals.income - totals.expense);
   $("#expense-count").textContent = expenses.length + " 筆支出";
   renderBudgetSummary(totals.expense);
-  renderGardenLevel(mockLedger.getGardenPlot());
+  renderGardenLevel(ledgerService.getGardenPlot());
   const recent = sortTransactions(transactions).slice(0, 3);
   $("#recent").innerHTML = recent.length ? recent.map(function(item) { return recordMarkup(item, true); }).join("") : '<div class="empty">新增第一筆記帳，這裡就會顯示紀錄。</div>';
   renderGarden();
@@ -266,7 +268,7 @@ function renderOverview() {
 
 function renderBudgetSummary(expense) {
   const month = monthKey(today);
-  const budget = mockLedger.getMonthlyBudget(month);
+  const budget = ledgerService.getMonthlyBudget(month);
   const summary = $("#budget-summary");
   const form = $("#budget-form");
   const input = $("#budget-amount");
@@ -301,7 +303,7 @@ function renderBudgetSummary(expense) {
 
 function renderGarden() {
   const startKey = weekStart(todayISO);
-  const datesThisWeek = new Set(mockLedger.getGardenDays(transactions)
+  const datesThisWeek = new Set(ledgerService.getGardenDays(transactions)
     .filter(function(value) { return value >= startKey && value <= todayISO; }));
   const days = Math.min(7, datesThisWeek.size);
   const recordCount = transactions.length;
@@ -317,7 +319,7 @@ function renderGarden() {
 }
 
 function renderGardenLevel(plot) {
-  const plantedCount = new Set((plot || mockLedger.getGardenPlot())
+  const plantedCount = new Set((plot || ledgerService.getGardenPlot())
     .filter(Boolean)
     .map(function(cell) { return cell.flowerIndex; })).size;
   const status = getGardenLevel(plantedCount);
@@ -543,7 +545,7 @@ function availableFlowerIndices() {
 }
 
 function renderPersonalGarden() {
-  gardenPlot = mockLedger.getGardenPlot();
+  gardenPlot = ledgerService.getGardenPlot();
   const flowerIndices = availableFlowerIndices();
   let plantedCount = 0;
   let bloomCount = 0;
@@ -899,21 +901,95 @@ function toast(message) {
 function updateStorageStatus() {
   const note = $("#storage-note");
   if (!note) return;
-  const status = mockLedger.getStatus();
+  const status = ledgerService.getStatus();
   note.textContent = status.label;
-  note.title = status.warning || "這是前端模擬資料，不會連線至 Firebase。";
+  note.title = status.warning || "收支與花園資料只儲存在這個瀏覽器，尚未同步至雲端。";
 }
 
 function renderSession() {
   $("#auth-view").hidden = Boolean(currentUser);
   $(".app").hidden = !currentUser;
+  $("#google-sign-in").disabled = !authReady || signInPending || !firebaseAuth;
+  $("#google-sign-in-label").textContent = signInPending ? "正在開啟 Google 登入…" : "以 Google 帳號繼續";
+  $("#auth-loading").hidden = authReady;
   if (!currentUser) return;
-  $("#profile-name").textContent = currentUser.displayName || "示範使用者";
-  $("#profile-email").textContent = "模擬登入 · 尚未連接 Google";
-  $("#settings-name").textContent = currentUser.displayName || "示範使用者";
-  $("#settings-email").textContent = currentUser.email || "本機示範帳號";
-  $("#settings-auth-state").textContent = "模擬服務 · 不會連線至 Google";
+  const name = currentUser.displayName || "Google 使用者";
+  $("#profile-name").textContent = name;
+  $("#profile-email").textContent = currentUser.email || "Google 帳號已連線";
+  $("#settings-name").textContent = name;
+  $("#settings-email").textContent = currentUser.email || "未提供電子郵件";
+  $("#settings-auth-state").textContent = "已透過 Google 登入 · 帳本資料保存在目前瀏覽器";
   updateStorageStatus();
+}
+
+function showAuthError(error) {
+  const box = $("#auth-error");
+  box.textContent = typeof error === "string" ? error : getFirebaseAuthErrorMessage(error);
+  box.hidden = !box.textContent;
+}
+
+function setCurrentUser(user) {
+  currentUser = user ? {
+    uid: user.uid,
+    displayName: user.displayName || "",
+    email: user.email || "",
+    photoURL: user.photoURL || ""
+  } : null;
+  ledgerService = createMockLedgerService({ userId: currentUser ? currentUser.uid : "signed-out" });
+  transactions = ledgerService.getTransactions();
+  watchedCategory = ledgerService.getWatchedCategory();
+  gardenAdventure = ledgerService.getGardenAdventure();
+  gardenPlot = ledgerService.getGardenPlot();
+  reportFilter = "";
+  calendarDateFilter = "";
+  renderSession();
+  if (currentUser) {
+    renderOverview();
+    renderReport();
+    go("overview");
+  }
+}
+
+async function initializeFirebaseAuth() {
+  try {
+    firebaseAuth = await createFirebaseAuthService();
+    let redirectError = null;
+    try {
+      await firebaseAuth.completeRedirect();
+    } catch (error) {
+      redirectError = error;
+      showAuthError(error);
+    }
+    firebaseAuth.onAuthStateChanged(function(user) {
+      authReady = true;
+      signInPending = false;
+      if (!redirectError) showAuthError("");
+      setCurrentUser(user);
+    }, function(error) {
+      authReady = true;
+      renderSession();
+      showAuthError(error);
+    });
+  } catch (error) {
+    authReady = true;
+    renderSession();
+    showAuthError("無法載入 Firebase 登入服務，請檢查網路後重新整理。");
+  }
+}
+
+async function handleGoogleSignIn() {
+  if (!firebaseAuth || signInPending) return;
+  signInPending = true;
+  showAuthError("");
+  renderSession();
+  try {
+    await firebaseAuth.signInWithGoogle();
+  } catch (error) {
+    showAuthError(error);
+  } finally {
+    signInPending = false;
+    renderSession();
+  }
 }
 
 function resetEntryForm() {
@@ -958,7 +1034,7 @@ function deleteTransaction(id) {
   const item = transactions.find(function(tx) { return String(tx.id) === String(id); });
   if (!item || !window.confirm("確定刪除「" + item.description + "」這筆記帳嗎？")) return;
   const nextTransactions = transactions.filter(function(tx) { return String(tx.id) !== String(id); });
-  if (!mockLedger.saveTransactions(nextTransactions)) {
+  if (!ledgerService.saveTransactions(nextTransactions)) {
     updateStorageStatus();
     toast("刪除未能儲存，原紀錄仍保留");
     return;
@@ -986,25 +1062,25 @@ function updateDeleteConfirmation() {
   );
 }
 
-function deleteMockAccount() {
+function clearLocalAccountData() {
   if ($("#confirm-delete-account").disabled) return;
-  if (!mockLedger.deleteAllUserData()) {
+  if (!ledgerService.deleteAllUserData()) {
     updateStorageStatus();
-    toast(mockLedger.getStatus().warning || "刪除未完成，請再試一次。");
+    toast(ledgerService.getStatus().warning || "清除未完成，請再試一次。");
     return;
   }
-  mockAuth.signOut();
-  currentUser = null;
-  transactions = [];
+  transactions = ledgerService.getTransactions();
   watchedCategory = "";
-  gardenAdventure = mockLedger.getGardenAdventure();
-  gardenPlot = mockLedger.getGardenPlot();
+  gardenAdventure = ledgerService.getGardenAdventure();
+  gardenPlot = ledgerService.getGardenPlot();
   $("#garden-discovery-layer").hidden = true;
   $("#flower-planter-layer").hidden = true;
   document.body.classList.remove("has-adventure");
   $("#delete-account-dialog").close();
   renderSession();
-  toast("模擬帳號與資料已清除");
+  renderOverview();
+  renderReport();
+  toast("已清除這個瀏覽器中的帳本資料");
 }
 
 function initialize() {
@@ -1019,8 +1095,7 @@ function initialize() {
   $("#week-anchor").value = todayISO;
   $("#garden-month").value = monthKey(today);
   selectCategories("expense");
-  renderOverview();
-  renderReport();
+  initializeFirebaseAuth();
 
   $$(".nav-button").forEach(function(button) { button.addEventListener("click", function() { go(button.dataset.view); }); });
   $$("[data-go]").forEach(function(button) { button.addEventListener("click", function() { go(button.dataset.go); }); });
@@ -1040,8 +1115,8 @@ function initialize() {
       error.hidden = false;
       return;
     }
-    if (!mockLedger.setMonthlyBudget(monthKey(today), amount)) {
-      error.textContent = mockLedger.getStatus().warning || "預算未能儲存，請再試一次。";
+    if (!ledgerService.setMonthlyBudget(monthKey(today), amount)) {
+      error.textContent = ledgerService.getStatus().warning || "預算未能儲存，請再試一次。";
       error.hidden = false;
       return;
     }
@@ -1051,8 +1126,8 @@ function initialize() {
   });
   $("#budget-cancel").addEventListener("click", function() { $("#budget-form").hidden = true; });
   $("#budget-clear").addEventListener("click", function() {
-    if (!mockLedger.setMonthlyBudget(monthKey(today), 0)) {
-      $("#budget-error").textContent = mockLedger.getStatus().warning || "預算未能移除，請再試一次。";
+    if (!ledgerService.setMonthlyBudget(monthKey(today), 0)) {
+      $("#budget-error").textContent = ledgerService.getStatus().warning || "預算未能移除，請再試一次。";
       $("#budget-error").hidden = false;
       return;
     }
@@ -1069,7 +1144,7 @@ function initialize() {
     $("#description").value = button.dataset.description;
     $("#amount").value = "";
     $("#entry-text").value = button.dataset.description + " ";
-    const rule = mockLedger.getCategoryRule(button.dataset.description, entryType);
+    const rule = ledgerService.getCategoryRule(button.dataset.description, entryType);
     selectCategories(entryType, rule ? rule.category : button.dataset.category, rule ? rule.subcategory : button.dataset.subcategory);
     $("#suggestion").textContent = $("#category").value
       ? $("#category").value + " · " + $("#subcategory").value
@@ -1125,7 +1200,7 @@ function initialize() {
       gardenAdventure.unlockedCount += 1;
       newlyFound = !gardenAdventure.explored.includes(index);
       if (newlyFound) gardenAdventure.explored.push(index);
-      mockLedger.setGardenAdventure(gardenAdventure);
+      ledgerService.setGardenAdventure(gardenAdventure);
       updateStorageStatus();
       renderGardenMap();
       openGardenDiscovery(index, true);
@@ -1135,7 +1210,7 @@ function initialize() {
       newlyFound = index > 0 && !gardenAdventure.explored.includes(index);
       if (newlyFound) {
         gardenAdventure.explored.push(index);
-        mockLedger.setGardenAdventure(gardenAdventure);
+        ledgerService.setGardenAdventure(gardenAdventure);
         updateStorageStatus();
         renderGardenMap();
       }
@@ -1179,10 +1254,10 @@ function initialize() {
     const previousFlowerCount = new Set(gardenPlot.filter(Boolean).map(function(plot) { return plot.flowerIndex; })).size;
     const previousLevel = getGardenLevel(previousFlowerCount).current.level;
     gardenPlot[activePlotCell] = { flowerIndex, plantedAtCount: transactions.length };
-    if (!mockLedger.setGardenPlot(gardenPlot)) {
-      gardenPlot = mockLedger.getGardenPlot();
+    if (!ledgerService.setGardenPlot(gardenPlot)) {
+      gardenPlot = ledgerService.getGardenPlot();
       updateStorageStatus();
-      toast(mockLedger.getStatus().warning || "花園變更未能儲存，請再試一次。");
+      toast(ledgerService.getStatus().warning || "花園變更未能儲存，請再試一次。");
       return;
     }
     $("#flower-planter-layer").hidden = true;
@@ -1228,32 +1303,24 @@ function initialize() {
   $("#calendar-clear").addEventListener("click", function() { calendarDateFilter = ""; renderReport(); });
   $("#clear-filter").addEventListener("click", function() { reportFilter = ""; renderReport(); });
   $("#sign-out").addEventListener("click", function() {
-    mockAuth.signOut();
-    currentUser = null;
-    renderSession();
+    if (!firebaseAuth) return;
+    firebaseAuth.signOut().catch(function(error) {
+      toast(getFirebaseAuthErrorMessage(error));
+    });
   });
-  $("#mock-sign-in").addEventListener("click", function() {
-    currentUser = mockAuth.signInWithGoogleSimulation();
-    transactions = mockLedger.getTransactions();
-    watchedCategory = mockLedger.getWatchedCategory();
-    renderSession();
-    renderOverview();
-    renderReport();
-    go("overview");
-    toast("已進入模擬帳號 Brook");
-  });
+  $("#google-sign-in").addEventListener("click", handleGoogleSignIn);
   $("#delete-account").addEventListener("click", openDeleteAccountDialog);
   $("#cancel-delete-account").addEventListener("click", function() { $("#delete-account-dialog").close(); });
   $("#delete-confirm-input").addEventListener("input", updateDeleteConfirmation);
   $("#delete-confirm-check").addEventListener("change", updateDeleteConfirmation);
-  $("#confirm-delete-account").addEventListener("click", deleteMockAccount);
+  $("#confirm-delete-account").addEventListener("click", clearLocalAccountData);
   $("#watch-category").addEventListener("click", function() {
     const category = $("#watch-category").dataset.category;
     watchedCategory = watchedCategory === category ? "" : category;
     saveWatchedCategory();
     renderReport();
-    toast(mockLedger.getStatus().warning
-      ? mockLedger.getStatus().warning
+    toast(ledgerService.getStatus().warning
+      ? ledgerService.getStatus().warning
       : (watchedCategory ? "已關注「" + watchedCategory + "」" : "已取消關注"));
   });
   function handleRecordActions(event) {
@@ -1327,13 +1394,13 @@ function initialize() {
     } else nextTransactions.push(record);
     if (!saveTransactions(nextTransactions)) {
       transactions = previousTransactions;
-      $("#error").textContent = mockLedger.getStatus().warning || "記帳未能儲存，請再試一次。";
+      $("#error").textContent = ledgerService.getStatus().warning || "記帳未能儲存，請再試一次。";
       return;
     }
     transactions = nextTransactions;
-    mockLedger.markGardenDay(date);
+    ledgerService.markGardenDay(date);
     if ($("#suggestion-label").textContent === "手動調整") {
-      mockLedger.saveCategoryRule(description, entryType, $("#category").value, $("#subcategory").value);
+      ledgerService.saveCategoryRule(description, entryType, $("#category").value, $("#subcategory").value);
     }
     updateStorageStatus();
     reportFilter = "";
