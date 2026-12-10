@@ -932,7 +932,6 @@ function renderSession() {
       : "正在確認登入服務狀態…";
   $("#auth-loading").hidden = authReady && (!currentUser || ledgerReady);
   $("#auth-loading").textContent = currentUser && !ledgerReady ? "正在載入你的雲端帳本…" : "正在確認登入狀態…";
-  $("#auth-session-note").hidden = !restoredFirebaseSession;
   if (!currentUser) return;
   const name = currentUser.displayName || "記帳使用者";
   $("#profile-name").textContent = name;

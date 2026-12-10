@@ -499,7 +499,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 [hidden] { display: none !important; }
 .auth-loading { margin: 0; color: var(--muted); font-size: 13.5px; }
-.auth-session-note { width: 100%; margin: 0; padding: 10px 12px; border: 1px solid #e4dced; border-radius: 9px; background: #f8f4fb; color: #65556e; font-size: 13px; line-height: 1.5; text-align: left; }
 .google-sign-in { width: 100%; min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 11px; margin-top: 7px; padding: 0 16px; border: 1px solid #d9dce2; border-radius: 10px; background: #fff; color: #30343b; font: inherit; font-size: 15px; font-weight: 650; cursor: pointer; transition: background .18s, box-shadow .18s, transform .18s; }
 .google-sign-in svg { width: 19px; height: 19px; flex: 0 0 auto; }
 .google-sign-in:hover:not(:disabled) { background: #fafbfc; box-shadow: 0 4px 13px rgba(34, 36, 40, .1); transform: translateY(-1px); }
