@@ -1,5 +1,5 @@
 import { createMockLedgerService, listOtherLocalLedgers } from "./mock-ledger-service.js?v=google-auth-v1";
-import { createFirebaseAuthService, getFirebaseAuthErrorMessage } from "./firebase-auth-service.js?v=login-gate-v2";
+import { createFirebaseAuthService, getFirebaseAuthErrorMessage } from "./firebase-auth-service.js?v=login-gate-v3-line-login";
 import { createFirebaseLedgerService } from "./firebase-ledger-service.js?v=final-firestore-2";
 import { GARDEN_DESTINATIONS, getGardenProgress } from "./garden-journey.js?v=journey-map-50-v1";
 import { createGardenField3D } from "./garden-field-3d.js?v=meadow-world-7";
