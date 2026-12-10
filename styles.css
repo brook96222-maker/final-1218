@@ -447,7 +447,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
 
-.auth-view { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: radial-gradient(circle at 50% 35%, #f2eaf5, #f6f4f7 68%); }
+.auth-view { min-height: 100vh; display: grid; place-items: center; padding: 24px; background-color: #f4f0f6; background-image: radial-gradient(ellipse at center, rgba(255, 255, 255, .42), rgba(255, 255, 255, 0) 55%), url("assets/login-garden-bg.svg?v=login-garden-1"), radial-gradient(circle at 50% 35%, #f2eaf5, #f6f4f7 68%); background-position: center; background-size: cover; background-repeat: no-repeat; }
 .auth-card { width: min(100%, 430px); display: grid; justify-items: center; gap: 12px; padding: 38px 34px; border: 1px solid var(--line); border-radius: 20px; background: #ffffff; box-shadow: 0 20px 55px rgba(54, 31, 61, .1); text-align: center; }
 .auth-card .brand-icon { width: 52px; height: 52px; margin-bottom: 8px; border-radius: 16px; }
 .auth-card .eyebrow { margin: 0; }
