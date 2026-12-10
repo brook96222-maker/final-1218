@@ -4,7 +4,7 @@ import { createFirebaseLedgerService } from "./firebase-ledger-service.js?v=fina
 import { GARDEN_DESTINATIONS, getGardenProgress } from "./garden-journey.js?v=journey-map-50-v1";
 import { createGardenField3D } from "./garden-field-3d.js?v=meadow-world-7";
 import { getGardenLevel } from "./garden-levels.js?v=farm-levels-2";
-import { CATEGORIES, classifyEntry } from "./ledger-classifier.js?v=copy-tone-1";
+import { CATEGORIES, classifyEntry } from "./ledger-classifier.js?v=category-import-2";
 
 const COLORS = { "伙食費": "#ff7968", "娛樂": "#8b5de5", "日常用品": "#ffb84d", "交通": "#40a8e8", "其他": "#db62aa" };
 const CATEGORY_ORDER = ["伙食費", "娛樂", "日常用品", "交通", "其他"];
