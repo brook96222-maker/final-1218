@@ -11,15 +11,11 @@ export async function createFirebaseAuthService() {
   const lineEnabled = firebaseConfig.lineLoginEnabled === true;
 
   async function signInWithProvider(provider) {
-    try {
-      return await authSdk.signInWithPopup(auth, provider);
-    } catch (error) {
-      if (error.code === "auth/popup-blocked" || error.code === "auth/operation-not-supported-in-this-environment") {
-        await authSdk.signInWithRedirect(auth, provider);
-        return null;
-      }
-      throw error;
-    }
+    // Redirect sign-in relies on sessionStorage surviving a round trip through
+    // authDomain. iOS in-app browsers often partition that storage, producing
+    // Firebase's "missing initial state" error. Keep the flow in a popup and
+    // show a browser-specific recovery message if popups are unavailable.
+    return authSdk.signInWithPopup(auth, provider);
   }
 
   return {
@@ -44,10 +40,11 @@ export function getFirebaseAuthErrorMessage(error, providerName = "Google") {
   }
   const messages = {
     "auth/popup-closed-by-user": providerName + "登入視窗已關閉，請再試一次。",
-    "auth/popup-blocked": "瀏覽器封鎖了登入視窗，請允許彈出視窗後重試。",
+    "auth/popup-blocked": "瀏覽器封鎖了登入視窗。請改用 Safari 或 Chrome 開啟網站，再重新登入。",
     "auth/network-request-failed": "網路連線失敗，請檢查網路後重試。",
     "auth/operation-not-allowed": "Firebase 尚未啟用" + providerName + "登入。",
-    "auth/operation-not-supported-in-this-environment": "這個瀏覽器無法開啟登入視窗，正在改用重新導向登入。",
+    "auth/operation-not-supported-in-this-environment": "這個瀏覽器不支援安全登入視窗。請改用 Safari 或 Chrome 開啟網站，再重新登入。",
+    "auth/missing-initial-state": "這個瀏覽器中斷了登入驗證。請回到網站，改用 Safari 或 Chrome 重新登入。",
     "auth/cancelled-popup-request": "另一個登入視窗已開啟。",
     "auth/account-exists-with-different-credential": "這個電子郵件已使用另一種登入方式，請先用原本方式登入。",
     "auth/line-provider-unavailable": "LINE 登入目前尚未開放，請先使用 Google 帳號登入。",
