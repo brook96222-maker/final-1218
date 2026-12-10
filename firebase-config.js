@@ -7,7 +7,6 @@ export const firebaseConfig = Object.freeze({
   storageBucket: "final-cd895.firebasestorage.app",
   messagingSenderId: "814529631577",
   appId: "1:814529631577:web:d140b6e88168e23987e848",
-  // Custom OIDC requires Firebase Authentication with Identity Platform.
-  // Keep LINE unavailable until that provider has been enabled for this project.
-  lineLoginEnabled: false
+  // LINE OIDC is enabled in Firebase Authentication for this project.
+  lineLoginEnabled: true
 });

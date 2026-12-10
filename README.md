@@ -8,7 +8,7 @@
 
 ## 功能
 
-- Google 登入、登出與個人帳本；LINE 登入按鈕會在新 Firebase 專案完成 Identity Platform OIDC 設定後開放。目前新專案提示需要升級 Authentication 服務，尚未確認是否啟用。
+- Google 與 LINE 登入、登出及個人帳本；Firebase Identity Platform 與 LINE OIDC 提供者已在 Spark 免費方案啟用。
 - Firebase UID 作為資料隔離邊界；登入者的資料只寫入 `users/{uid}/` 底下。
 - Firestore 首次為空時，網站可在使用者確認後匯入同一瀏覽器找到的單一本機舊帳本；原始本機資料會保留。若發現多份帳本則不會自動混入。
 - Firestore 暫時離線時，記帳仍可在瀏覽器本機使用，介面會顯示同步狀態；雲端恢復後會重新同步。

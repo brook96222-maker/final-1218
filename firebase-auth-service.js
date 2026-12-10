@@ -1,5 +1,5 @@
 import { getFirebaseCore } from "./firebase-core.js?v=final-firebase-core-1";
-import { firebaseConfig } from "./firebase-config.js?v=final-project-2";
+import { firebaseConfig } from "./firebase-config.js?v=final-project-3-line-login";
 
 export async function createFirebaseAuthService() {
   const { app, authSdk } = await getFirebaseCore();
