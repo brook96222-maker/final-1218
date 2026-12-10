@@ -99,55 +99,64 @@ service cloud.firestore {
     }
 
     match /users/{userId}/transactions/{transactionId} {
-      allow read, delete: if isDocOwner(userId);
+      allow read: if isOwner(userId);
+      allow delete: if isDocOwner(userId);
       allow create: if isOwner(userId) && uidUnchanged(request.resource.data) && isValidTransaction(request.resource.data);
       allow update: if isDocOwner(userId) && uidNotModified(request.resource.data) && isValidTransaction(request.resource.data);
     }
 
     match /users/{userId}/categoryRules/{ruleId} {
-      allow read, delete: if isDocOwner(userId);
+      allow read: if isOwner(userId);
+      allow delete: if isDocOwner(userId);
       allow create: if isOwner(userId) && uidUnchanged(request.resource.data) && isValidCategoryRule(request.resource.data);
       allow update: if isDocOwner(userId) && uidNotModified(request.resource.data) && isValidCategoryRule(request.resource.data);
     }
 
     match /users/{userId}/monthlyBudgets/{monthId} {
-      allow read, delete: if isDocOwner(userId);
+      allow read: if isOwner(userId);
+      allow delete: if isDocOwner(userId);
       allow create: if isOwner(userId) && uidUnchanged(request.resource.data) && isValidBudget(monthId, request.resource.data);
       allow update: if isDocOwner(userId) && uidNotModified(request.resource.data) && isValidBudget(monthId, request.resource.data);
     }
 
     match /users/{userId}/gardenDays/{dateId} {
-      allow read, delete: if isDocOwner(userId);
+      allow read: if isOwner(userId);
+      allow delete: if isDocOwner(userId);
       allow create: if isOwner(userId) && uidUnchanged(request.resource.data) && isValidGardenDay(dateId, request.resource.data);
       allow update: if isDocOwner(userId) && uidNotModified(request.resource.data) && isValidGardenDay(dateId, request.resource.data);
     }
 
     match /users/{userId}/gardenProgress/{progressId} {
-      allow read, delete: if isDocOwner(userId);
+      allow read: if isOwner(userId);
+      allow delete: if isDocOwner(userId);
       allow create: if isOwner(userId) && uidUnchanged(request.resource.data) && progressId == 'main' && isValidProgress(request.resource.data);
       allow update: if isDocOwner(userId) && uidNotModified(request.resource.data) && progressId == 'main' && isValidProgress(request.resource.data);
     }
 
     match /users/{userId}/gardenExplored/{destinationId} {
-      allow read, delete: if isDocOwner(userId);
+      allow read: if isOwner(userId);
+      allow delete: if isDocOwner(userId);
       allow create: if isOwner(userId) && uidUnchanged(request.resource.data) && isValidExplored(destinationId, request.resource.data);
       allow update: if isDocOwner(userId) && uidNotModified(request.resource.data) && isValidExplored(destinationId, request.resource.data);
     }
 
     match /users/{userId}/gardenPlots/{flowerId} {
-      allow read, delete: if isDocOwner(userId);
+      allow read: if isOwner(userId);
+      allow delete: if isDocOwner(userId);
       allow create: if isOwner(userId) && uidUnchanged(request.resource.data) && isValidGardenPlot(flowerId, request.resource.data);
       allow update: if isDocOwner(userId) && uidNotModified(request.resource.data) && isValidGardenPlot(flowerId, request.resource.data);
     }
 
     match /users/{userId}/preferences/{preferencesId} {
-      allow read, delete: if isDocOwner(userId);
+      allow read: if isOwner(userId);
+      allow delete: if isDocOwner(userId);
       allow create: if isOwner(userId) && uidUnchanged(request.resource.data) && preferencesId == 'main' && isValidPreferences(request.resource.data);
       allow update: if isDocOwner(userId) && uidNotModified(request.resource.data) && preferencesId == 'main' && isValidPreferences(request.resource.data);
     }
 
     match /users/{userId}/ledgerMeta/{metaId} {
-      allow read, delete: if isDocOwner(userId);
+      allow read: if isOwner(userId);
+      allow delete: if isDocOwner(userId);
       allow create: if isOwner(userId) && uidUnchanged(request.resource.data) && metaId == 'main' && isValidLedgerMeta(request.resource.data);
       allow update: if isDocOwner(userId) && uidNotModified(request.resource.data) && metaId == 'main' && isValidLedgerMeta(request.resource.data);
     }
