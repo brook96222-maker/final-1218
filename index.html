@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Serif+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=final-cloud-sync-4-login-garden">
+  <link rel="stylesheet" href="styles.css?v=flower-harvest-v1">
 </head>
 <body>
   <section id="auth-view" class="auth-view" hidden aria-labelledby="auth-title">
@@ -229,6 +229,7 @@
         <div class="garden-mode-tabs" id="garden-mode-tabs" role="group" aria-label="花園區域">
           <button class="garden-mode-tab is-active" id="exploration-tab" type="button" aria-pressed="true" aria-controls="exploration-view" data-garden-mode="exploration">🗺️ 探索地圖</button>
           <button class="garden-mode-tab" id="personal-garden-tab" type="button" aria-pressed="false" aria-controls="personal-garden-view" data-garden-mode="personal">🌷 我的花園 <span id="garden-bloom-tab-count">0 / 36</span></button>
+          <button class="garden-mode-tab" id="flower-collection-tab" type="button" aria-pressed="false" aria-controls="flower-collection-view" data-garden-mode="collection">📖 花朵圖鑑 <span id="garden-collection-tab-count">0 / 50</span></button>
         </div>
 
         <div class="garden-mode-view" id="exploration-view">
@@ -293,8 +294,9 @@
         <section class="personal-flower-garden panel garden-mode-view" id="personal-garden-view" aria-labelledby="personal-garden-title" hidden>
           <div class="personal-garden-heading">
             <div><p class="eyebrow">MY FLOWER GARDEN</p><h2 id="personal-garden-title">我的花園</h2><p class="muted" id="personal-garden-guide">挑一塊喜歡的位置，把找到的花種種下去。</p></div>
-            <div class="flower-garden-stats"><span>已發現花種 <b id="flower-variety-count">1 / 50</b></span><span>正在種植 <b id="flower-planted-count">0 格</b></span><span>盛開中 <b id="flower-bloom-count">0 朵</b></span></div>
+            <div class="flower-garden-stats"><span>已發現花種 <b id="flower-variety-count">1 / 50</b></span><span>正在種植 <b id="flower-planted-count">0 格</b></span><span>可收成 <b id="flower-bloom-count">0 朵</b></span></div>
           </div>
+          <div class="garden-harvest-notice" id="garden-harvest-notice" aria-live="polite" hidden><span class="harvest-notice-icon" aria-hidden="true">🌼</span><div><b id="garden-harvest-notice-title">有花朵可以收成</b><small id="garden-harvest-notice-copy">收成後會收進花朵圖鑑，並空出花圃位置。</small></div><button class="secondary" id="garden-harvest-notice-action" type="button">前往收成</button></div>
           <div class="flower-bed-scene">
             <div class="flower-bed-grid" id="flower-bed" role="group" aria-label="我的立體花園"></div>
           </div>
@@ -302,6 +304,10 @@
             <div class="seed-inventory-heading"><div><h3 id="flower-seed-title">找到的花種</h3><p>每探索一個新區域，就能找到一種新花。</p></div><span id="flower-next-seed-hint">繼續探索，尋找下一種花</span></div>
             <div class="flower-seed-grid" id="flower-seed-grid" aria-live="polite"></div>
           </div>
+        </section>
+        <section class="flower-collection panel garden-mode-view" id="flower-collection-view" aria-labelledby="flower-collection-title" hidden>
+          <div class="collection-heading"><div><p class="eyebrow">FLOWER COLLECTION · 50 SPECIES</p><h2 id="flower-collection-title">花朵圖鑑</h2><p class="muted">收成的花會永久記錄在這裡；尚未解鎖的花種會先以剪影收藏。</p></div><div class="collection-progress"><span>圖鑑完成</span><b id="flower-collection-progress">0 / 50</b></div></div>
+          <div class="flower-collection-grid" id="flower-collection-grid" aria-live="polite"></div>
         </section>
       </section>
     </main>
@@ -324,6 +330,7 @@
       <div class="adventure-topline"><span aria-hidden="true">🌱</span> 我的花園</div>
       <h2 id="planter-title">為這塊土壤挑一種花</h2>
       <p class="adventure-intro" id="planter-intro">選一種找到的花，種在這塊土上。</p>
+      <button class="primary planter-harvest-action" id="harvest-selected-flower" type="button" hidden>🌼 收成這朵花</button>
       <div class="planter-seed-grid" id="planter-seed-grid"></div>
       <div class="adventure-actions"><button class="secondary" id="close-planter" type="button">回到我的花園</button></div>
     </section>
@@ -338,6 +345,6 @@
     <div class="dialog-actions"><button class="secondary" id="cancel-delete-account" type="button">取消</button><button class="danger-button" id="confirm-delete-account" type="button" disabled>確認清除</button></div>
   </dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="app.js?v=final-cloud-sync-5-category-import"></script>
+  <script type="module" src="app.js?v=flower-harvest-v1"></script>
 </body>
 </html>

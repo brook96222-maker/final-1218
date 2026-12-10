@@ -234,6 +234,43 @@ export function createMockLedgerService(options = {}) {
     return write("garden-plot", safeCells);
   }
 
+  function getGardenHarvests() {
+    const saved = read("garden-harvests", []);
+    if (!Array.isArray(saved)) return [];
+    const byFlower = new Map();
+    saved.forEach((item) => {
+      if (!item || !Number.isInteger(item.flowerIndex) || item.flowerIndex < 0 || item.flowerIndex >= 50 ||
+          typeof item.harvestedAt !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(item.harvestedAt)) return;
+      const harvestCount = Number.isSafeInteger(item.harvestCount) ? Math.max(1, Math.min(1000000, item.harvestCount)) : 1;
+      const current = byFlower.get(item.flowerIndex);
+      if (!current || item.harvestedAt >= current.harvestedAt) {
+        byFlower.set(item.flowerIndex, { flowerIndex: item.flowerIndex, harvestedAt: item.harvestedAt, harvestCount });
+      }
+    });
+    return Array.from(byFlower.values()).sort((a, b) => a.flowerIndex - b.flowerIndex);
+  }
+
+  function harvestGardenFlower(flowerIndex, harvestedAt) {
+    if (!Number.isInteger(flowerIndex) || flowerIndex < 0 || flowerIndex >= 50 ||
+        typeof harvestedAt !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(harvestedAt)) return false;
+    const plot = getGardenPlot();
+    const cellIndex = plot.findIndex((cell) => cell && cell.flowerIndex === flowerIndex);
+    if (cellIndex < 0 || getTransactions().length - plot[cellIndex].plantedAtCount < 3) return false;
+    const harvests = getGardenHarvests();
+    const previous = harvests.find((item) => item.flowerIndex === flowerIndex);
+    const next = {
+      flowerIndex,
+      harvestedAt,
+      harvestCount: Math.min(1000000, previous ? previous.harvestCount + 1 : 1)
+    };
+    plot[cellIndex] = null;
+    if (previous) harvests[harvests.findIndex((item) => item.flowerIndex === flowerIndex)] = next;
+    else harvests.push(next);
+    write("garden-plot", plot);
+    write("garden-harvests", harvests);
+    return next;
+  }
+
   function getPromptDismissedDate() {
     return String(read("prompt-dismissed-date", "") || "");
   }
@@ -259,6 +296,7 @@ export function createMockLedgerService(options = {}) {
       gardenDays: getGardenDays(),
       gardenAdventure: getGardenAdventure(),
       gardenPlot: getGardenPlot(),
+      gardenHarvests: getGardenHarvests(),
       promptDismissedDate: getPromptDismissedDate()
     };
   }
@@ -312,6 +350,20 @@ export function createMockLedgerService(options = {}) {
         gardenPlot[index] = { flowerIndex: cell.flowerIndex, plantedAtCount: cell.plantedAtCount };
       });
     }
+    const gardenHarvests = [];
+    const harvestedFlowers = new Set();
+    if (Array.isArray(snapshot.gardenHarvests)) {
+      snapshot.gardenHarvests.slice(0, 50).forEach((item) => {
+        if (!item || !Number.isInteger(item.flowerIndex) || item.flowerIndex < 0 || item.flowerIndex >= 50 ||
+            typeof item.harvestedAt !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(item.harvestedAt) || harvestedFlowers.has(item.flowerIndex)) return;
+        harvestedFlowers.add(item.flowerIndex);
+        gardenHarvests.push({
+          flowerIndex: item.flowerIndex,
+          harvestedAt: item.harvestedAt,
+          harvestCount: Number.isSafeInteger(item.harvestCount) ? Math.max(1, Math.min(1000000, item.harvestCount)) : 1
+        });
+      });
+    }
 
     write("transactions", transactions);
     write("category-rules", rules);
@@ -320,12 +372,13 @@ export function createMockLedgerService(options = {}) {
     write("garden-days", gardenDays);
     write("garden-adventure", { unlockedCount, explored });
     write("garden-plot", gardenPlot);
+    write("garden-harvests", gardenHarvests);
     write("prompt-dismissed-date", typeof snapshot.promptDismissedDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(snapshot.promptDismissedDate) ? snapshot.promptDismissedDate : "");
     return true;
   }
 
   function deleteAllUserData() {
-    const names = ["transactions", "category-rules", "watched-category", "garden-days", "garden-adventure", "garden-plot", "prompt-dismissed-date", "monthly-budgets"];
+    const names = ["transactions", "category-rules", "watched-category", "garden-days", "garden-adventure", "garden-plot", "garden-harvests", "prompt-dismissed-date", "monthly-budgets"];
     names.forEach((name) => { delete memory[name]; });
     if (!storage) {
       persistenceAvailable = false;
@@ -361,6 +414,8 @@ export function createMockLedgerService(options = {}) {
     setGardenAdventure,
     getGardenPlot,
     setGardenPlot,
+    getGardenHarvests,
+    harvestGardenFlower,
     getPromptDismissedDate,
     dismissPrompt,
     exportData,
@@ -392,5 +447,5 @@ export function listOtherLocalLedgers(currentUserId, storage = globalThis.localS
     .filter((candidate) => candidate.data.transactions.length || Object.keys(candidate.data.categoryRules).length ||
       candidate.data.watchedCategory || Object.keys(candidate.data.monthlyBudgets).length ||
       candidate.data.gardenDays.length || candidate.data.gardenAdventure.unlockedCount > 1 ||
-      candidate.data.gardenPlot.some(Boolean) || candidate.data.promptDismissedDate);
+      candidate.data.gardenPlot.some(Boolean) || candidate.data.gardenHarvests.length || candidate.data.promptDismissedDate);
 }

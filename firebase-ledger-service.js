@@ -1,6 +1,6 @@
 import { getFirebaseCore } from "./firebase-core.js?v=final-firebase-core-1";
 
-const COLLECTION_NAMES = ["transactions", "categoryRules", "monthlyBudgets", "gardenDays", "gardenExplored", "gardenPlots"];
+const COLLECTION_NAMES = ["transactions", "categoryRules", "monthlyBudgets", "gardenDays", "gardenExplored", "gardenPlots", "gardenHarvests"];
 const MAX_BATCH_OPERATIONS = 450;
 
 function documentId(value) {
@@ -42,6 +42,14 @@ export function makeCollections(snapshot) {
       plantedAtCount: plot.plantedAtCount
     });
   });
+  snapshot.gardenHarvests.forEach((harvest) => {
+    const flowerKey = String(harvest.flowerIndex);
+    collections.get("gardenHarvests").set(flowerKey, {
+      flowerKey,
+      harvestedAt: harvest.harvestedAt,
+      harvestCount: harvest.harvestCount
+    });
+  });
   return collections;
 }
 
@@ -81,6 +89,14 @@ export function buildSnapshot(collections, singles) {
       gardenPlot[cellIndex] = { flowerIndex, plantedAtCount: Number(plot.plantedAtCount) || 0 };
     }
   });
+  const gardenHarvests = [];
+  collections.get("gardenHarvests").forEach((harvest, flowerKey) => {
+    const flowerIndex = Number((harvest && harvest.flowerKey) ?? flowerKey);
+    if (Number.isInteger(flowerIndex) && flowerIndex >= 0 && flowerIndex < 50 &&
+        harvest && typeof harvest.harvestedAt === "string" && /^\d{4}-\d{2}-\d{2}$/.test(harvest.harvestedAt)) {
+      gardenHarvests.push({ flowerIndex, harvestedAt: harvest.harvestedAt, harvestCount: Number(harvest.harvestCount) || 1 });
+    }
+  });
   const progress = singles.get("gardenProgress") || {};
   const preferences = singles.get("preferences") || {};
   const meta = singles.get("ledgerMeta") || {};
@@ -95,6 +111,7 @@ export function buildSnapshot(collections, singles) {
       explored
     },
     gardenPlot,
+    gardenHarvests,
     promptDismissedDate: meta.promptDismissedDate || ""
   };
 }
@@ -332,6 +349,12 @@ export async function createFirebaseLedgerService({ userId, localService, onStat
       const saved = localService.setGardenPlot(value);
       if (saved) scheduleSync();
       return saved;
+    },
+    getGardenHarvests: () => localService.getGardenHarvests(),
+    harvestGardenFlower(...args) {
+      const harvested = localService.harvestGardenFlower(...args);
+      if (harvested) scheduleSync();
+      return harvested;
     },
     getPromptDismissedDate: () => localService.getPromptDismissedDate(),
     dismissPrompt(value) {

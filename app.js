@@ -1,8 +1,8 @@
-import { createMockLedgerService, listOtherLocalLedgers } from "./mock-ledger-service.js?v=google-auth-v1";
+import { createMockLedgerService, listOtherLocalLedgers } from "./mock-ledger-service.js?v=flower-harvest-v1";
 import { createFirebaseAuthService, getFirebaseAuthErrorMessage } from "./firebase-auth-service.js?v=login-gate-v3-line-login";
-import { createFirebaseLedgerService } from "./firebase-ledger-service.js?v=final-firestore-2";
+import { createFirebaseLedgerService } from "./firebase-ledger-service.js?v=flower-harvest-v1";
 import { GARDEN_DESTINATIONS, getGardenProgress } from "./garden-journey.js?v=journey-map-50-v1";
-import { createGardenField3D } from "./garden-field-3d.js?v=meadow-world-7";
+import { createGardenField3D } from "./garden-field-3d.js?v=flower-harvest-v1";
 import { getGardenLevel } from "./garden-levels.js?v=farm-levels-2";
 import { CATEGORIES, classifyEntry } from "./ledger-classifier.js?v=category-import-2";
 
@@ -43,6 +43,7 @@ let gardenSelectedCategory = "伙食費";
 let gardenAdventure = ledgerService.getGardenAdventure();
 let activeAdventureIndex = -1;
 let gardenPlot = ledgerService.getGardenPlot();
+let gardenHarvests = ledgerService.getGardenHarvests();
 let activePlotCell = -1;
 let toastTimeout;
 let gardenField3D = null;
@@ -326,12 +327,13 @@ function renderGarden() {
 function renderGardenLevel(plot) {
   const plantedCount = new Set((plot || ledgerService.getGardenPlot())
     .filter(Boolean)
-    .map(function(cell) { return cell.flowerIndex; })).size;
+    .map(function(cell) { return cell.flowerIndex; })
+    .concat(ledgerService.getGardenHarvests().map(function(harvest) { return harvest.flowerIndex; }))).size;
   const status = getGardenLevel(plantedCount);
   const levelLabel = "農場 Lv." + status.current.level + " · " + status.current.title;
   $("#farm-level-number").textContent = String(status.current.level);
   $("#farm-level-title").textContent = status.current.title;
-  $("#farm-level-count").textContent = plantedCount + " / 20 種花";
+  $("#farm-level-count").textContent = plantedCount + " / 20 種已栽培或收成";
   $("#farm-level-next").textContent = status.next
     ? "再種 " + status.flowersToNext + " 種花，就能取得「" + status.next.reward + "」"
     : "最高等級，已取得「" + status.current.reward + "」";
@@ -541,6 +543,7 @@ function renderGardenMap() {
     ? latest.map(function(item) { return recordMarkup(item, true); }).join("")
     : '<div class="map-empty"><span aria-hidden="true">🌱</span><b>目前還沒有這類收支</b><small>新增相關紀錄後，金額會顯示在這裡。</small></div>';
   renderPersonalGarden();
+  if (!$("#flower-collection-view").hidden) renderFlowerCollection();
 }
 
 function availableFlowerIndices() {
@@ -551,6 +554,7 @@ function availableFlowerIndices() {
 
 function renderPersonalGarden() {
   gardenPlot = ledgerService.getGardenPlot();
+  gardenHarvests = ledgerService.getGardenHarvests();
   const flowerIndices = availableFlowerIndices();
   let plantedCount = 0;
   let bloomCount = 0;
@@ -574,14 +578,55 @@ function renderPersonalGarden() {
   $("#flower-planted-count").textContent = plantedCount + " 格";
   $("#flower-bloom-count").textContent = bloomCount + " 朵";
   $("#garden-bloom-tab-count").textContent = plantedCount + " / " + gardenPlot.length;
+  $("#garden-collection-tab-count").textContent = gardenHarvests.length + " / " + GARDEN_DESTINATIONS.length;
   $("#flower-next-seed-hint").textContent = nextHint;
   $("#flower-bed").setAttribute("aria-label", "我的花園，共 " + gardenPlot.length + " 個種植位置");
-  $("#personal-garden-guide").textContent = "花園裡有 " + gardenPlot.length + " 個種植位置，可以照自己的想法安排。種下不同的花會提升等級、取得園藝裝飾；每新增一筆記帳，花朵就會再長大一些。";
+  $("#personal-garden-guide").textContent = "花園裡有 " + gardenPlot.length + " 個種植位置。每新增一筆記帳，花朵就會再長大一些；記滿 3 筆後即可收成，花會收進圖鑑並空出位置。";
+  const readyFlowers = gardenPlot.map(function(cell, cellIndex) {
+    return cell && transactions.length - cell.plantedAtCount >= 3 ? { flowerIndex: cell.flowerIndex, cellIndex: cellIndex } : null;
+  }).filter(Boolean);
+  $("#garden-harvest-notice").hidden = readyFlowers.length === 0;
+  $("#garden-harvest-notice-title").textContent = readyFlowers.length + " 朵花已盛開，可以收成！";
+  $("#garden-harvest-notice-copy").textContent = readyFlowers.length === 1
+    ? "「" + GARDEN_DESTINATIONS[readyFlowers[0].flowerIndex].flowerName + "」已成熟，收成後會記錄到花朵圖鑑。"
+    : "點選花朵旁的土壤收成，或到花朵圖鑑一次查看成熟花朵。";
   $("#flower-seed-grid").innerHTML = flowerIndices.map(function(index) {
     const flower = GARDEN_DESTINATIONS[index];
-    const plantedAt = gardenPlot.map(function(cell, plotIndex) { return cell && cell.flowerIndex === index ? plotIndex + 1 : null; }).filter(Boolean);
-    const plantedLabel = plantedAt.length ? "已種在第 " + plantedAt.join("、") + " 格" : "種子 · 尚未種植";
-    return '<article class="flower-seed-card" style="--flower-color:' + flower.flowerColor + '"><span class="seed-flower-icon" aria-hidden="true">' + flower.flowerIcon + '</span><div><b>' + safe(flower.flowerName) + '</b><small>' + safe(flower.name) + ' · ' + plantedLabel + '</small></div></article>';
+    const plantedAt = gardenPlot.findIndex(function(cell) { return cell && cell.flowerIndex === index; });
+    const plantedCell = plantedAt >= 0 ? gardenPlot[plantedAt] : null;
+    const isReady = plantedCell && transactions.length - plantedCell.plantedAtCount >= 3;
+    const harvested = gardenHarvests.find(function(item) { return item.flowerIndex === index; });
+    const plantedLabel = plantedCell
+      ? "已種在第 " + (plantedAt + 1) + " 格" + (isReady ? " · 可收成" : "")
+      : harvested ? "已收成 " + safe(harvested.harvestedAt) : "種子 · 尚未種植";
+    return '<article class="flower-seed-card' + (isReady ? " is-ready-harvest" : "") + '" style="--flower-color:' + flower.flowerColor + '"><span class="seed-flower-icon" aria-hidden="true">' + flower.flowerIcon + '</span><div><b>' + safe(flower.flowerName) + '</b><small>' + safe(flower.name) + ' · ' + plantedLabel + '</small></div>' + (isReady ? '<button class="seed-harvest-button" type="button" data-harvest-flower="' + index + '" aria-label="收成「' + safe(flower.flowerName) + '」">收成</button>' : "") + '</article>';
+  }).join("");
+}
+
+function renderFlowerCollection() {
+  gardenPlot = ledgerService.getGardenPlot();
+  gardenHarvests = ledgerService.getGardenHarvests();
+  const unlocked = new Set(availableFlowerIndices());
+  const plantedByFlower = new Map();
+  gardenPlot.forEach(function(cell, cellIndex) {
+    if (cell) plantedByFlower.set(cell.flowerIndex, { cell: cell, cellIndex: cellIndex });
+  });
+  const harvestedByFlower = new Map(gardenHarvests.map(function(item) { return [item.flowerIndex, item]; }));
+  $("#flower-collection-progress").textContent = gardenHarvests.length + " / " + GARDEN_DESTINATIONS.length;
+  $("#garden-collection-tab-count").textContent = gardenHarvests.length + " / " + GARDEN_DESTINATIONS.length;
+  $("#flower-collection-grid").innerHTML = GARDEN_DESTINATIONS.map(function(flower, index) {
+    const found = unlocked.has(index);
+    const harvested = harvestedByFlower.get(index);
+    const planted = plantedByFlower.get(index);
+    const ready = planted && transactions.length - planted.cell.plantedAtCount >= 3;
+    const state = ready
+      ? harvested ? "再次盛開 · 可以再收成" : "已成熟 · 可以收成"
+      : harvested ? "已收成 · " + safe(harvested.harvestedAt) + (harvested.harvestCount > 1 ? " · 第 " + harvested.harvestCount + " 次" : "")
+      : planted ? "種植中 · 第 " + (planted.cellIndex + 1) + " 格" : found ? "已解鎖 · 尚未收成" : "尚未解鎖";
+    return '<article class="flower-collection-card' + (found ? " is-unlocked" : " is-locked") + (harvested ? " is-harvested" : "") + (ready ? " is-ready-harvest" : "") + '" style="--flower-color:' + flower.flowerColor + '">' +
+      '<span class="collection-flower-art" aria-hidden="true">' + (found ? flower.flowerIcon : "✧") + '</span><div class="collection-flower-copy"><small>第 ' + String(index + 1).padStart(2, "0") + " · " + (found ? safe(flower.name) : "未探索區域") + '</small><b>' + (found ? safe(flower.flowerName) : "???") + '</b><span>' + state + '</span></div>' +
+      (ready ? '<button class="seed-harvest-button" type="button" data-harvest-flower="' + index + '" aria-label="收成「' + safe(flower.flowerName) + '」">收成</button>' : harvested ? '<span class="collection-check" aria-label="已收成">✓</span>' : !found ? '<span class="collection-lock" aria-hidden="true">🔒</span>' : "") +
+      '</article>';
   }).join("");
 }
 
@@ -605,13 +650,17 @@ function renderGardenDiscovery(index, newlyFound) {
 
 function setGardenMode(mode, shouldScroll) {
   const isPersonalGarden = mode === "personal";
-  $("#exploration-view").hidden = isPersonalGarden;
+  const isCollection = mode === "collection";
+  const isExploration = !isPersonalGarden && !isCollection;
+  $("#exploration-view").hidden = !isExploration;
   $("#personal-garden-view").hidden = !isPersonalGarden;
-  $("#exploration-tab").classList.toggle("is-active", !isPersonalGarden);
-  $("#exploration-tab").setAttribute("aria-pressed", String(!isPersonalGarden));
-  $("#personal-garden-tab").classList.toggle("is-active", isPersonalGarden);
-  $("#personal-garden-tab").setAttribute("aria-pressed", String(isPersonalGarden));
+  $("#flower-collection-view").hidden = !isCollection;
+  [["#exploration-tab", isExploration], ["#personal-garden-tab", isPersonalGarden], ["#flower-collection-tab", isCollection]].forEach(function(entry) {
+    $(entry[0]).classList.toggle("is-active", entry[1]);
+    $(entry[0]).setAttribute("aria-pressed", String(entry[1]));
+  });
   if (isPersonalGarden) renderPersonalGarden();
+  if (isCollection) renderFlowerCollection();
   if (shouldScroll) $("#garden-mode-tabs").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
@@ -636,16 +685,21 @@ function renderFlowerPlanter(index) {
   const currentFlower = cell ? GARDEN_DESTINATIONS[cell.flowerIndex] : null;
   const flowers = availableFlowerIndices();
   $("#planter-title").textContent = "第 " + (index + 1) + " 塊土壤 · 挑選花種";
+  const readyToHarvest = Boolean(cell && transactions.length - cell.plantedAtCount >= 3);
   $("#planter-intro").textContent = currentFlower
-    ? "目前種著「" + currentFlower.flowerName + "」。同一種花只能種一株；改種其他花會讓原花種回到收藏。"
+    ? readyToHarvest
+      ? "「" + currentFlower.flowerName + "」已盛開，可以收成並收進花朵圖鑑。"
+      : "目前種著「" + currentFlower.flowerName + "」。每新增一筆記帳就會成長；記滿 3 筆後即可收成。"
     : "每種花只能種一株。選擇尚未種下的花種，就會立刻長在這塊土壤上。";
+  $("#harvest-selected-flower").hidden = !readyToHarvest;
   $("#planter-seed-grid").innerHTML = flowers.map(function(flowerIndex) {
     const flower = GARDEN_DESTINATIONS[flowerIndex];
     const selected = cell && cell.flowerIndex === flowerIndex;
     const plantedElsewhere = gardenPlot.findIndex(function(plot, plotIndex) { return plotIndex !== index && plot && plot.flowerIndex === flowerIndex; });
     const unavailable = plantedElsewhere !== -1;
-    const disabled = selected || unavailable;
-    const choiceMark = selected ? "已種下" : unavailable ? "已種在第 " + (plantedElsewhere + 1) + " 格" : currentFlower ? "換種" : "種下";
+    const mustHarvestFirst = readyToHarvest && !selected;
+    const disabled = selected || unavailable || mustHarvestFirst;
+    const choiceMark = selected ? "已種下" : mustHarvestFirst ? "先收成" : unavailable ? "已種在第 " + (plantedElsewhere + 1) + " 格" : currentFlower ? "換種" : "種下";
     return '<button class="planter-seed-option' + (selected ? " is-selected" : unavailable ? " is-unavailable" : "") + '" type="button" data-plant-flower="' + flowerIndex + '" style="--flower-color:' + flower.flowerColor + '"' + (disabled ? " disabled" : "") + '>' +
       '<span class="planter-flower-icon" aria-hidden="true">' + flower.flowerIcon + '</span><span><b>' + safe(flower.flowerName) + '</b><small>' + safe(flower.name) + '</small></span><span class="planter-choice-mark">' + choiceMark + '</span></button>';
   }).join("");
@@ -665,6 +719,31 @@ function closeFlowerPlanter() {
   document.body.classList.remove("has-adventure");
   const cell = $("[data-plot-cell=\"" + activePlotCell + "\"]");
   if (cell) cell.focus();
+}
+
+function completeFlowerHarvest(flowerIndex) {
+  const harvested = ledgerService.harvestGardenFlower(flowerIndex, todayISO);
+  if (!harvested) {
+    toast("這朵花尚未成熟，記滿 3 筆帳後就能收成。");
+    return;
+  }
+  gardenPlot = ledgerService.getGardenPlot();
+  gardenHarvests = ledgerService.getGardenHarvests();
+  const flower = GARDEN_DESTINATIONS[flowerIndex];
+  const harvestedFromPlanter = !$("#flower-planter-layer").hidden;
+  const harvestedCellIndex = activePlotCell;
+  if (harvestedFromPlanter) {
+    $("#flower-planter-layer").hidden = true;
+    document.body.classList.remove("has-adventure");
+  }
+  updateStorageStatus();
+  renderPersonalGarden();
+  renderFlowerCollection();
+  if (harvestedFromPlanter) {
+    const cell = $("[data-plot-cell=\"" + harvestedCellIndex + "\"]");
+    if (cell) cell.focus();
+  }
+  toast("「" + flower.flowerName + "」已收成，收進花朵圖鑑！");
 }
 
 function renderShortcuts() {
@@ -970,6 +1049,7 @@ async function setCurrentUser(user) {
   watchedCategory = ledgerService.getWatchedCategory();
   gardenAdventure = ledgerService.getGardenAdventure();
   gardenPlot = ledgerService.getGardenPlot();
+  gardenHarvests = ledgerService.getGardenHarvests();
   reportFilter = "";
   calendarDateFilter = "";
   let migrationNotice = "";
@@ -994,9 +1074,13 @@ async function setCurrentUser(user) {
         watchedCategory = ledgerService.getWatchedCategory();
         gardenAdventure = ledgerService.getGardenAdventure();
         gardenPlot = ledgerService.getGardenPlot();
+        gardenHarvests = ledgerService.getGardenHarvests();
         renderOverview();
         renderReport();
-        if (document.querySelector("#garden.active")) renderGardenMap();
+        if (document.querySelector("#garden.active")) {
+          renderGardenMap();
+          if (!$("#flower-collection-view").hidden) renderFlowerCollection();
+        }
       },
       onFirstCloudSync: function() {
         const candidates = listOtherLocalLedgers(currentUser.uid);
@@ -1029,6 +1113,7 @@ async function setCurrentUser(user) {
   watchedCategory = ledgerService.getWatchedCategory();
   gardenAdventure = ledgerService.getGardenAdventure();
   gardenPlot = ledgerService.getGardenPlot();
+  gardenHarvests = ledgerService.getGardenHarvests();
   renderSession();
   renderOverview();
   renderReport();
@@ -1144,6 +1229,7 @@ function deleteTransaction(id) {
   calendarDateFilter = "";
   renderOverview();
   renderReport();
+  if ($("#garden.active")) renderGardenMap();
   toast("已刪除這筆記帳");
 }
 
@@ -1168,6 +1254,7 @@ async function clearLocalAccountData() {
   watchedCategory = "";
   gardenAdventure = ledgerService.getGardenAdventure();
   gardenPlot = ledgerService.getGardenPlot();
+  gardenHarvests = ledgerService.getGardenHarvests();
   $("#garden-discovery-layer").hidden = true;
   $("#flower-planter-layer").hidden = true;
   document.body.classList.remove("has-adventure");
@@ -1346,7 +1433,8 @@ function initialize() {
       toast("每種花只能種一株，你已經種過這種花了。");
       return;
     }
-    const previousFlowerCount = new Set(gardenPlot.filter(Boolean).map(function(plot) { return plot.flowerIndex; })).size;
+    const previousFlowerCount = new Set(gardenPlot.filter(Boolean).map(function(plot) { return plot.flowerIndex; })
+      .concat(gardenHarvests.map(function(harvest) { return harvest.flowerIndex; }))).size;
     const previousLevel = getGardenLevel(previousFlowerCount).current.level;
     gardenPlot[activePlotCell] = { flowerIndex, plantedAtCount: transactions.length };
     if (!ledgerService.setGardenPlot(gardenPlot)) {
@@ -1361,7 +1449,9 @@ function initialize() {
     renderPersonalGarden();
     const plantedCell = $("[data-plot-cell=\"" + activePlotCell + "\"]");
     if (plantedCell) plantedCell.focus();
-    const farmLevel = getGardenLevel(new Set(gardenPlot.filter(Boolean).map(function(plot) { return plot.flowerIndex; })).size);
+    gardenHarvests = ledgerService.getGardenHarvests();
+    const farmLevel = getGardenLevel(new Set(gardenPlot.filter(Boolean).map(function(plot) { return plot.flowerIndex; })
+      .concat(gardenHarvests.map(function(harvest) { return harvest.flowerIndex; }))).size);
     if (farmLevel.current.level > previousLevel) {
       toast("花園升到 Lv." + farmLevel.current.level + "「" + farmLevel.current.title + "」，獲得「" + farmLevel.current.reward + "」。");
     } else if (farmLevel.next) {
@@ -1372,6 +1462,18 @@ function initialize() {
   });
   $("#exploration-tab").addEventListener("click", function() { setGardenMode("exploration", true); });
   $("#personal-garden-tab").addEventListener("click", function() { setGardenMode("personal", true); });
+  $("#flower-collection-tab").addEventListener("click", function() { setGardenMode("collection", true); });
+  $("#garden-harvest-notice-action").addEventListener("click", function() { setGardenMode("collection", true); });
+  $("#harvest-selected-flower").addEventListener("click", function() {
+    const cell = gardenPlot[activePlotCell];
+    if (cell) completeFlowerHarvest(cell.flowerIndex);
+  });
+  ["#flower-seed-grid", "#flower-collection-grid"].forEach(function(selector) {
+    $(selector).addEventListener("click", function(event) {
+      const button = event.target.closest("[data-harvest-flower]");
+      if (button) completeFlowerHarvest(Number(button.dataset.harvestFlower));
+    });
+  });
   document.addEventListener("keydown", function(event) {
     if (event.key !== "Escape") return;
     if (!$("#garden-discovery-layer").hidden) closeGardenDiscovery();
@@ -1504,6 +1606,7 @@ function initialize() {
     resetEntryForm();
     renderOverview();
     renderReport();
+    if ($("#garden.active")) renderGardenMap();
     const garden = $("#garden-hero");
     garden.classList.remove("growing");
     void garden.offsetWidth;

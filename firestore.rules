@@ -1,7 +1,7 @@
 // Prototype Firestore rules for the 花惹發 ledger.
 // All data is stored under users/{uid}/ and is private to that UID.
 // Transactions, category rules, budgets, garden dates, explored destinations,
-// and planted flowers use validated per-item documents. Small preferences and
+// planted flowers, and harvested flowers use validated per-item documents. Small preferences and
 // progress documents have strict field allowlists and bounded values.
 rules_version = '2';
 service cloud.firestore {
@@ -87,6 +87,15 @@ service cloud.firestore {
         data.plantedAtCount is int && data.plantedAtCount >= 0 && data.plantedAtCount <= 1000000;
     }
 
+    function isValidGardenHarvest(flowerId, data) {
+      return data.keys().hasAll(['flowerKey', 'harvestedAt', 'harvestCount']) &&
+        data.keys().hasOnly(['flowerKey', 'harvestedAt', 'harvestCount']) &&
+        data.flowerKey is string && data.flowerKey == flowerId &&
+        flowerId.matches('^(0|[1-9]|[1-4][0-9])$') &&
+        data.harvestedAt is string && data.harvestedAt.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.harvestCount is int && data.harvestCount >= 1 && data.harvestCount <= 1000000;
+    }
+
     function isValidPreferences(data) {
       return data.keys().hasAll(['watchedCategory']) && data.keys().hasOnly(['watchedCategory']) &&
         isShortString(data.watchedCategory, 0, 40);
@@ -145,6 +154,13 @@ service cloud.firestore {
       allow delete: if isDocOwner(userId);
       allow create: if isOwner(userId) && uidUnchanged(request.resource.data) && isValidGardenPlot(flowerId, request.resource.data);
       allow update: if isDocOwner(userId) && uidNotModified(request.resource.data) && isValidGardenPlot(flowerId, request.resource.data);
+    }
+
+    match /users/{userId}/gardenHarvests/{flowerId} {
+      allow read: if isOwner(userId);
+      allow delete: if isDocOwner(userId);
+      allow create: if isOwner(userId) && uidUnchanged(request.resource.data) && isValidGardenHarvest(flowerId, request.resource.data);
+      allow update: if isDocOwner(userId) && uidNotModified(request.resource.data) && isValidGardenHarvest(flowerId, request.resource.data);
     }
 
     match /users/{userId}/preferences/{preferencesId} {

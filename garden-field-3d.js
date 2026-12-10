@@ -1279,8 +1279,9 @@ export function createGardenField3D(container) {
       const stageNames = ["剛種下", "成長中", "花苞", "盛開"];
       const growth = flower ? Math.min(3, Math.max(0, transactionCount - cell.plantedAtCount)) : -1;
       item.button.classList.toggle("is-planted", Boolean(flower));
+      item.button.classList.toggle("is-ready-harvest", Boolean(flower && growth === 3));
       item.button.setAttribute("aria-label", flower
-        ? "第 " + (index + 1) + " 塊土壤，已種「" + flower.flowerName + "」，" + stageNames[growth] + "，點選查看或更換花種"
+        ? "第 " + (index + 1) + " 塊土壤，已種「" + flower.flowerName + "」，" + stageNames[growth] + (growth === 3 ? "，可以收成" : "") + "，點選查看或更換花種"
         : "第 " + (index + 1) + " 塊空土壤，點選花種即可種下");
       item.button.title = flower ? flower.flowerName + " · " + stageNames[growth] : "空土壤 · 點此種花";
     });

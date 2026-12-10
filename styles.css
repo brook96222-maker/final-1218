@@ -1138,6 +1138,43 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .flower-seed-card b, .flower-seed-card small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .flower-seed-card b { color: #59435f; font-size: 10.5px; }
 .flower-seed-card small { margin-top: 3px; color: #8c818e; font-size: 9.5px; }
+.flower-plot-hit.is-ready-harvest { border-color: rgba(255,248,214,.9); background: rgba(255,224,131,.18); box-shadow: 0 0 0 3px rgba(255,248,224,.16), inset 0 0 12px rgba(255,242,206,.4); }
+.flower-plot-hit.is-ready-harvest::after { position: absolute; top: 34px; left: 50%; padding: 3px 7px; transform: translateX(-50%); border: 1px solid rgba(255,255,255,.88); border-radius: 999px; background: #fffaf0; color: #725526; content: "可收成"; font-size: 9px; font-weight: 800; white-space: nowrap; box-shadow: 0 2px 7px rgba(45,35,16,.14); }
+.garden-harvest-notice { display: flex; align-items: center; gap: 11px; margin: 0 0 14px; padding: 11px 13px; border: 1px solid #ead39a; border-radius: 13px; background: linear-gradient(105deg, #fff8e7, #fffdfa); box-shadow: 0 5px 15px rgba(125,91,35,.08); }
+.garden-harvest-notice[hidden] { display: none; }
+.harvest-notice-icon { width: 38px; height: 38px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 12px; background: #fff0c8; font-size: 21px; }
+.garden-harvest-notice > div { min-width: 0; flex: 1; }
+.garden-harvest-notice b, .garden-harvest-notice small { display: block; }
+.garden-harvest-notice b { color: #614521; font-size: 12.5px; }
+.garden-harvest-notice small { margin-top: 3px; color: #8a775d; font-size: 10.5px; line-height: 1.45; }
+.garden-harvest-notice button { flex: 0 0 auto; min-height: 34px; padding: 0 11px; border-color: #ecdcae; color: #715526; }
+.seed-harvest-button { flex: 0 0 auto; min-height: 28px; padding: 0 9px; border: 1px solid #e9d394; border-radius: 9px; background: #fff8e7; color: #775c25; font-size: 10px; font-weight: 800; cursor: pointer; }
+.seed-harvest-button:hover, .seed-harvest-button:focus-visible { border-color: #c7a44c; background: #fff1c9; outline: 2px solid rgba(199,164,76,.25); outline-offset: 2px; }
+.flower-seed-card.is-ready-harvest { border-color: #ead39a; background: #fffdf7; }
+.flower-collection { margin: 0 0 14px; padding: 21px; background: linear-gradient(145deg, #fffdfa, #f8f5fa); }
+.collection-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; margin-bottom: 15px; }
+.collection-heading .eyebrow { margin: 0 0 5px; color: #96739f; font-size: 10.5px; font-weight: 800; letter-spacing: .14em; }
+.collection-heading h2 { margin: 0 0 5px; color: #43294b; font-size: 21px; }
+.collection-heading .muted { max-width: 500px; font-size: 12px; line-height: 1.6; }
+.collection-progress { display: grid; gap: 4px; flex: 0 0 auto; padding: 10px 13px; border: 1px solid #eadfee; border-radius: 13px; background: #fff; color: #8c7d8f; font-size: 10px; }
+.collection-progress b { color: #644a6d; font-size: 17px; }
+.flower-collection-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.flower-collection-card { min-width: 0; display: flex; align-items: center; gap: 8px; padding: 9px; border: 1px solid #ece5ed; border-radius: 13px; background: rgba(255,255,255,.88); }
+.flower-collection-card.is-harvested { border-color: #dcd0e7; background: linear-gradient(120deg, #fff, #f6eef9); }
+.flower-collection-card.is-ready-harvest { border-color: #e9d394; background: #fffdf6; }
+.flower-collection-card.is-locked { background: #f5f2f5; }
+.collection-flower-art { width: 39px; height: 39px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 12px; background: color-mix(in srgb, var(--flower-color) 16%, white); font-size: 21px; }
+.is-locked .collection-flower-art { background: #ebe7ec; color: #aea6b1; font-size: 23px; }
+.collection-flower-copy { min-width: 0; flex: 1; }
+.collection-flower-copy > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.collection-flower-copy small { color: #928692; font-size: 9px; }
+.collection-flower-copy b { margin-top: 2px; color: #59435f; font-size: 10.5px; }
+.collection-flower-copy span { margin-top: 3px; color: #8b818e; font-size: 9px; }
+.collection-check, .collection-lock { flex: 0 0 auto; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; }
+.collection-check { background: #eee5f1; color: #755282; font-size: 14px; font-weight: 800; }
+.collection-lock { font-size: 12px; }
+.planter-harvest-action { width: 100%; margin: 0 0 12px; }
+.planter-harvest-action[hidden] { display: none; }
 .journey-stop.is-hidden { border-style: dashed; background: rgba(248,245,248,.72); box-shadow: 0 5px 15px rgba(70,47,78,.055); filter: grayscale(.72); opacity: .72; }
 .journey-stop.is-hidden .journey-icon { background: #f0ebf1; color: #9c91a0; }
 .journey-stop.is-next.is-pending { border-color: #d3ad63; background: linear-gradient(125deg, #fffaf0, #fff); box-shadow: 0 0 0 3px rgba(211,173,99,.16), 0 10px 22px rgba(90,67,39,.1); }
@@ -1167,6 +1204,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @keyframes flower-bloom-in { 0% { transform: scale(.62) translateY(8px); opacity: .45; } 75% { transform: scale(1.08); } 100% { transform: scale(1); opacity: 1; } }
 @media (max-width: 880px) {
   .flower-seed-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .flower-collection-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 620px) {
   .garden-mode-tabs { margin: 11px 0; }
@@ -1183,6 +1221,15 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .flower-field-controls > span { padding: 6px 8px; font-size: 10.5px; }
   .flower-field-reset { min-height: 30px; padding: 0 9px; font-size: 10.5px; }
   .flower-seed-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .flower-collection-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .flower-collection { padding: 14px; }
+  .collection-heading { align-items: flex-start; }
+  .collection-heading h2 { font-size: 18px; }
+  .collection-progress { padding: 8px 10px; }
+  .collection-progress b { font-size: 14px; }
+  .garden-harvest-notice { align-items: flex-start; flex-wrap: wrap; }
+  .garden-harvest-notice > div { padding-top: 2px; }
+  .garden-harvest-notice button { margin-left: 49px; }
   .seed-inventory-heading { align-items: flex-start; flex-direction: column; gap: 5px; }
   .seed-inventory-heading > span { text-align: left; }
   .planter-seed-grid { grid-template-columns: 1fr; }
