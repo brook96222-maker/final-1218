@@ -1306,162 +1306,60 @@ body.has-adventure { overflow: hidden; }
   .farm-level-copy > small { overflow: visible; white-space: normal; line-height: 1.35; }
 }
 
-/* Improve readability for small interface text while preserving heading hierarchy. */
-:is(
-  .brand small,
-  .nav-caption,
-  .local-label b,
-  .local-label small,
-  .avatar,
-  .profile b,
-  .profile small,
-  .breadcrumb,
-  #today,
-  .primary, .secondary,
-  .eyebrow,
-  .muted,
-  .garden-kicker,
-  .garden-description,
-  .garden-stage-tag,
-  .garden-progress-label,
-  .garden-progress-label b,
-  .garden-week > small,
-  .farm-level-medallion small,
-  .farm-level-heading strong,
-  .farm-level-heading > span,
-  .farm-level-copy > small,
-  .farm-level-visit,
-  .summary > span,
-  .summary small,
-  .panel-title small,
-  .chip,
-  .week-label,
-  .chart-total,
-  .category-name,
-  .category-note,
-  .category-amount,
-  .category-amount small,
-  .link,
-  .wide-link,
-  .record-icon,
-  .record-name,
-  .record-meta, .record-date,
-  .record-amount,
-  .empty,
-  .type,
-  .field > span,
-  .input,
-  .suggestion small,
-  .suggestion b,
-  .suggestion em,
-  .suggestion-edit,
-  .entry-options summary,
-  .smart-entry > label,
-  .smart-row input,
-  .smart-row button,
-  #smart-feedback,
-  .form-actions small,
-  .error,
-  .shortcut > span:first-child,
-  .shortcut b,
-  .shortcut small,
-  .shortcut em,
-  .tip,
-  .month-picker,
-  .month-picker input,
-  .report-total small, .report-mini small,
-  .report-total span,
-  .insight-copy small,
-  .insight-copy strong,
-  .insight-copy p,
-  .insight-action,
-  .heat-legend,
-  .calendar-weekdays,
-  .calendar-day b,
-  .calendar-day small,
-  .calendar-clear,
-  .record-tools button,
-  .report-top,
-  .report-share,
-  .sub-row,
-  .toast,
-  .map-stat small,
-  .map-kicker,
-  .garden-map-toolbar p,
-  .map-month-picker,
-  .map-month-picker input,
-  .map-frontier,
-  .zone-copy b,
-  .zone-copy small,
-  .zone-count,
-  .map-progress-copy b,
-  .map-progress-copy small,
-  .garden-detail-heading .eyebrow,
-  .garden-detail-heading .muted,
-  .garden-detail-total small,
-  .garden-detail-total span,
-  .garden-detail-records .panel-title h2,
-  .map-empty b,
-  .map-empty small,
-  .garden-map-note,
-  .nav-button,
-  .top-actions .primary,
-  .farm-level-heading > span, .farm-level-copy > small,
-  .garden-map-heading .primary,
-  .map-stat b,
-  .auth-card > small,
-  .day-prompt b,
-  .day-prompt small,
-  .period-toggle button,
-  .report-period-text,
-  .demo-pill,
-  .account-identity small,
-  .settings-status,
-  .data-panel p, .data-panel li,
-  .danger-button,
-  .confirm-dialog p,
-  .confirm-text-label,
-  .confirm-check,
-  .garden-stage strong,
-  .summary:first-child .budget-meta small,
-  .budget-setup,
-  .budget-editor > label,
-  .budget-editor-row > span,
-  .budget-editor-row input,
-  .budget-editor-row button,
-  .budget-editor-actions button,
-  #budget-error,
-  .chart-total b,
-  .journey-index,
-  .journey-copy b,
-  .journey-copy small,
-  .journey-status,
-  .garden-category-heading p,
-  .garden-zone .zone-copy b,
-  .garden-zone .zone-count,
-  .report-pie-total small,
-  .report-pie-total b,
-  .garden-mode-tab,
-  .garden-mode-tab > span,
-  .personal-garden-heading .eyebrow,
-  .personal-garden-heading .muted,
-  .flower-garden-stats span,
-  .flower-garden-stats b,
-  .flower-plot-hit span,
-  .flower-field-controls > span,
-  .flower-field-reset,
-  .seed-inventory-heading h3,
-  .seed-inventory-heading p,
-  .seed-inventory-heading > span,
-  .flower-seed-card b,
-  .flower-seed-card small,
-  .discovery-seed-card b,
-  .discovery-seed-card small,
-  .planter-seed-option b,
-  .planter-seed-option small,
-  .planter-choice-mark,
-  .adventure-topline,
-  .adventure-intro,
-  .adventure-result,
-  .adventure-actions .secondary
-) { font-size: 16px !important; }
+/* Compact phone layout: restore component-sized type and trim repeated spacing. */
+@media (max-width: 620px) {
+  body { min-width: 0; font-size: 14px; }
+  .auth-view { padding: 14px; }
+  .auth-card { gap: 9px; padding: 25px 19px; border-radius: 16px; }
+  .auth-card .brand-icon { width: 44px; height: 44px; }
+  .auth-card h1 { font-size: 21px; }
+  .auth-card .muted { font-size: 12.5px; }
+  .google-sign-in, .line-sign-in { min-height: 44px; padding-inline: 12px; font-size: 13.5px; }
+  .google-sign-in svg { width: 17px; height: 17px; }
+  .sidebar { gap: 7px; padding: 9px 9px 7px; }
+  .brand-icon { width: 31px; height: 31px; }
+  .brand b { font-size: 14px; }
+  .brand small { font-size: 9px; }
+  .nav { gap: 3px; }
+  .nav-button { min-height: 43px; padding: 4px 1px; font-size: 9.5px; }
+  .nav-button span { font-size: 13px; }
+  .main { padding: 12px 9px 18px; }
+  .topbar { gap: 6px; margin-bottom: 12px; padding-bottom: 8px; }
+  .breadcrumb { font-size: 10.5px; }
+  .top-actions .primary { min-height: 32px; padding-inline: 8px; font-size: 10.5px; }
+  .primary, .secondary { min-height: 36px; }
+  .heading h1, .garden-map-heading h1 { font-size: 20px; }
+  .garden-copy h1 { font-size: 21px; }
+  .garden-description { font-size: 12px; }
+  .summary-grid { gap: 6px; }
+  .summary, .summary:first-child { min-height: 76px; padding: 9px; }
+  .summary strong { font-size: 18px; }
+  .summary > span { font-size: 10.5px; }
+  .summary small { font-size: 9.5px; }
+  .panel { padding: 11px; }
+  .entry-panel { padding: 12px; }
+  .report-total, .report-mini { min-height: 74px; padding: 9px; }
+  .report-total strong { font-size: 18px; }
+  .report-mini strong { font-size: 13px; }
+  .garden-map-toolbar { padding: 11px 10px 9px; }
+  .map-stat { padding: 7px; }
+  .map-stat b { font-size: 12px; }
+  .garden-world { min-height: 520px; }
+  .garden-mode-tabs { gap: 3px; padding: 3px; }
+  .garden-mode-tab { min-width: 0; min-height: 39px; flex: 1 1 0; gap: 2px; padding: 3px 1px; font-size: 9.5px; line-height: 1.1; white-space: normal; }
+  .garden-mode-tab > span { padding: 2px 4px; font-size: 8.5px; white-space: nowrap; }
+  .personal-flower-garden, .flower-collection { padding: 11px; }
+  .personal-garden-heading { gap: 8px; margin-bottom: 10px; }
+  .personal-garden-heading h2, .collection-heading h2 { font-size: 16px; }
+  .personal-garden-heading .muted { font-size: 11px; line-height: 1.45; }
+  .flower-garden-stats span { padding: 6px; font-size: 8.5px; }
+  .flower-garden-stats b { font-size: 11px; }
+  .flower-bed-scene { height: min(58vh, 430px); min-height: 350px; }
+  .garden-journey { grid-template-rows: repeat(50, 80px); padding-block: 13px; }
+}
+
+@media (max-width: 380px) {
+  .main { padding-right: 8px; padding-left: 8px; }
+  .garden-mode-tab { font-size: 9px; }
+  .garden-map-stats { gap: 4px; }
+}
