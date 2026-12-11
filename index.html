@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Serif+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=push-reminders-v1">
+  <link rel="stylesheet" href="styles.css?v=push-reminders-meals-v1">
 </head>
 <body>
   <section id="auth-view" class="auth-view" aria-labelledby="auth-title">
@@ -214,13 +214,15 @@
             <button class="danger-button" id="delete-account" type="button">清除帳本資料</button>
           </section>
           <section class="panel notification-panel">
-            <div class="panel-title"><div><h2>每日記帳推播</h2><small>即使關閉網站，也能收到提醒</small></div><span class="privacy-icon" aria-hidden="true">♧</span></div>
-            <p class="notification-copy">設定每天提醒時間。若當天已經記過帳，就不會再推播。提醒會送到目前這台裝置，並依裝置時區發送。</p>
+            <div class="panel-title"><div><h2>三餐飯後記帳推播</h2><small>即使關閉網站，也能收到提醒</small></div><span class="privacy-icon" aria-hidden="true">♧</span></div>
+            <p class="notification-copy">設定早餐、午餐和晚餐後的提醒時間。已記下的餐點不會再提醒；其他尚未記帳的餐點仍會提醒。時間依裝置時區發送。</p>
             <form id="push-reminder-form" class="push-reminder-form">
-              <label class="field" for="push-reminder-time"><span>每日提醒時間</span><input id="push-reminder-time" class="input" type="time" value="20:00" required></label>
-              <div class="push-reminder-actions"><button class="primary" id="enable-push-reminder" type="submit">開啟每日推播</button><button class="secondary" id="disable-push-reminder" type="button" hidden>關閉推播</button></div>
+              <label class="field" for="push-breakfast-time"><span>早餐後</span><input id="push-breakfast-time" class="input" type="time" value="09:00" required></label>
+              <label class="field" for="push-lunch-time"><span>午餐後</span><input id="push-lunch-time" class="input" type="time" value="13:30" required></label>
+              <label class="field" for="push-dinner-time"><span>晚餐後</span><input id="push-dinner-time" class="input" type="time" value="19:30" required></label>
+              <div class="push-reminder-actions"><button class="primary" id="enable-push-reminder" type="submit">開啟三餐推播</button><button class="secondary" id="disable-push-reminder" type="button" hidden>關閉推播</button></div>
             </form>
-            <p class="push-reminder-status" id="push-reminder-status" role="status" aria-live="polite">登入後可設定每日記帳提醒。</p>
+            <p class="push-reminder-status" id="push-reminder-status" role="status" aria-live="polite">登入後可設定三餐飯後提醒。</p>
             <small class="push-reminder-note">首次開啟時，瀏覽器會詢問通知權限。請允許通知，並確認裝置未開啟勿擾模式。</small>
           </section>
         </div>
@@ -360,6 +362,6 @@
     <div class="dialog-actions"><button class="secondary" id="cancel-delete-account" type="button">取消</button><button class="danger-button" id="confirm-delete-account" type="button" disabled>確認清除</button></div>
   </dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="app.js?v=push-reminders-copy-v2"></script>
+  <script type="module" src="app.js?v=push-reminders-meals-v1"></script>
 </body>
 </html>

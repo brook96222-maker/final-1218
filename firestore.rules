@@ -108,14 +108,20 @@ service cloud.firestore {
     }
 
     function isValidNotificationSubscription(data) {
-      return data.keys().hasAll(['endpoint', 'p256dh', 'auth', 'reminderTime', 'timezone', 'enabled', 'lastSentDate']) &&
-        data.keys().hasOnly(['endpoint', 'p256dh', 'auth', 'reminderTime', 'timezone', 'enabled', 'lastSentDate']) &&
+      return data.keys().hasAll(['endpoint', 'p256dh', 'auth', 'breakfastTime', 'lunchTime', 'dinnerTime', 'timezone', 'enabled', 'breakfastSentDate', 'lunchSentDate', 'dinnerSentDate']) &&
+        data.keys().hasOnly(['endpoint', 'p256dh', 'auth', 'breakfastTime', 'lunchTime', 'dinnerTime', 'timezone', 'enabled', 'breakfastSentDate', 'lunchSentDate', 'dinnerSentDate']) &&
         isShortString(data.endpoint, 20, 2000) && data.endpoint.matches('^https://.*') &&
         isShortString(data.p256dh, 40, 200) && isShortString(data.auth, 16, 100) &&
-        data.reminderTime is string && data.reminderTime.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$') &&
+        data.breakfastTime is string && data.breakfastTime.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$') &&
+        data.lunchTime is string && data.lunchTime.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$') &&
+        data.dinnerTime is string && data.dinnerTime.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$') &&
         isShortString(data.timezone, 1, 80) && data.enabled is bool &&
-        isShortString(data.lastSentDate, 0, 10) &&
-        (data.lastSentDate == '' || data.lastSentDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'));
+        isShortString(data.breakfastSentDate, 0, 10) &&
+        (data.breakfastSentDate == '' || data.breakfastSentDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')) &&
+        isShortString(data.lunchSentDate, 0, 10) &&
+        (data.lunchSentDate == '' || data.lunchSentDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')) &&
+        isShortString(data.dinnerSentDate, 0, 10) &&
+        (data.dinnerSentDate == '' || data.dinnerSentDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'));
     }
 
     match /users/{userId}/transactions/{transactionId} {
@@ -191,11 +197,13 @@ service cloud.firestore {
     match /users/{userId}/notificationSubscriptions/{deviceId} {
       allow read, delete: if isOwner(userId);
       allow create: if isOwner(userId) && deviceId.matches('^[A-Za-z0-9-]{20,64}$') &&
-        isValidNotificationSubscription(request.resource.data) && request.resource.data.lastSentDate == '';
-      // Only the trusted scheduled sender can change lastSentDate (Admin SDK bypasses these rules).
+        isValidNotificationSubscription(request.resource.data);
+      // Only the trusted scheduled sender can change the sent dates (Admin SDK bypasses these rules).
       allow update: if isOwner(userId) && deviceId.matches('^[A-Za-z0-9-]{20,64}$') &&
         isValidNotificationSubscription(request.resource.data) &&
-        request.resource.data.lastSentDate == resource.data.lastSentDate;
+        request.resource.data.breakfastSentDate == resource.data.breakfastSentDate &&
+        request.resource.data.lunchSentDate == resource.data.lunchSentDate &&
+        request.resource.data.dinnerSentDate == resource.data.dinnerSentDate;
     }
 
     match /{document=**} {

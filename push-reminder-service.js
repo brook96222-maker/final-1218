@@ -18,16 +18,22 @@ function getDeviceId() {
   return id;
 }
 
-function subscriptionData(subscription, time, previousLastSentDate = "") {
+const MEAL_KEYS = ["breakfast", "lunch", "dinner"];
+
+function subscriptionData(subscription, times, previous = {}) {
   const value = subscription.toJSON();
   return {
     endpoint: value.endpoint,
     p256dh: value.keys.p256dh,
     auth: value.keys.auth,
-    reminderTime: time,
+    breakfastTime: times.breakfast,
+    lunchTime: times.lunch,
+    dinnerTime: times.dinner,
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Taipei",
     enabled: true,
-    lastSentDate: previousLastSentDate
+    breakfastSentDate: previous.breakfastSentDate || previous.lastSentDate || "",
+    lunchSentDate: previous.lunchSentDate || previous.lastSentDate || "",
+    dinnerSentDate: previous.dinnerSentDate || previous.lastSentDate || ""
   };
 }
 
@@ -64,12 +70,15 @@ export async function createPushReminderService(userId) {
       const snapshot = await firestoreSdk.getDoc(deviceRef);
       return snapshot.exists() ? snapshot.data() : null;
     },
-    enable: async function(time) {
-      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) throw new Error("請選擇有效的提醒時間。 ");
+    enable: async function(times) {
+      if (!times || MEAL_KEYS.some((key) => !/^([01]\d|2[0-3]):[0-5]\d$/.test(times[key] || ""))) {
+        throw new Error("請為早餐、午餐和晚餐選擇有效的提醒時間。 ");
+      }
       const subscription = await registration();
       const existing = await firestoreSdk.getDoc(deviceRef);
       const previous = existing.exists() ? existing.data() : {};
-      await firestoreSdk.setDoc(deviceRef, subscriptionData(subscription, time, previous.lastSentDate || ""));
+      if (existing.exists() && !previous.breakfastTime) await firestoreSdk.deleteDoc(deviceRef);
+      await firestoreSdk.setDoc(deviceRef, subscriptionData(subscription, times, previous));
       return true;
     },
     disable: async function() {
