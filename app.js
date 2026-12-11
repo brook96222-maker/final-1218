@@ -298,22 +298,9 @@ function renderBudgetSummary(expense) {
     return;
   }
 
-  const percentUsed = Math.round(expense / budget * 100);
-  const percentRemaining = Math.min(100, Math.max(0, Math.round((budget - expense) / budget * 100)));
-  const fillPercent = percentRemaining;
   const remaining = budget - expense;
-  const daysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
-  const daysLeft = Math.max(1, daysInMonth - today.getDate() + 1);
-  const note = remaining < 0
-    ? "超出 " + formatMoney(Math.abs(remaining))
-    : remaining === 0
-      ? "本月預算已用完"
-      : "剩餘 " + formatMoney(remaining) + " · 約 " + formatMoney(Math.floor(remaining / daysLeft)) + "/日";
-  const tone = percentRemaining === 0 ? "is-over" : percentRemaining <= 10 ? "is-alert" : percentRemaining <= 25 ? "is-near" : "";
-  const ariaText = percentRemaining + "% 預算剩餘，" + percentUsed + "% 已使用，" + note;
-  summary.innerHTML = '<div class="budget-meter ' + tone + '">' +
-    '<div class="budget-meter-track" role="progressbar" aria-label="本月支出預算剩餘比例" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + fillPercent + '" aria-valuetext="' + safe(ariaText) + '"><span style="width:' + fillPercent + '%"></span></div>' +
-    '<div class="budget-meta"><small>' + safe(note) + '</small><small>' + percentRemaining + '% 剩餘 · 預算 ' + formatMoney(budget) + '</small></div></div>' +
+  const remainingLabel = remaining < 0 ? "已超出 " + formatMoney(Math.abs(remaining)) : "剩餘 " + formatMoney(remaining);
+  summary.innerHTML = '<div class="budget-meta"><small>' + safe(remainingLabel) + '</small></div>' +
     '<button class="budget-setup" id="budget-edit" type="button">調整</button>';
 }
 
@@ -463,7 +450,7 @@ function renderGardenJourney(progress) {
       '<g fill="#647e57" opacity=".55"><circle cx="86" cy="172" r="42"/><circle cx="132" cy="164" r="31"/><circle cx="885" cy="155" r="48"/><circle cx="938" cy="178" r="32"/><circle cx="80" cy="761" r="36"/><circle cx="922" cy="744" r="43"/></g>' +
       '<g fill="' + region.flower + '" opacity=".76"><circle cx="185" cy="262" r="9"/><circle cx="220" cy="278" r="7"/><circle cx="802" cy="244" r="10"/><circle cx="842" cy="271" r="7"/><circle cx="169" cy="644" r="8"/><circle cx="782" cy="682" r="9"/><circle cx="854" cy="655" r="7"/></g>' +
       '<g fill="none" stroke="#8a6b94" stroke-width="5" stroke-dasharray="3 13" opacity=".48"><path d="M55 891c196-92 246 40 431-24s291-73 474 4"/></g>' +
-      '<text x="500" y="88" text-anchor="middle" fill="#786c87" font-size="27" font-weight="700" letter-spacing="5" opacity=".58">' + region.title + '</text>' +
+      '<text x="500" y="88" text-anchor="middle" fill="#786c87" font-size="29" font-weight="700" letter-spacing="5" opacity=".58">' + region.title + '</text>' +
       '</g>';
   }).join("");
   $("#journey-art").innerHTML = scenery + extensionScenery + '<path class="journey-trail-base" d="' + path + '"/><path class="journey-trail-progress" pathLength="100" stroke-dasharray="' + progress.routeProgress + ' 100" d="' + path + '"/><path class="journey-trail-stitches" d="' + path + '"/>';
