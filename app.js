@@ -6,6 +6,7 @@ import { shouldShowTodayPrompt } from "./today-prompt.js?v=today-prompt-v1";
 import { createGardenField3D } from "./garden-field-3d.js?v=garden-days-v1";
 import { getGardenLevel } from "./garden-levels.js?v=farm-levels-2";
 import { CATEGORIES, classifyEntry } from "./ledger-classifier.js?v=category-import-2";
+import { createPushReminderService } from "./push-reminder-service.js?v=push-reminders-v1";
 
 const COLORS = { "伙食費": "#ff7968", "娛樂": "#8b5de5", "日常用品": "#ffb84d", "交通": "#40a8e8", "其他": "#db62aa" };
 const CATEGORY_ORDER = ["伙食費", "娛樂", "日常用品", "交通", "其他"];
@@ -32,6 +33,7 @@ let signInPending = "";
 let sessionAuthorized = false;
 let restoredFirebaseSession = false;
 let currentUser = null;
+let pushReminderService = null;
 let transactions = ledgerService.getTransactions();
 let entryType = "expense";
 let reportFilter = "";
@@ -1040,6 +1042,7 @@ function showAuthError(error) {
 
 async function setCurrentUser(user) {
   const epoch = ++ledgerSyncEpoch;
+  pushReminderService = null;
   if (ledgerService && typeof ledgerService.dispose === "function") ledgerService.dispose();
   sessionAuthorized = Boolean(user);
   restoredFirebaseSession = false;
@@ -1128,8 +1131,40 @@ async function setCurrentUser(user) {
   renderSession();
   renderOverview();
   renderReport();
+  void initializePushReminderPanel(epoch);
   go("overview");
   if (migrationNotice) toast(migrationNotice);
+}
+
+function setPushReminderStatus(message, enabled = false) {
+  const status = $("#push-reminder-status");
+  if (status) status.textContent = message;
+  const enableButton = $("#enable-push-reminder");
+  const disableButton = $("#disable-push-reminder");
+  if (enableButton) enableButton.textContent = enabled ? "儲存提醒時間" : "開啟每日推播";
+  if (disableButton) disableButton.hidden = !enabled;
+}
+
+async function initializePushReminderPanel(epoch) {
+  if (!currentUser) {
+    setPushReminderStatus("登入後可設定每日記帳提醒。");
+    return;
+  }
+  setPushReminderStatus("正在載入提醒設定…");
+  try {
+    const service = await createPushReminderService(currentUser.uid);
+    const settings = await service.getSettings();
+    if (epoch !== ledgerSyncEpoch) return;
+    pushReminderService = service;
+    if (settings && settings.enabled) {
+      $("#push-reminder-time").value = settings.reminderTime || "20:00";
+      setPushReminderStatus("這台裝置已訂閱每日推播，提醒時間為 " + (settings.reminderTime || "20:00") + "。", true);
+    } else {
+      setPushReminderStatus("尚未開啟。設定時間並允許瀏覽器通知，即可在網站關閉時收到提醒。");
+    }
+  } catch (_) {
+    if (epoch === ledgerSyncEpoch) setPushReminderStatus("目前無法讀取提醒設定；請檢查網路或 Firestore Rules 設定。");
+  }
 }
 
 async function initializeFirebaseAuth() {
@@ -1524,6 +1559,39 @@ function initialize() {
     firebaseAuth.signOut().catch(function(error) {
       toast(getFirebaseAuthErrorMessage(error));
     });
+  });
+  $("#push-reminder-form").addEventListener("submit", async function(event) {
+    event.preventDefault();
+    if (!pushReminderService) {
+      setPushReminderStatus("提醒服務尚未載入完成，請稍後再試。");
+      return;
+    }
+    const button = $("#enable-push-reminder");
+    button.disabled = true;
+    setPushReminderStatus("正在向瀏覽器要求通知權限並儲存設定…");
+    try {
+      await pushReminderService.enable($("#push-reminder-time").value);
+      setPushReminderStatus("每日推播已開啟，時間為 " + $("#push-reminder-time").value + "。若尚未完成 GitHub 發送端設定，通知將在設定完成後開始送達。", true);
+      toast("每日記帳推播設定已儲存");
+    } catch (error) {
+      setPushReminderStatus(error && error.message ? error.message : "推播設定未能儲存，請稍後再試。");
+    } finally {
+      button.disabled = false;
+    }
+  });
+  $("#disable-push-reminder").addEventListener("click", async function() {
+    if (!pushReminderService) return;
+    const button = $("#disable-push-reminder");
+    button.disabled = true;
+    try {
+      await pushReminderService.disable();
+      setPushReminderStatus("每日推播已關閉。");
+      toast("已關閉每日記帳推播");
+    } catch (error) {
+      setPushReminderStatus(error && error.message ? error.message : "目前無法關閉提醒，請稍後再試。", true);
+    } finally {
+      button.disabled = false;
+    }
   });
   $("#google-sign-in").addEventListener("click", function() { handleProviderSignIn("Google"); });
   $("#line-sign-in").addEventListener("click", function() { handleProviderSignIn("LINE"); });

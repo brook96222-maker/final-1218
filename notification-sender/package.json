@@ -1,0 +1,11 @@
+{
+  "name": "huarefa-push-reminder-sender",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Scheduled sender for opt-in Huarefa ledger reminders",
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "firebase-admin": "^13.0.2",
+    "web-push": "^3.6.7"
+  }
+}

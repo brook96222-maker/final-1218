@@ -138,6 +138,7 @@ export async function createFirebaseLedgerService({ userId, localService, onStat
     ["preferences", firestoreSdk.doc(db, "users", userId, "preferences", "main")],
     ["ledgerMeta", firestoreSdk.doc(db, "users", userId, "ledgerMeta", "main")]
   ]);
+  const notificationCollectionRef = firestoreSdk.collection(db, "users", userId, "notificationSubscriptions");
   let syncState = "loading";
   let syncWarning = "";
   let clearRequested = false;
@@ -228,8 +229,10 @@ export async function createFirebaseLedgerService({ userId, localService, onStat
 
   async function clearRemoteData() {
     const snapshots = await Promise.all(COLLECTION_NAMES.map((name) => firestoreSdk.getDocs(collectionRefs.get(name))));
+    const notificationSnapshot = await firestoreSdk.getDocs(notificationCollectionRef);
     const operations = [];
     snapshots.forEach((snapshot) => snapshot.docs.forEach((item) => operations.push({ kind: "delete", ref: item.ref })));
+    notificationSnapshot.docs.forEach((item) => operations.push({ kind: "delete", ref: item.ref }));
     singleRefs.forEach((ref) => operations.push({ kind: "delete", ref }));
     await commitWrites(operations);
     knownCollections = new Map(COLLECTION_NAMES.map((name) => [name, new Map()]));

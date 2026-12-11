@@ -19,6 +19,7 @@
 - 花園地圖依不同記帳日成長，前五個開放門檻為 1、3、7、14、30 日；同一天多筆只算一天。我的花園提供 36 個種植位置，每種花只能種一次。
 - 農場等級依不同花種數量提升，並在 3D 農地開放裝飾。
 - 支援減少動態效果設定、鍵盤焦點提示及手機版版面。
+- 每日記帳推播可在帳號設定中開啟；選定裝置時區和時間後，若當天尚無記帳，會由 GitHub Actions 定時發送瀏覽器 Web Push。通知訂閱依登入者分開存放於 Firestore。
 
 ## Firebase 設定
 
@@ -41,6 +42,7 @@ users/{uid}/gardenExplored/{destinationIndex}
 users/{uid}/gardenPlots/{flowerIndex}
 users/{uid}/preferences/main
 users/{uid}/ledgerMeta/main
+users/{uid}/notificationSubscriptions/{deviceId}
 ```
 
 `firestore.rules` 使用預設拒絕，只允許已登入使用者存取自己的 UID 路徑，並驗證各文件欄位、型別與範圍。這是目前應用程式的原型規則；正式公開前仍應檢查規則測試結果和資料模型。
@@ -52,6 +54,19 @@ users/{uid}/ledgerMeta/main
 - `firebase-core.js`：共用 Firebase SDK 初始化。
 - `firebase-ledger-service.js`：Firestore 讀寫、首次遷移、即時更新與同步狀態。
 - `mock-ledger-service.js`：本機資料驗證、備援儲存與舊資料匯入。
+- `push-reminder-service.js`、`push-service-worker.js`：管理裝置推播訂閱與顯示通知。
+- `notification-sender/`、`.github/workflows/daily-ledger-reminders.yml`：每五分鐘檢查到期提醒；若當天已有記帳就略過。
+
+## 推播發送端設定
+
+瀏覽器推播不需要付費 Firebase Functions；排程由公開 GitHub 儲存庫的 GitHub Actions 執行。第一次啟用前需完成一次性設定：
+
+1. 將 `firestore.rules` 發布至 Firebase 專案 `final-cd895`，否則訂閱文件無法寫入。
+2. 在 Firebase 專案建立具備 Firestore 存取權的服務帳號，下載 JSON 金鑰。
+3. 在 GitHub 儲存庫 `Settings → Secrets and variables → Actions` 新增 `FIREBASE_SERVICE_ACCOUNT_JSON`（完整 JSON 內容）及 `VAPID_PRIVATE_KEY`（私鑰內容）。VAPID 公鑰已放在 `firebase-config.js` 與發送程式中；私鑰檔只保存在專案外的本機 `push-vapid-private.txt`，不可提交至 Git。
+4. 到 GitHub `Actions` 手動執行一次 `Daily ledger reminders`，確認工作成功；之後會每五分鐘自動檢查。
+
+GitHub Actions 在憑證尚未設定前會略過發送。瀏覽器端開啟訂閱後，只有完成上述發送端設定與 Firestore Rules 發布，提醒才會實際送達。推播依瀏覽器與作業系統的通知權限、網路及省電設定而定。
 
 ## 執行與驗證
 

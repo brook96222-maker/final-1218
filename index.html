@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Serif+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=compact-mobile-v1">
+  <link rel="stylesheet" href="styles.css?v=push-reminders-v1">
 </head>
 <body>
   <section id="auth-view" class="auth-view" aria-labelledby="auth-title">
@@ -209,9 +209,19 @@
           </section>
           <section class="panel data-panel">
             <div class="panel-title"><div><h2>資料與隱私</h2><small>登入帳號專屬的 Firestore</small></div><span class="privacy-icon" aria-hidden="true">⌂</span></div>
-            <p>收支、分類偏好、預算與花園資料會保存在這個 Firebase 帳號專屬的 Firestore，並保留一份瀏覽器本機副本，方便離線時暫存。</p>
+            <p>收支、分類偏好、預算、花園進度與推播訂閱會保存在這個 Firebase 帳號專屬的 Firestore，並保留一份瀏覽器本機副本，方便離線時暫存。</p>
             <ul><li>每個登入帳號只會讀寫自己的帳本資料。</li><li>清除帳本會刪除 Firestore 與目前瀏覽器的帳本資料，不會刪除 Google、LINE 或 Firebase 帳號。</li></ul>
             <button class="danger-button" id="delete-account" type="button">清除帳本資料</button>
+          </section>
+          <section class="panel notification-panel">
+            <div class="panel-title"><div><h2>每日記帳推播</h2><small>即使關閉網站，也能收到提醒</small></div><span class="privacy-icon" aria-hidden="true">♧</span></div>
+            <p class="notification-copy">設定每天提醒時間。若當天已經記過帳，就不會再推播。提醒會送到目前這台裝置，並依裝置時區發送。</p>
+            <form id="push-reminder-form" class="push-reminder-form">
+              <label class="field" for="push-reminder-time"><span>每日提醒時間</span><input id="push-reminder-time" class="input" type="time" value="20:00" required></label>
+              <div class="push-reminder-actions"><button class="primary" id="enable-push-reminder" type="submit">開啟每日推播</button><button class="secondary" id="disable-push-reminder" type="button" hidden>關閉推播</button></div>
+            </form>
+            <p class="push-reminder-status" id="push-reminder-status" role="status" aria-live="polite">登入後可設定每日記帳提醒。</p>
+            <small class="push-reminder-note">首次開啟時，瀏覽器會詢問通知權限。請允許通知，並確認裝置未開啟勿擾模式。</small>
           </section>
         </div>
       </section>
@@ -343,13 +353,13 @@
   <dialog class="confirm-dialog" id="delete-account-dialog" aria-labelledby="delete-dialog-title">
     <div class="dialog-icon" aria-hidden="true">!</div>
     <h2 id="delete-dialog-title">清除這個帳號的帳本資料？</h2>
-    <p>這會清除這個帳號在 Firestore 與目前瀏覽器中的收支、分類偏好、預算和花園紀錄。這不會刪除 Google、LINE 或 Firebase 帳號。這個操作無法復原。</p>
+    <p>這會清除這個帳號在 Firestore 與目前瀏覽器中的收支、分類偏好、預算、花園紀錄和推播訂閱。這不會刪除 Google、LINE 或 Firebase 帳號。這個操作無法復原。</p>
     <label class="confirm-text-label" for="delete-confirm-input">請輸入「刪除」以繼續</label>
     <input id="delete-confirm-input" class="input" type="text" autocomplete="off">
     <label class="confirm-check"><input id="delete-confirm-check" type="checkbox"> 我了解這會清除雲端與本機的帳本資料。</label>
     <div class="dialog-actions"><button class="secondary" id="cancel-delete-account" type="button">取消</button><button class="danger-button" id="confirm-delete-account" type="button" disabled>確認清除</button></div>
   </dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="app.js?v=today-prompt-garden-days-v1"></script>
+  <script type="module" src="app.js?v=push-reminders-v1"></script>
 </body>
 </html>
