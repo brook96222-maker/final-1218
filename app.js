@@ -463,7 +463,7 @@ function renderGardenJourney(progress) {
       '<g fill="#647e57" opacity=".55"><circle cx="86" cy="172" r="42"/><circle cx="132" cy="164" r="31"/><circle cx="885" cy="155" r="48"/><circle cx="938" cy="178" r="32"/><circle cx="80" cy="761" r="36"/><circle cx="922" cy="744" r="43"/></g>' +
       '<g fill="' + region.flower + '" opacity=".76"><circle cx="185" cy="262" r="9"/><circle cx="220" cy="278" r="7"/><circle cx="802" cy="244" r="10"/><circle cx="842" cy="271" r="7"/><circle cx="169" cy="644" r="8"/><circle cx="782" cy="682" r="9"/><circle cx="854" cy="655" r="7"/></g>' +
       '<g fill="none" stroke="#8a6b94" stroke-width="5" stroke-dasharray="3 13" opacity=".48"><path d="M55 891c196-92 246 40 431-24s291-73 474 4"/></g>' +
-      '<text x="500" y="88" text-anchor="middle" fill="#786c87" font-size="25" font-weight="700" letter-spacing="5" opacity=".58">' + region.title + '</text>' +
+      '<text x="500" y="88" text-anchor="middle" fill="#786c87" font-size="27" font-weight="700" letter-spacing="5" opacity=".58">' + region.title + '</text>' +
       '</g>';
   }).join("");
   $("#journey-art").innerHTML = scenery + extensionScenery + '<path class="journey-trail-base" d="' + path + '"/><path class="journey-trail-progress" pathLength="100" stroke-dasharray="' + progress.routeProgress + ' 100" d="' + path + '"/><path class="journey-trail-stitches" d="' + path + '"/>';
