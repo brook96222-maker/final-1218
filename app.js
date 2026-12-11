@@ -507,7 +507,7 @@ function renderGardenMap() {
   $("#map-active-zones").textContent = expansion.unlockedCount + " / " + expansion.total + " 區";
   $("#map-month-label").textContent = monthName + "支出";
   $("#map-month-expense").textContent = formatMoney(monthTotals.expense);
-  $("#map-expansion-copy").textContent = "地圖依不同記帳日逐步開放；前五個門檻為 1、3、7、14、30 日，同日多筆只算一天。";
+  $("#map-expansion-copy").textContent = "繼續記帳，探索新的花園區域。";
   const nextMessage = expansion.waitingForConfirmation
     ? "下一站已開放：點選「" + expansion.next.name + "」，找找「" + expansion.next.flowerName + "」。"
     : expansion.next
