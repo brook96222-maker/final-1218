@@ -289,8 +289,9 @@ function renderBudgetSummary(expense) {
     return;
   }
 
-  const percent = Math.round(expense / budget * 100);
-  const fillPercent = Math.min(100, Math.max(0, percent));
+  const percentUsed = Math.round(expense / budget * 100);
+  const percentRemaining = Math.min(100, Math.max(0, Math.round((budget - expense) / budget * 100)));
+  const fillPercent = percentRemaining;
   const remaining = budget - expense;
   const daysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
   const daysLeft = Math.max(1, daysInMonth - today.getDate() + 1);
@@ -299,11 +300,11 @@ function renderBudgetSummary(expense) {
     : remaining === 0
       ? "本月預算已用完"
       : "剩餘 " + formatMoney(remaining) + " · 約 " + formatMoney(Math.floor(remaining / daysLeft)) + "/日";
-  const tone = percent >= 100 ? "is-over" : percent >= 90 ? "is-alert" : percent >= 75 ? "is-near" : "";
-  const ariaText = percent + "% 已使用，" + note;
+  const tone = percentRemaining === 0 ? "is-over" : percentRemaining <= 10 ? "is-alert" : percentRemaining <= 25 ? "is-near" : "";
+  const ariaText = percentRemaining + "% 預算剩餘，" + percentUsed + "% 已使用，" + note;
   summary.innerHTML = '<div class="budget-meter ' + tone + '">' +
-    '<div class="budget-meter-track" role="progressbar" aria-label="本月支出預算使用率" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + fillPercent + '" aria-valuetext="' + safe(ariaText) + '"><span style="width:' + fillPercent + '%"></span></div>' +
-    '<div class="budget-meta"><small>' + safe(note) + '</small><small>' + percent + '% · 預算 ' + formatMoney(budget) + '</small></div></div>' +
+    '<div class="budget-meter-track" role="progressbar" aria-label="本月支出預算剩餘比例" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + fillPercent + '" aria-valuetext="' + safe(ariaText) + '"><span style="width:' + fillPercent + '%"></span></div>' +
+    '<div class="budget-meta"><small>' + safe(note) + '</small><small>' + percentRemaining + '% 剩餘 · 預算 ' + formatMoney(budget) + '</small></div></div>' +
     '<button class="budget-setup" id="budget-edit" type="button">調整</button>';
 }
 
