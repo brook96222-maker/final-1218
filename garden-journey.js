@@ -1,3 +1,6 @@
+export const GARDEN_UNLOCK_DAYS = [0, 1, 3, 7, 14, 30];
+export const GARDEN_REPEAT_UNLOCK_INTERVAL = 3;
+
 export const GARDEN_DESTINATIONS = [
   { name: "起點花園", icon: "🌱", caption: "從這裡開始種花", flowerName: "朝露雛菊", flowerIcon: "🌼", flowerColor: "#f2c14e" },
   { name: "蝴蝶草坪", icon: "🦋", caption: "草地上開著蝴蝶蘭", flowerName: "蝴蝶蘭", flowerIcon: "🌺", flowerColor: "#d976ad" },
@@ -51,26 +54,47 @@ export const GARDEN_DESTINATIONS = [
   { name: "萬花之境", icon: "💐", caption: "旅程盡頭，所有花色在此相遇", flowerName: "萬花星辰", flowerIcon: "💐", flowerColor: "#d6a96b" }
 ].map((destination, index) => ({
   ...destination,
-  unlockAt: index * 3
+  unlockAt: index < GARDEN_UNLOCK_DAYS.length
+    ? GARDEN_UNLOCK_DAYS[index]
+    : GARDEN_UNLOCK_DAYS[GARDEN_UNLOCK_DAYS.length - 1] + (index - GARDEN_UNLOCK_DAYS.length + 1) * GARDEN_REPEAT_UNLOCK_INTERVAL
 }));
 
-export function getGardenProgress(recordCount, confirmedUnlockedCount) {
-  const value = Number(recordCount);
+export function getGardenDayCount(transactions = [], savedDays = []) {
+  const dates = new Set();
+  (Array.isArray(savedDays) ? savedDays : []).forEach((date) => {
+    if (typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date)) dates.add(date);
+  });
+  (Array.isArray(transactions) ? transactions : []).forEach((transaction) => {
+    if (transaction && typeof transaction.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(transaction.date)) {
+      dates.add(transaction.date);
+    }
+  });
+  return dates.size;
+}
+
+export function getGardenProgress(dayCount, confirmedUnlockedCount) {
+  const value = Number(dayCount);
   const count = Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
   const total = GARDEN_DESTINATIONS.length;
-  const availableCount = Math.min(total, 1 + Math.floor(count / 3));
-  const unlockedCount = confirmedUnlockedCount === undefined
+  let availableCount = 1;
+  while (availableCount < total && count >= GARDEN_DESTINATIONS[availableCount].unlockAt) availableCount += 1;
+  const confirmedCount = confirmedUnlockedCount === undefined
     ? availableCount
-    : Math.min(availableCount, Math.max(1, Math.floor(Number(confirmedUnlockedCount) || 1)));
+    : Math.min(total, Math.max(1, Math.floor(Number(confirmedUnlockedCount) || 1)));
+  const unlockedCount = Math.max(availableCount, confirmedCount);
   const currentIndex = unlockedCount - 1;
   const current = GARDEN_DESTINATIONS[currentIndex];
   const next = GARDEN_DESTINATIONS[unlockedCount] || null;
   const waitingForConfirmation = unlockedCount < availableCount;
   const remaining = next && !waitingForConfirmation ? Math.max(0, next.unlockAt - count) : 0;
-  const recordsIntoStep = next ? (waitingForConfirmation ? 3 : count - currentIndex * 3) : 3;
+  const recordsIntoStep = next
+    ? Math.max(0, count - current.unlockAt)
+    : 0;
+  const daysInStep = next ? next.unlockAt - current.unlockAt : 0;
+  const stepProgress = next && daysInStep > 0 ? Math.min(100, Math.round(recordsIntoStep / daysInStep * 100)) : 100;
 
   return {
-    recordCount: count,
+    dayCount: count,
     total,
     availableCount,
     unlockedCount,
@@ -79,9 +103,9 @@ export function getGardenProgress(recordCount, confirmedUnlockedCount) {
     next,
     remaining,
     waitingForConfirmation,
-    progress: next ? (waitingForConfirmation ? 100 : Math.min(100, Math.round(recordsIntoStep / 3 * 100))) : 100,
+    progress: next ? (waitingForConfirmation ? 100 : stepProgress) : 100,
     routeProgress: total > 1
-      ? Math.min(100, (currentIndex + (next && !waitingForConfirmation ? recordsIntoStep / 3 : 0)) / (total - 1) * 100)
+      ? Math.min(100, (currentIndex + (next ? (waitingForConfirmation ? 1 : stepProgress / 100) : 0)) / (total - 1) * 100)
       : 100
   };
 }

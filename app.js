@@ -1,8 +1,9 @@
-import { createMockLedgerService, listOtherLocalLedgers } from "./mock-ledger-service.js?v=flower-harvest-v1";
+import { createMockLedgerService, listOtherLocalLedgers } from "./mock-ledger-service.js?v=garden-days-v1";
 import { createFirebaseAuthService, getFirebaseAuthErrorMessage } from "./firebase-auth-service.js?v=mobile-popup-auth-v1";
-import { createFirebaseLedgerService } from "./firebase-ledger-service.js?v=flower-harvest-v1";
-import { GARDEN_DESTINATIONS, getGardenProgress } from "./garden-journey.js?v=journey-map-50-v1";
-import { createGardenField3D } from "./garden-field-3d.js?v=flower-harvest-v1";
+import { createFirebaseLedgerService } from "./firebase-ledger-service.js?v=garden-days-v1";
+import { GARDEN_DESTINATIONS, getGardenDayCount, getGardenProgress } from "./garden-journey.js?v=garden-days-v1";
+import { shouldShowTodayPrompt } from "./today-prompt.js?v=today-prompt-v1";
+import { createGardenField3D } from "./garden-field-3d.js?v=garden-days-v1";
 import { getGardenLevel } from "./garden-levels.js?v=farm-levels-2";
 import { CATEGORIES, classifyEntry } from "./ledger-classifier.js?v=category-import-2";
 
@@ -264,12 +265,18 @@ function renderOverview() {
   $("#balance").textContent = formatMoney(totals.income - totals.expense);
   $("#expense-count").textContent = expenses.length + " 筆支出";
   renderBudgetSummary(totals.expense);
+  renderTodayPrompt();
   renderGardenLevel(ledgerService.getGardenPlot());
   const recent = sortTransactions(transactions).slice(0, 3);
   $("#recent").innerHTML = recent.length ? recent.map(function(item) { return recordMarkup(item, true); }).join("") : '<div class="empty">新增第一筆記帳，這裡就會顯示紀錄。</div>';
   renderGarden();
   renderGardenMap();
   renderShortcuts();
+}
+
+function renderTodayPrompt() {
+  const prompt = $("#day-prompt");
+  prompt.hidden = !shouldShowTodayPrompt(transactions, todayISO, ledgerService.getPromptDismissedDate());
 }
 
 function renderBudgetSummary(expense) {
@@ -313,10 +320,10 @@ function renderGarden() {
   const datesThisWeek = new Set(ledgerService.getGardenDays(transactions)
     .filter(function(value) { return value >= startKey && value <= todayISO; }));
   const days = Math.min(7, datesThisWeek.size);
-  const recordCount = transactions.length;
-  const stage = recordCount >= 57 ? ["花園盛開中", "bloom"] :
-    recordCount >= 30 ? ["枝葉茂盛", "full"] :
-    recordCount >= 3 ? ["長出新葉", "leafy"] : ["小芽剛冒出", "sprout"];
+  const dayCount = getGardenDayCount(transactions, ledgerService.getGardenDays());
+  const stage = dayCount >= 30 ? ["花園盛開中", "bloom"] :
+    dayCount >= 14 ? ["枝葉茂盛", "full"] :
+    dayCount >= 3 ? ["長出新葉", "leafy"] : ["小芽剛冒出", "sprout"];
   $("#garden-title").textContent = stage[0];
   $("#garden-hero").dataset.growth = stage[1];
   $("#garden-days").textContent = String(days);
@@ -467,8 +474,8 @@ function renderGardenJourney(progress) {
     const hasSeed = index === 0 || gardenAdventure.explored.includes(index);
     const isHidden = !isUnlocked && !isPending;
     const canExplore = isUnlocked || isPending;
-    const status = isHidden ? (isNext ? "還差 " + progress.remaining + " 筆" : "尚未探索") : isPending ? "點選領取花種" : hasSeed ? "已找到花種" : "找找新花種";
-    const spokenStatus = isHidden ? (isNext ? "再記 " + destination.unlockAt + " 筆，就能探索這個區域" : "尚未探索的區域") : hasSeed ? "已找到「" + destination.flowerName + "」花種，點選查看" : "區域已開放，點選探索並尋找「" + destination.flowerName + "」";
+    const status = isHidden ? (isNext ? "還差 " + progress.remaining + " 個記帳日" : "尚未探索") : isPending ? "點選領取花種" : hasSeed ? "已找到花種" : "找找新花種";
+    const spokenStatus = isHidden ? (isNext ? "再累積 " + progress.remaining + " 個不同記帳日，就能探索這個區域" : "尚未探索的區域") : hasSeed ? "已找到「" + destination.flowerName + "」花種，點選查看" : "區域已開放，點選探索並尋找「" + destination.flowerName + "」";
     const name = isHidden ? "未知花園" : destination.name;
     const caption = isHidden ? "繼續記帳，地圖會一站一站開放" : destination.flowerName + " · " + destination.caption;
     const icon = isHidden ? "🔒" : destination.icon;
@@ -484,8 +491,8 @@ function renderGardenMap() {
   const month = $("#garden-month").value || monthKey(today);
   const monthItems = transactionsForMonth(month);
   const monthTotals = getTotals(monthItems);
-  const recordCount = transactions.length;
-  const expansion = getGardenProgress(recordCount, gardenAdventure.unlockedCount);
+  const dayCount = getGardenDayCount(transactions, ledgerService.getGardenDays());
+  const expansion = getGardenProgress(dayCount, gardenAdventure.unlockedCount);
   const zoneCounts = {};
   GARDEN_ZONES.forEach(function(zone) {
     zoneCounts[zone.category] = monthItems.filter(function(item) {
@@ -494,15 +501,15 @@ function renderGardenMap() {
   });
   const monthName = monthLabel(month);
 
-  $("#map-record-days").textContent = recordCount + " 筆";
+  $("#map-record-days").textContent = dayCount + " 天";
   $("#map-active-zones").textContent = expansion.unlockedCount + " / " + expansion.total + " 區";
   $("#map-month-label").textContent = monthName + "支出";
   $("#map-month-expense").textContent = formatMoney(monthTotals.expense);
-  $("#map-expansion-copy").textContent = "每記滿 3 筆帳，地圖就會開放下一站；點選區域找找新花種。";
+  $("#map-expansion-copy").textContent = "地圖依不同記帳日逐步開放；前五個門檻為 1、3、7、14、30 日，同日多筆只算一天。";
   const nextMessage = expansion.waitingForConfirmation
     ? "下一站已開放：點選「" + expansion.next.name + "」，找找「" + expansion.next.flowerName + "」。"
     : expansion.next
-      ? "再記 " + expansion.remaining + " 筆，下一區就會亮起，等你找到新花種。"
+      ? "再累積 " + expansion.remaining + " 個不同記帳日，下一區就會亮起。"
       : "地圖已全部探索完成，50 種花都能種進你的花園。";
   $("#map-stage-title").textContent = "第 " + (expansion.currentIndex + 1) + " 區 · " + expansion.current.name;
   $("#map-stage-next").textContent = nextMessage;
@@ -559,21 +566,22 @@ function renderPersonalGarden() {
   const flowerIndices = availableFlowerIndices();
   let plantedCount = 0;
   let bloomCount = 0;
+  const dayCount = getGardenDayCount(transactions, ledgerService.getGardenDays());
   gardenPlot.forEach(function(cell) {
     if (!cell) return;
-    const growth = Math.min(3, Math.max(0, transactions.length - cell.plantedAtCount));
+    const growth = Math.min(3, Math.max(0, dayCount - cell.plantedAtDayCount));
     plantedCount += 1;
     if (growth === 3) bloomCount += 1;
   });
   const farmLevel = renderGardenLevel(gardenPlot);
   if (!gardenField3D) gardenField3D = createGardenField3D($("#flower-bed"));
-  gardenField3D.update(gardenPlot, GARDEN_DESTINATIONS, transactions.length, farmLevel.current.level);
+  gardenField3D.update(gardenPlot, GARDEN_DESTINATIONS, dayCount, farmLevel.current.level);
 
-  const expansion = getGardenProgress(transactions.length, gardenAdventure.unlockedCount);
+  const expansion = getGardenProgress(dayCount, gardenAdventure.unlockedCount);
   const nextHint = expansion.waitingForConfirmation
     ? "「" + expansion.next.name + "」已開放，點選探索，找找「" + expansion.next.flowerName + "」。"
     : expansion.next
-      ? "再記 " + expansion.remaining + " 筆，地圖下一區就會帶來新花種。"
+      ? "再累積 " + expansion.remaining + " 個不同記帳日，地圖下一區就會帶來新花種。"
     : "50 種花都找到了，挑喜歡的花種進你的花園。";
   $("#flower-variety-count").textContent = flowerIndices.length + " / " + GARDEN_DESTINATIONS.length;
   $("#flower-planted-count").textContent = plantedCount + " 格";
@@ -582,9 +590,9 @@ function renderPersonalGarden() {
   $("#garden-collection-tab-count").textContent = gardenHarvests.length + " / " + GARDEN_DESTINATIONS.length;
   $("#flower-next-seed-hint").textContent = nextHint;
   $("#flower-bed").setAttribute("aria-label", "我的花園，共 " + gardenPlot.length + " 個種植位置");
-  $("#personal-garden-guide").textContent = "花園裡有 " + gardenPlot.length + " 個種植位置。每新增一筆記帳，花朵就會再長大一些；記滿 3 筆後即可收成，花會收進圖鑑並空出位置。";
+  $("#personal-garden-guide").textContent = "花園裡有 " + gardenPlot.length + " 個種植位置。每新增一個不同記帳日，花朵就會再長大一些；累積 3 個不同記帳日後即可收成。";
   const readyFlowers = gardenPlot.map(function(cell, cellIndex) {
-    return cell && transactions.length - cell.plantedAtCount >= 3 ? { flowerIndex: cell.flowerIndex, cellIndex: cellIndex } : null;
+    return cell && dayCount - cell.plantedAtDayCount >= 3 ? { flowerIndex: cell.flowerIndex, cellIndex: cellIndex } : null;
   }).filter(Boolean);
   $("#garden-harvest-notice").hidden = readyFlowers.length === 0;
   $("#garden-harvest-notice-title").textContent = readyFlowers.length + " 朵花已盛開，可以收成！";
@@ -595,7 +603,7 @@ function renderPersonalGarden() {
     const flower = GARDEN_DESTINATIONS[index];
     const plantedAt = gardenPlot.findIndex(function(cell) { return cell && cell.flowerIndex === index; });
     const plantedCell = plantedAt >= 0 ? gardenPlot[plantedAt] : null;
-    const isReady = plantedCell && transactions.length - plantedCell.plantedAtCount >= 3;
+    const isReady = plantedCell && dayCount - plantedCell.plantedAtDayCount >= 3;
     const harvested = gardenHarvests.find(function(item) { return item.flowerIndex === index; });
     const plantedLabel = plantedCell
       ? "已種在第 " + (plantedAt + 1) + " 格" + (isReady ? " · 可收成" : "")
@@ -613,13 +621,14 @@ function renderFlowerCollection() {
     if (cell) plantedByFlower.set(cell.flowerIndex, { cell: cell, cellIndex: cellIndex });
   });
   const harvestedByFlower = new Map(gardenHarvests.map(function(item) { return [item.flowerIndex, item]; }));
+  const dayCount = getGardenDayCount(transactions, ledgerService.getGardenDays());
   $("#flower-collection-progress").textContent = gardenHarvests.length + " / " + GARDEN_DESTINATIONS.length;
   $("#garden-collection-tab-count").textContent = gardenHarvests.length + " / " + GARDEN_DESTINATIONS.length;
   $("#flower-collection-grid").innerHTML = GARDEN_DESTINATIONS.map(function(flower, index) {
     const found = unlocked.has(index);
     const harvested = harvestedByFlower.get(index);
     const planted = plantedByFlower.get(index);
-    const ready = planted && transactions.length - planted.cell.plantedAtCount >= 3;
+    const ready = planted && dayCount - planted.cell.plantedAtDayCount >= 3;
     const state = ready
       ? harvested ? "再次盛開 · 可以再收成" : "已成熟 · 可以收成"
       : harvested ? "已收成 · " + safe(harvested.harvestedAt) + (harvested.harvestCount > 1 ? " · 第 " + harvested.harvestCount + " 次" : "")
@@ -644,7 +653,7 @@ function renderGardenDiscovery(index, newlyFound) {
   $("#discovery-seed-name").textContent = destination.flowerName;
   $("#discovery-seed-caption").textContent = newlyFound ? "已加入種子收藏" : "已找到，可種進我的花園";
   $("#discovery-result").textContent = newlyFound
-    ? "到我的花園挑一塊土，把它種下去。之後每記一筆帳，花就會長大一些。"
+    ? "到我的花園挑一塊土，把它種下去。每多一個不同記帳日，花就會長大一些。"
     : "可以先到我的花園種下這種花，也可以繼續探索下一站。";
   $("#discovery-to-garden").textContent = "到我的花園種下";
 }
@@ -686,11 +695,12 @@ function renderFlowerPlanter(index) {
   const currentFlower = cell ? GARDEN_DESTINATIONS[cell.flowerIndex] : null;
   const flowers = availableFlowerIndices();
   $("#planter-title").textContent = "第 " + (index + 1) + " 塊土壤 · 挑選花種";
-  const readyToHarvest = Boolean(cell && transactions.length - cell.plantedAtCount >= 3);
+  const dayCount = getGardenDayCount(transactions, ledgerService.getGardenDays());
+  const readyToHarvest = Boolean(cell && dayCount - cell.plantedAtDayCount >= 3);
   $("#planter-intro").textContent = currentFlower
     ? readyToHarvest
       ? "「" + currentFlower.flowerName + "」已盛開，可以收成並收進花朵圖鑑。"
-      : "目前種著「" + currentFlower.flowerName + "」。每新增一筆記帳就會成長；記滿 3 筆後即可收成。"
+      : "目前種著「" + currentFlower.flowerName + "」。每新增一個不同記帳日就會成長；累積 3 個不同記帳日後即可收成。"
     : "每種花只能種一株。選擇尚未種下的花種，就會立刻長在這塊土壤上。";
   $("#harvest-selected-flower").hidden = !readyToHarvest;
   $("#planter-seed-grid").innerHTML = flowers.map(function(flowerIndex) {
@@ -725,7 +735,7 @@ function closeFlowerPlanter() {
 function completeFlowerHarvest(flowerIndex) {
   const harvested = ledgerService.harvestGardenFlower(flowerIndex, todayISO);
   if (!harvested) {
-    toast("這朵花尚未成熟，記滿 3 筆帳後就能收成。");
+    toast("這朵花尚未成熟，累積 3 個不同記帳日後就能收成。");
     return;
   }
   gardenPlot = ledgerService.getGardenPlot();
@@ -1375,9 +1385,15 @@ function initialize() {
     renderReport();
   });
   $("#garden-month").addEventListener("change", renderGardenMap);
+  $("#dismiss-day-prompt").addEventListener("click", function() {
+    ledgerService.dismissPrompt(todayISO);
+    renderTodayPrompt();
+    updateStorageStatus();
+  });
   function activateGardenDestination(index) {
     if (!Number.isInteger(index)) return;
-    const expansion = getGardenProgress(transactions.length, gardenAdventure.unlockedCount);
+    const dayCount = getGardenDayCount(transactions, ledgerService.getGardenDays());
+    const expansion = getGardenProgress(dayCount, gardenAdventure.unlockedCount);
     let newlyFound = false;
     if (expansion.waitingForConfirmation && expansion.next && index === expansion.unlockedCount) {
       gardenAdventure.unlockedCount += 1;
@@ -1437,7 +1453,10 @@ function initialize() {
     const previousFlowerCount = new Set(gardenPlot.filter(Boolean).map(function(plot) { return plot.flowerIndex; })
       .concat(gardenHarvests.map(function(harvest) { return harvest.flowerIndex; }))).size;
     const previousLevel = getGardenLevel(previousFlowerCount).current.level;
-    gardenPlot[activePlotCell] = { flowerIndex, plantedAtCount: transactions.length };
+    gardenPlot[activePlotCell] = {
+      flowerIndex,
+      plantedAtDayCount: getGardenDayCount(transactions, ledgerService.getGardenDays())
+    };
     if (!ledgerService.setGardenPlot(gardenPlot)) {
       gardenPlot = ledgerService.getGardenPlot();
       updateStorageStatus();

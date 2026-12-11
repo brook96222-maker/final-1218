@@ -2,6 +2,8 @@ import { getFirebaseCore } from "./firebase-core.js?v=final-firebase-core-1";
 
 const COLLECTION_NAMES = ["transactions", "categoryRules", "monthlyBudgets", "gardenDays", "gardenExplored", "gardenPlots", "gardenHarvests"];
 const MAX_BATCH_OPERATIONS = 450;
+// Keep the existing Firestore document shape and deployed Rules compatible.
+const GARDEN_DAY_COUNT_OFFSET = 900000;
 
 function documentId(value) {
   return encodeURIComponent(String(value)).replaceAll("%", "_").slice(0, 240);
@@ -39,7 +41,7 @@ export function makeCollections(snapshot) {
     if (plot) collections.get("gardenPlots").set(String(plot.flowerIndex), {
       flowerKey: String(plot.flowerIndex),
       cellIndex,
-      plantedAtCount: plot.plantedAtCount
+      plantedAtCount: GARDEN_DAY_COUNT_OFFSET + plot.plantedAtDayCount
     });
   });
   snapshot.gardenHarvests.forEach((harvest) => {
@@ -77,6 +79,7 @@ export function buildSnapshot(collections, singles) {
     if (budget && budget.month) monthlyBudgets[budget.month] = budget.amount;
   });
   const gardenDays = Array.from(collections.get("gardenDays").values()).map((item) => item.date);
+  const gardenDayCount = new Set(gardenDays.concat(transactions.map((item) => item.date))).size;
   const explored = Array.from(collections.get("gardenExplored").values()).map((item) =>
     Number(item.destinationKey ?? item.destinationIndex)
   );
@@ -86,7 +89,13 @@ export function buildSnapshot(collections, singles) {
     const flowerIndex = Number((plot && plot.flowerKey) ?? flowerKey);
     if (Number.isInteger(cellIndex) && cellIndex >= 0 && cellIndex < gardenPlot.length &&
         Number.isInteger(flowerIndex) && flowerIndex >= 0 && flowerIndex < 50) {
-      gardenPlot[cellIndex] = { flowerIndex, plantedAtCount: Number(plot.plantedAtCount) || 0 };
+      const storedCount = Number(plot.plantedAtCount);
+      gardenPlot[cellIndex] = {
+        flowerIndex,
+        plantedAtDayCount: Number.isSafeInteger(storedCount) && storedCount >= GARDEN_DAY_COUNT_OFFSET
+          ? storedCount - GARDEN_DAY_COUNT_OFFSET
+          : gardenDayCount
+      };
     }
   });
   const gardenHarvests = [];

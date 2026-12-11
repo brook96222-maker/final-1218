@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createMockLedgerService } from "../mock-ledger-service.js";
 import { createMockAuthService } from "../mock-auth-service.js";
-import { GARDEN_DESTINATIONS, getGardenProgress } from "../garden-journey.js";
+import { GARDEN_DESTINATIONS, getGardenDayCount, getGardenProgress } from "../garden-journey.js";
 
 function createMemoryStorage(initial = {}) {
   const values = new Map(Object.entries(initial));
@@ -122,6 +122,36 @@ test("garden counts unique dates, independently of transaction amount", () => {
   assert.equal(service.getGardenDays(records).length, 3);
 });
 
+test("garden day count merges saved dates and transaction dates without double-counting", () => {
+  assert.equal(getGardenDayCount([
+    { date: "2026-12-04" },
+    { date: "2026-12-04" },
+    { date: "2026-12-05" }
+  ], ["2026-12-04", "2026-12-06"]), 3);
+  assert.equal(getGardenProgress(getGardenDayCount([
+    { date: "2026-12-04" },
+    { date: "2026-12-04" },
+    { date: "2026-12-05" }
+  ])).unlockedCount, 2);
+});
+
+test("a planted flower grows and becomes harvestable only after three new dates", () => {
+  const service = createMockLedgerService({ storage: createMemoryStorage() });
+  const record = (id, date) => ({ id, type: "expense", amount: 10, description: "測試", category: "其他", subcategory: "", date });
+  service.saveTransactions([record("a", "2026-12-04"), record("b", "2026-12-04")]);
+  service.markGardenDay("2026-12-04");
+  const plot = Array(36).fill(null);
+  plot[0] = { flowerIndex: 0, plantedAtDayCount: service.getGardenDays(service.getTransactions()).length };
+  service.setGardenPlot(plot);
+  assert.equal(service.harvestGardenFlower(0, "2026-12-04"), false);
+  service.saveTransactions([record("a", "2026-12-04"), record("b", "2026-12-04"), record("c", "2026-12-05")]);
+  service.markGardenDay("2026-12-05");
+  assert.equal(service.harvestGardenFlower(0, "2026-12-05"), false);
+  service.markGardenDay("2026-12-06");
+  service.markGardenDay("2026-12-07");
+  assert.ok(service.harvestGardenFlower(0, "2026-12-07"));
+});
+
 test("garden progress migrates forward without retaining retired display items", () => {
   const storage = createMemoryStorage({
     "huarefa-mock:demo-user:garden-adventure:v1": JSON.stringify({
@@ -143,14 +173,14 @@ test("large garden plot persists 36 spots, allows one of each flower, and reject
   const emptyPlot = Array(36).fill(null);
   assert.deepEqual(service.getGardenPlot(), emptyPlot);
   const planted = emptyPlot.slice();
-  planted[0] = { flowerIndex: 0, plantedAtCount: 4 };
-  planted[35] = { flowerIndex: 19, plantedAtCount: 12 };
+  planted[0] = { flowerIndex: 0, plantedAtDayCount: 4 };
+  planted[35] = { flowerIndex: 19, plantedAtDayCount: 12 };
   assert.equal(service.setGardenPlot(planted), true);
   assert.deepEqual(service.getGardenPlot(), planted);
   const duplicateFlower = planted.slice();
-  duplicateFlower[1] = { flowerIndex: 0, plantedAtCount: 4 };
+  duplicateFlower[1] = { flowerIndex: 0, plantedAtDayCount: 4 };
   assert.equal(service.setGardenPlot(duplicateFlower), false);
-  assert.equal(service.setGardenPlot([{ flowerIndex: 50, plantedAtCount: 0 }]), false);
+  assert.equal(service.setGardenPlot([{ flowerIndex: 50, plantedAtDayCount: 0 }]), false);
   assert.deepEqual(service.getGardenPlot(), planted);
 });
 
@@ -159,32 +189,34 @@ test("expanding the garden preserves every flower in the original nine spots", (
   legacyPlot[0] = { flowerIndex: 0, plantedAtCount: 3 };
   legacyPlot[8] = { flowerIndex: 4, plantedAtCount: 7 };
   const storage = createMemoryStorage({
-    "huarefa-mock:demo-user:garden-plot:v1": JSON.stringify(legacyPlot)
+    "huarefa-mock:demo-user:garden-plot:v1": JSON.stringify(legacyPlot),
+    "huarefa-mock:demo-user:garden-days:v1": JSON.stringify(["2026-12-04", "2026-12-05"])
   });
   const service = createMockLedgerService({ storage });
   const expandedPlot = service.getGardenPlot();
   assert.equal(expandedPlot.length, 36);
-  assert.deepEqual(expandedPlot[0], legacyPlot[0]);
-  assert.deepEqual(expandedPlot[8], legacyPlot[8]);
+  assert.deepEqual(expandedPlot[0], { flowerIndex: 0, plantedAtDayCount: 2 });
+  assert.deepEqual(expandedPlot[8], { flowerIndex: 4, plantedAtDayCount: 2 });
   assert.equal(expandedPlot[9], null);
   assert.equal(expandedPlot[35], null);
 });
 
-test("garden journey opens its next area after every three saved records", () => {
+test("garden journey follows its configured distinct-day milestones", () => {
   assert.equal(GARDEN_DESTINATIONS.length, 50);
   assert.ok(GARDEN_DESTINATIONS.every((destination) => destination.flowerName && destination.flowerIcon && destination.flowerColor));
   assert.deepEqual(
-    [0, 1, 2, 3, 6].map((count) => getGardenProgress(count).unlockedCount),
-    [1, 1, 1, 2, 3]
+    [0, 1, 2, 3, 7, 14, 30].map((count) => getGardenProgress(count).unlockedCount),
+    [1, 2, 2, 3, 4, 5, 6]
   );
   assert.equal(getGardenProgress(2).remaining, 1);
-  assert.equal(getGardenProgress(3).current.name, "蝴蝶草坪");
-  assert.equal(getGardenProgress(3).next.name, "溪畔木橋");
-  assert.equal(getGardenProgress(3).remaining, 3);
+  assert.equal(getGardenProgress(3).current.name, "溪畔木橋");
+  assert.equal(getGardenProgress(3).next.name, "晨露花谷");
+  assert.equal(getGardenProgress(3).remaining, 4);
+  assert.equal(getGardenProgress(0, 3).unlockedCount, 3);
 });
 
-test("garden journey reaches all fifty destinations after 147 records", () => {
-  const progress = getGardenProgress(147);
+test("garden journey reaches all fifty destinations after 162 distinct dates", () => {
+  const progress = getGardenProgress(162);
   assert.equal(progress.unlockedCount, 50);
   assert.equal(progress.current.name, "萬花之境");
   assert.equal(progress.next, null);

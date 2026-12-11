@@ -12,7 +12,7 @@ test("Firestore garden documents use the validated security-rule fields", () => 
     gardenDays: [],
     gardenAdventure: { unlockedCount: 4, explored: [0, 2] },
     gardenPlot: Array.from({ length: 36 }, (_, index) => index === 11
-      ? { flowerIndex: 3, plantedAtCount: 5 }
+      ? { flowerIndex: 3, plantedAtDayCount: 5 }
       : null),
     gardenHarvests: [],
     promptDismissedDate: ""
@@ -23,7 +23,7 @@ test("Firestore garden documents use the validated security-rule fields", () => 
   assert.deepEqual(collections.get("gardenPlots").get("3"), {
     flowerKey: "3",
     cellIndex: 11,
-    plantedAtCount: 5
+    plantedAtCount: 900005
   });
 
   const restored = buildSnapshot(collections, new Map([
@@ -32,7 +32,7 @@ test("Firestore garden documents use the validated security-rule fields", () => 
     ["ledgerMeta", { promptDismissedDate: "" }]
   ]));
   assert.deepEqual(restored.gardenAdventure, { unlockedCount: 4, explored: [0, 2] });
-  assert.deepEqual(restored.gardenPlot[11], { flowerIndex: 3, plantedAtCount: 5 });
+  assert.deepEqual(restored.gardenPlot[11], { flowerIndex: 3, plantedAtDayCount: 5 });
 });
 
 test("Firestore transaction and preference documents preserve app fields", () => {
@@ -53,6 +53,20 @@ test("Firestore transaction and preference documents preserve app fields", () =>
   assert.deepEqual(Array.from(collections.get("categoryRules").values())[0], snapshot.categoryRules["expense::珍奶"]);
   assert.deepEqual(collections.get("monthlyBudgets").get("2026-12"), { month: "2026-12", amount: 12000 });
   assert.deepEqual(collections.get("gardenDays").get("2026-12-10"), { date: "2026-12-10" });
+});
+
+test("legacy cloud flower plots migrate to the current distinct-day baseline", () => {
+  const collections = new Map([
+    "transactions", "categoryRules", "monthlyBudgets", "gardenDays", "gardenExplored", "gardenPlots", "gardenHarvests"
+  ].map((name) => [name, new Map()]));
+  collections.get("transactions").set("txn-a", { id: "txn-a", date: "2026-12-04" });
+  collections.get("transactions").set("txn-b", { id: "txn-b", date: "2026-12-04" });
+  collections.get("gardenDays").set("2026-12-04", { date: "2026-12-04" });
+  collections.get("gardenDays").set("2026-12-05", { date: "2026-12-05" });
+  collections.get("gardenPlots").set("3", { flowerKey: "3", cellIndex: 11, plantedAtCount: 12 });
+
+  const migrated = buildSnapshot(collections, new Map());
+  assert.deepEqual(migrated.gardenPlot[11], { flowerIndex: 3, plantedAtDayCount: 2 });
 });
 
 test("disabled LINE login reports its setup state clearly", () => {

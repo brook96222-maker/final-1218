@@ -202,12 +202,21 @@ export function createMockLedgerService(options = {}) {
     const saved = read("garden-plot", []);
     const plotSize = 36;
     if (!Array.isArray(saved)) return Array(plotSize).fill(null);
-    return Array.from({ length: plotSize }, (_, index) => {
+    let migrated = false;
+    const currentDayCount = getGardenDays(getTransactions()).length;
+    const plot = Array.from({ length: plotSize }, (_, index) => {
       const cell = saved[index];
       if (!cell || !Number.isInteger(cell.flowerIndex) || cell.flowerIndex < 0 || cell.flowerIndex >= 50 ||
-          !Number.isSafeInteger(cell.plantedAtCount) || cell.plantedAtCount < 0) return null;
-      return { flowerIndex: cell.flowerIndex, plantedAtCount: cell.plantedAtCount };
+          (!Number.isSafeInteger(cell.plantedAtDayCount) || cell.plantedAtDayCount < 0) &&
+          (!Number.isSafeInteger(cell.plantedAtCount) || cell.plantedAtCount < 0)) return null;
+      if (Number.isSafeInteger(cell.plantedAtDayCount) && cell.plantedAtDayCount >= 0) {
+        return { flowerIndex: cell.flowerIndex, plantedAtDayCount: cell.plantedAtDayCount };
+      }
+      migrated = true;
+      return { flowerIndex: cell.flowerIndex, plantedAtDayCount: currentDayCount };
     });
+    if (migrated) write("garden-plot", plot);
+    return plot;
   }
 
   function setGardenPlot(cells) {
@@ -223,9 +232,12 @@ export function createMockLedgerService(options = {}) {
         safeCells.push(null);
         continue;
       }
+      const plantedAtDayCount = cell && Number.isSafeInteger(cell.plantedAtDayCount)
+        ? cell.plantedAtDayCount
+        : cell && cell.plantedAtCount;
       if (!cell || !Number.isInteger(cell.flowerIndex) || cell.flowerIndex < 0 || cell.flowerIndex >= 50 ||
-          !Number.isSafeInteger(cell.plantedAtCount) || cell.plantedAtCount < 0) return false;
-      safeCells.push({ flowerIndex: cell.flowerIndex, plantedAtCount: cell.plantedAtCount });
+          !Number.isSafeInteger(plantedAtDayCount) || plantedAtDayCount < 0) return false;
+      safeCells.push({ flowerIndex: cell.flowerIndex, plantedAtDayCount });
       nextCounts.set(cell.flowerIndex, (nextCounts.get(cell.flowerIndex) || 0) + 1);
     }
     for (const [flowerIndex, count] of nextCounts) {
@@ -255,7 +267,7 @@ export function createMockLedgerService(options = {}) {
         typeof harvestedAt !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(harvestedAt)) return false;
     const plot = getGardenPlot();
     const cellIndex = plot.findIndex((cell) => cell && cell.flowerIndex === flowerIndex);
-    if (cellIndex < 0 || getTransactions().length - plot[cellIndex].plantedAtCount < 3) return false;
+    if (cellIndex < 0 || getGardenDays(getTransactions()).length - plot[cellIndex].plantedAtDayCount < 3) return false;
     const harvests = getGardenHarvests();
     const previous = harvests.find((item) => item.flowerIndex === flowerIndex);
     const next = {
@@ -333,6 +345,7 @@ export function createMockLedgerService(options = {}) {
     const gardenDays = Array.isArray(snapshot.gardenDays)
       ? Array.from(new Set(snapshot.gardenDays.filter((date) => typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date)))).slice(0, 5000).sort()
       : [];
+    const dayCount = new Set(gardenDays.concat(transactions.map((item) => item.date))).size;
     const adventure = snapshot.gardenAdventure && typeof snapshot.gardenAdventure === "object"
       ? snapshot.gardenAdventure
       : {};
@@ -344,10 +357,15 @@ export function createMockLedgerService(options = {}) {
     const plantedFlowers = new Set();
     if (Array.isArray(snapshot.gardenPlot)) {
       snapshot.gardenPlot.slice(0, 36).forEach((cell, index) => {
+        const plantedAtDayCount = cell && Number.isSafeInteger(cell.plantedAtDayCount)
+          ? cell.plantedAtDayCount
+          : cell && Number.isSafeInteger(cell.plantedAtCount)
+            ? dayCount
+            : -1;
         if (!cell || !Number.isInteger(cell.flowerIndex) || cell.flowerIndex < 0 || cell.flowerIndex >= 50 ||
-            !Number.isSafeInteger(cell.plantedAtCount) || cell.plantedAtCount < 0 || plantedFlowers.has(cell.flowerIndex)) return;
+            plantedAtDayCount < 0 || plantedFlowers.has(cell.flowerIndex)) return;
         plantedFlowers.add(cell.flowerIndex);
-        gardenPlot[index] = { flowerIndex: cell.flowerIndex, plantedAtCount: cell.plantedAtCount };
+        gardenPlot[index] = { flowerIndex: cell.flowerIndex, plantedAtDayCount };
       });
     }
     const gardenHarvests = [];
