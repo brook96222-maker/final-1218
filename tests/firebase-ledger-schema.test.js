@@ -14,6 +14,7 @@ test("Firestore garden documents use the validated security-rule fields", () => 
     gardenPlot: Array.from({ length: 36 }, (_, index) => index === 11
       ? { flowerIndex: 3, plantedAtCount: 5 }
       : null),
+    gardenHarvests: [],
     promptDismissedDate: ""
   };
 
@@ -43,6 +44,7 @@ test("Firestore transaction and preference documents preserve app fields", () =>
     gardenDays: ["2026-12-10"],
     gardenAdventure: { unlockedCount: 1, explored: [] },
     gardenPlot: Array(36).fill(null),
+    gardenHarvests: [],
     promptDismissedDate: "2026-12-09"
   };
 
