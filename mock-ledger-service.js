@@ -203,17 +203,32 @@ export function createMockLedgerService(options = {}) {
     const plotSize = 36;
     if (!Array.isArray(saved)) return Array(plotSize).fill(null);
     let migrated = false;
-    const currentDayCount = getGardenDays(getTransactions()).length;
+    const transactions = getTransactions();
+    const currentDayCount = getGardenDays(transactions).length;
+    const currentTransactionCount = transactions.length;
     const plot = Array.from({ length: plotSize }, (_, index) => {
       const cell = saved[index];
-      if (!cell || !Number.isInteger(cell.flowerIndex) || cell.flowerIndex < 0 || cell.flowerIndex >= 50 ||
-          (!Number.isSafeInteger(cell.plantedAtDayCount) || cell.plantedAtDayCount < 0) &&
-          (!Number.isSafeInteger(cell.plantedAtCount) || cell.plantedAtCount < 0)) return null;
-      if (Number.isSafeInteger(cell.plantedAtDayCount) && cell.plantedAtDayCount >= 0) {
-        return { flowerIndex: cell.flowerIndex, plantedAtDayCount: cell.plantedAtDayCount };
+      if (!cell || !Number.isInteger(cell.flowerIndex) || cell.flowerIndex < 0 || cell.flowerIndex >= 50) return null;
+      if (Number.isSafeInteger(cell.plantedAtTransactionCount) && cell.plantedAtTransactionCount >= 0 &&
+          Number.isInteger(cell.growthCredit) && cell.growthCredit >= 0 && cell.growthCredit <= 3) {
+        return {
+          flowerIndex: cell.flowerIndex,
+          plantedAtTransactionCount: cell.plantedAtTransactionCount,
+          growthCredit: cell.growthCredit
+        };
       }
+      const plantedAtDayCount = Number.isSafeInteger(cell.plantedAtDayCount) && cell.plantedAtDayCount >= 0
+        ? cell.plantedAtDayCount
+        : Number.isSafeInteger(cell.plantedAtCount) && cell.plantedAtCount >= 0
+          ? currentDayCount
+          : -1;
+      if (plantedAtDayCount < 0) return null;
       migrated = true;
-      return { flowerIndex: cell.flowerIndex, plantedAtDayCount: currentDayCount };
+      return {
+        flowerIndex: cell.flowerIndex,
+        plantedAtTransactionCount: currentTransactionCount,
+        growthCredit: Math.min(3, Math.max(0, currentDayCount - plantedAtDayCount))
+      };
     });
     if (migrated) write("garden-plot", plot);
     return plot;
@@ -227,17 +242,27 @@ export function createMockLedgerService(options = {}) {
     });
     const safeCells = [];
     const nextCounts = new Map();
+    const transactions = getTransactions();
+    const currentTransactionCount = transactions.length;
+    const currentDayCount = getGardenDays(transactions).length;
     for (const cell of cells) {
       if (cell === null) {
         safeCells.push(null);
         continue;
       }
-      const plantedAtDayCount = cell && Number.isSafeInteger(cell.plantedAtDayCount)
-        ? cell.plantedAtDayCount
-        : cell && cell.plantedAtCount;
+      let plantedAtTransactionCount = cell && cell.plantedAtTransactionCount;
+      let growthCredit = cell && cell.growthCredit;
+      if (!Number.isSafeInteger(plantedAtTransactionCount) && cell && Number.isSafeInteger(cell.plantedAtDayCount)) {
+        plantedAtTransactionCount = currentTransactionCount;
+        growthCredit = Math.min(3, Math.max(0, currentDayCount - cell.plantedAtDayCount));
+      } else if (!Number.isSafeInteger(plantedAtTransactionCount) && cell && Number.isSafeInteger(cell.plantedAtCount)) {
+        plantedAtTransactionCount = currentTransactionCount;
+        growthCredit = 0;
+      }
       if (!cell || !Number.isInteger(cell.flowerIndex) || cell.flowerIndex < 0 || cell.flowerIndex >= 50 ||
-          !Number.isSafeInteger(plantedAtDayCount) || plantedAtDayCount < 0) return false;
-      safeCells.push({ flowerIndex: cell.flowerIndex, plantedAtDayCount });
+          !Number.isSafeInteger(plantedAtTransactionCount) || plantedAtTransactionCount < 0 ||
+          !Number.isInteger(growthCredit) || growthCredit < 0 || growthCredit > 3) return false;
+      safeCells.push({ flowerIndex: cell.flowerIndex, plantedAtTransactionCount, growthCredit });
       nextCounts.set(cell.flowerIndex, (nextCounts.get(cell.flowerIndex) || 0) + 1);
     }
     for (const [flowerIndex, count] of nextCounts) {
@@ -267,7 +292,7 @@ export function createMockLedgerService(options = {}) {
         typeof harvestedAt !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(harvestedAt)) return false;
     const plot = getGardenPlot();
     const cellIndex = plot.findIndex((cell) => cell && cell.flowerIndex === flowerIndex);
-    if (cellIndex < 0 || getGardenDays(getTransactions()).length - plot[cellIndex].plantedAtDayCount < 3) return false;
+    if (cellIndex < 0 || plot[cellIndex].growthCredit + getTransactions().length - plot[cellIndex].plantedAtTransactionCount < 3) return false;
     const harvests = getGardenHarvests();
     const previous = harvests.find((item) => item.flowerIndex === flowerIndex);
     const next = {
@@ -346,6 +371,7 @@ export function createMockLedgerService(options = {}) {
       ? Array.from(new Set(snapshot.gardenDays.filter((date) => typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date)))).slice(0, 5000).sort()
       : [];
     const dayCount = new Set(gardenDays.concat(transactions.map((item) => item.date))).size;
+    const transactionCount = transactions.length;
     const adventure = snapshot.gardenAdventure && typeof snapshot.gardenAdventure === "object"
       ? snapshot.gardenAdventure
       : {};
@@ -357,15 +383,20 @@ export function createMockLedgerService(options = {}) {
     const plantedFlowers = new Set();
     if (Array.isArray(snapshot.gardenPlot)) {
       snapshot.gardenPlot.slice(0, 36).forEach((cell, index) => {
-        const plantedAtDayCount = cell && Number.isSafeInteger(cell.plantedAtDayCount)
-          ? cell.plantedAtDayCount
-          : cell && Number.isSafeInteger(cell.plantedAtCount)
-            ? dayCount
-            : -1;
+        let plantedAtTransactionCount = cell && cell.plantedAtTransactionCount;
+        let growthCredit = cell && cell.growthCredit;
+        if (!Number.isSafeInteger(plantedAtTransactionCount) && cell && Number.isSafeInteger(cell.plantedAtDayCount)) {
+          plantedAtTransactionCount = transactionCount;
+          growthCredit = Math.min(3, Math.max(0, dayCount - cell.plantedAtDayCount));
+        } else if (!Number.isSafeInteger(plantedAtTransactionCount) && cell && Number.isSafeInteger(cell.plantedAtCount)) {
+          plantedAtTransactionCount = transactionCount;
+          growthCredit = 0;
+        }
         if (!cell || !Number.isInteger(cell.flowerIndex) || cell.flowerIndex < 0 || cell.flowerIndex >= 50 ||
-            plantedAtDayCount < 0 || plantedFlowers.has(cell.flowerIndex)) return;
+            !Number.isSafeInteger(plantedAtTransactionCount) || plantedAtTransactionCount < 0 ||
+            !Number.isInteger(growthCredit) || growthCredit < 0 || growthCredit > 3 || plantedFlowers.has(cell.flowerIndex)) return;
         plantedFlowers.add(cell.flowerIndex);
-        gardenPlot[index] = { flowerIndex: cell.flowerIndex, plantedAtDayCount };
+        gardenPlot[index] = { flowerIndex: cell.flowerIndex, plantedAtTransactionCount, growthCredit };
       });
     }
     const gardenHarvests = [];

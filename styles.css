@@ -75,12 +75,6 @@ h1 { margin-bottom: 6px; font-size: 31px; line-height: 1.2; letter-spacing: -.04
 .garden-stage strong { font-size: 20px; }
 .garden-stage-dot { width: 9px; height: 9px; border-radius: 50%; background: #9a70a8; box-shadow: 0 0 0 4px rgba(154, 112, 168, .15); }
 .garden-stage-tag { margin-left: 3px; padding: 4px 8px; border: 1px solid rgba(106, 71, 117, .14); border-radius: 20px; background: rgba(255, 255, 255, .52); color: #7a6980; font-size: 17.5px; }
-.garden-week { max-width: 330px; margin: 14px 0 12px; }
-.garden-progress-label { display: flex; justify-content: space-between; margin-bottom: 6px; color: #635269; font-size: 18.5px; }
-.garden-progress-label b { color: var(--deep); font-size: 18.5px; }
-.garden-track { height: 8px; overflow: hidden; border-radius: 10px; background: rgba(100, 67, 111, .14); }
-.garden-track span { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #996da8, #523479); transition: width .45s ease; }
-.garden-week > small { display: block; min-height: 16px; margin-top: 6px; color: #7e7382; font-size: 17.5px; }
 .farm-level-card { width: min(100%, 390px); display: flex; align-items: center; gap: 9px; margin: 0 0 11px; padding: 8px 9px; border: 1px solid rgba(112, 79, 124, .16); border-radius: 12px; background: rgba(255, 255, 255, .58); }
 .farm-level-medallion { width: 39px; height: 39px; flex: 0 0 auto; display: grid; align-content: center; justify-items: center; border: 1px solid rgba(183, 143, 72, .52); border-radius: 12px; background: linear-gradient(145deg, #fff2d3, #f1d9a1); color: #77572c; box-shadow: inset 0 1px 0 rgba(255,255,255,.8); }
 .farm-level-medallion small { font-size: 14.5px; font-weight: 900; line-height: 1; letter-spacing: .06em; }
@@ -393,7 +387,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .garden-copy { max-width: none; }
   .garden-copy h1 { font-size: 26.5px; }
   .garden-description { max-width: none; margin: 8px 0 11px; }
-  .garden-week { max-width: none; margin: 12px 0 7px; }
   .farm-level-card { width: 100%; margin-bottom: 9px; }
   .farm-level-medallion { width: 36px; height: 36px; }
   .farm-level-heading strong { font-size: 16.5px; }
@@ -670,9 +663,6 @@ h1 { color: #2b2139; font-size: 34px; letter-spacing: -.035em; }
 .garden-stage strong { color: #50245e; font-size: 19px; }
 .garden-stage-dot { background: #835792; box-shadow: 0 0 0 5px rgba(131, 87, 146, .13); }
 .garden-stage-tag { border-color: rgba(106, 71, 117, .2); background: rgba(255,255,255,.68); color: #725c79; }
-.garden-track { height: 9px; background: rgba(92, 54, 104, .13); }
-.garden-track span { background: linear-gradient(90deg, #aa7fb8, #492972); box-shadow: 0 1px 4px rgba(85, 31, 103, .2); }
-.garden-week > small { color: #7c7180; }
 .garden-cta { min-height: 43px; border-radius: 12px; }
 .garden-plant { height: 310px; filter: drop-shadow(0 13px 12px rgba(68, 43, 77, .11)); }
 .garden-orbit { border-color: rgba(110, 76, 121, .16); }
@@ -1292,8 +1282,6 @@ body.has-adventure { overflow: hidden; }
 .garden-copy h1 { margin: 0 0 8px; color: #3f2348; font-size: clamp(29px, calc(3.2vw + 2px), 37.5px); line-height: 1.18; letter-spacing: -.055em; }
 .garden-stage { margin-bottom: 14px; }
 .garden-stage strong { color: #725d79; font-size: 19.5px; }
-.garden-week { max-width: 420px; margin: 0 0 17px; }
-.garden-week > small { display: none; }
 
 @media (max-width: 620px) {
   .farm-level-card { width: 100%; gap: 10px; margin-bottom: 15px; padding: 12px; }
@@ -1304,7 +1292,6 @@ body.has-adventure { overflow: hidden; }
   .farm-level-visit { padding: 8px; font-size: 16.5px; }
   .garden-copy h1 { margin-bottom: 7px; font-size: 26.5px; }
   .garden-stage { margin-bottom: 12px; }
-  .garden-week { margin-bottom: 14px; }
 }
 
 @media (max-width: 880px) {
@@ -1369,4 +1356,429 @@ body.has-adventure { overflow: hidden; }
   .main { padding-right: 8px; padding-left: 8px; }
   .garden-mode-tab { font-size: 15px; }
   .garden-map-stats { gap: 4px; }
+}
+
+/* Editorial garden overview: story, illustration, and progress each have a clear place. */
+.garden-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.02fr) minmax(280px, .98fr);
+  grid-template-rows: minmax(278px, auto) auto;
+  align-items: stretch;
+  gap: 16px;
+  min-height: 0;
+  margin-bottom: 20px;
+  padding: 22px;
+  overflow: hidden;
+  border: 1px solid #e8e1ee;
+  border-radius: 23px;
+  background: #fff;
+  box-shadow: 0 12px 32px rgba(48, 31, 64, .065);
+}
+.garden-hero::after { display: none; }
+.garden-copy {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  max-width: none;
+  padding: 24px 22px 24px 28px;
+}
+.garden-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 18px;
+  color: #80648e;
+  font-family: Inter, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .17em;
+}
+.garden-kicker::before {
+  width: 19px;
+  height: 1px;
+  background: #c6a7d1;
+  content: "";
+}
+.garden-copy h1 {
+  margin: 0 0 12px;
+  color: #30213b;
+  font-family: "Noto Serif TC", "Source Han Serif TC", "PMingLiU", serif;
+  font-size: clamp(34px, 3.3vw, 46px);
+  font-weight: 700;
+  line-height: 1.32;
+  letter-spacing: -.055em;
+}
+.garden-description {
+  max-width: 360px;
+  margin: 0 0 25px;
+  color: #79717f;
+  font-family: Inter, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  font-size: 15px;
+  line-height: 1.8;
+}
+.garden-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 17px;
+}
+.garden-stage { gap: 9px; margin: 0; }
+.garden-stage-dot { background: #9a6ba6; box-shadow: 0 0 0 5px rgba(154, 107, 166, .12); }
+.garden-stage strong {
+  color: #76657f;
+  font-family: Inter, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  font-size: 13px;
+  font-weight: 650;
+}
+.garden-stage-tag { border-color: #ece5f0; background: #faf8fb; color: #786a80; font-size: 12px; }
+.garden-cta {
+  min-height: 44px;
+  gap: 17px;
+  padding: 0 17px;
+  border: 0;
+  border-radius: 10px;
+  background: #583574;
+  box-shadow: 0 5px 13px rgba(73, 41, 96, .17);
+  font-family: Inter, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  font-size: 14px;
+}
+.garden-cta:hover { background: #44265e; box-shadow: 0 8px 17px rgba(73, 41, 96, .21); }
+.garden-visual {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  min-height: 278px;
+  align-self: stretch;
+  overflow: hidden;
+  border: 1px solid #eee7f2;
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 76% 25%, rgba(255,255,255,.94) 0 5.1rem, transparent 5.2rem),
+    linear-gradient(145deg, #f8f3fa, #eee5f2 70%, #f5eee7);
+}
+.garden-visual::before {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #d7b7df;
+  box-shadow: -20px 16px 0 -2px #e9c28d, -4px 36px 0 -3px #c9add5;
+  content: "";
+}
+.garden-plant {
+  width: min(100%, 355px);
+  height: 290px;
+  filter: drop-shadow(0 13px 14px rgba(66, 42, 75, .13));
+}
+.garden-orbit { border-color: rgba(117, 84, 130, .15); }
+.garden-progress-grid {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.farm-level-card {
+  width: 100%;
+  min-width: 0;
+  min-height: 104px;
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid #ece7ef;
+  border-radius: 14px;
+  background: #fcfbfd;
+  box-shadow: none;
+}
+.farm-level-card { gap: 13px; }
+.farm-level-medallion {
+  width: 45px;
+  height: 45px;
+  border-color: #e9d9b8;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #fff4dc, #f0dfb4);
+  color: #785b35;
+}
+.farm-level-medallion small { font-size: 12px; }
+.farm-level-medallion b { font-size: 25px; }
+.farm-level-copy { min-width: 0; }
+.farm-level-heading strong { color: #493652; font-size: 14px; }
+.farm-level-heading > span { color: #837a88; font-size: 12px; }
+.farm-level-track { height: 6px; margin-top: 6px; background: #eee8f1; }
+.farm-level-track > span { background: linear-gradient(90deg, #d9b15e, #9a6ca9); }
+.farm-level-copy > small { margin-top: 5px; color: #857c89; font-size: 12px; }
+.farm-level-visit {
+  padding: 7px 9px;
+  border: 1px solid #eae3ee;
+  border-radius: 8px;
+  background: #fff;
+  color: #674878;
+  font-family: Inter, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.farm-level-visit:hover, .farm-level-visit:focus-visible {
+  background: #f5eff7;
+  outline-color: rgba(112, 75, 132, .28);
+}
+
+@media (max-width: 880px) {
+  .garden-hero {
+    grid-template-columns: minmax(0, 1fr) minmax(235px, .88fr);
+    grid-template-rows: minmax(250px, auto) auto;
+    gap: 12px;
+    padding: 16px;
+  }
+  .garden-copy { padding: 19px 10px 19px 16px; }
+  .garden-copy h1 { font-size: clamp(32px, 4.6vw, 40px); }
+  .garden-visual { min-height: 250px; }
+  .garden-plant { width: min(100%, 320px); height: 260px; }
+  .farm-level-card { padding: 12px; }
+  .farm-level-visit { padding: 7px; }
+}
+
+@media (max-width: 620px) {
+  .garden-hero {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    gap: 12px;
+    padding: 13px;
+    border-radius: 19px;
+  }
+  .garden-copy {
+    grid-column: 1;
+    grid-row: 1;
+    padding: 17px 10px 6px;
+  }
+  .garden-kicker { margin-bottom: 11px; }
+  .garden-copy h1 { margin-bottom: 8px; font-size: 33px; line-height: 1.28; }
+  .garden-description { margin-bottom: 16px; font-size: 14px; }
+  .garden-actions { gap: 14px; }
+  .garden-cta { min-height: 41px; }
+  .garden-visual {
+    grid-column: 1;
+    grid-row: 2;
+    min-height: 225px;
+    border-radius: 15px;
+  }
+  .garden-plant { width: min(100%, 285px); height: 224px; }
+  .orbit-one { width: 205px; height: 205px; }
+  .orbit-two { width: 166px; height: 166px; }
+  .garden-progress-grid {
+    grid-column: 1;
+    grid-row: 3;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+  .farm-level-card { min-height: 92px; gap: 9px; padding: 10px; }
+  .farm-level-medallion { width: 40px; height: 40px; }
+  .farm-level-heading strong { font-size: 13px; }
+  .farm-level-heading > span, .farm-level-copy > small { font-size: 11px; }
+  .farm-level-visit { padding: 6px; font-size: 11px; }
+}
+
+/* Warm, illustrated detail for the garden story and its growing plant. */
+.garden-copy {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid #f0e3e8;
+  border-radius: 17px;
+  background:
+    radial-gradient(ellipse at 94% 4%, rgba(255, 195, 164, .48), transparent 34%),
+    radial-gradient(ellipse at 8% 98%, rgba(186, 156, 214, .34), transparent 37%),
+    linear-gradient(138deg, #fff8ed 0%, #fbf1f6 55%, #f3effb 100%);
+}
+.garden-copy::before,
+.garden-copy::after {
+  position: absolute;
+  z-index: 0;
+  display: block;
+  border-radius: 50%;
+  content: "";
+  pointer-events: none;
+}
+.garden-copy::before {
+  top: -67px;
+  right: -48px;
+  width: 150px;
+  height: 150px;
+  background: rgba(255, 211, 168, .32);
+  filter: blur(2px);
+}
+.garden-copy::after {
+  right: 30px;
+  bottom: -83px;
+  width: 150px;
+  height: 150px;
+  border: 1px solid rgba(154, 107, 166, .18);
+  box-shadow: 0 0 0 13px rgba(190, 160, 208, .07), 0 0 0 27px rgba(190, 160, 208, .045);
+}
+.garden-copy > * { position: relative; z-index: 1; }
+.garden-kicker {
+  margin-bottom: 14px;
+  color: #906c88;
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: .08em;
+}
+.garden-kicker::before { width: 14px; background: #d7a899; }
+.garden-copy h1 { font-size: clamp(32px, 3vw, 40px); }
+.garden-description { margin-bottom: 21px; color: #766c78; font-size: 14px; }
+.garden-visual {
+  background:
+    radial-gradient(circle at 74% 22%, rgba(255,255,255,.96) 0 5.1rem, transparent 5.2rem),
+    radial-gradient(ellipse at 52% 93%, rgba(231, 190, 157, .38), transparent 37%),
+    linear-gradient(148deg, #f4e9f5 0%, #eee5f5 54%, #f9eee2 100%);
+}
+.garden-plant {
+  transform-origin: 50% 86%;
+  animation: garden-plant-float 5.8s ease-in-out infinite;
+}
+.leaf { animation: garden-leaf-sway 4.6s ease-in-out infinite; }
+.leaf-extra { animation-delay: -1.5s; }
+.leaf-crown { animation-duration: 5.4s; animation-delay: -2.2s; }
+.plant-sparkle { transform-box: fill-box; transform-origin: center; animation: garden-sparkle 3s ease-in-out infinite; }
+.sparkle-two { animation-delay: -1s; }
+.sparkle-three { animation-delay: -1.8s; }
+.garden-bloom { filter: drop-shadow(0 0 6px rgba(248, 204, 111, .65)); animation: flower-glow 2.8s ease-in-out infinite; }
+.farm-level-card {
+  min-height: 124px;
+  gap: 15px;
+  padding: 17px 18px;
+  border-color: #eadfee;
+  background: linear-gradient(120deg, #fff 0%, #fcf9fd 100%);
+  box-shadow: 0 7px 18px rgba(65, 43, 73, .045);
+}
+.farm-level-medallion {
+  width: 62px;
+  height: 62px;
+  border: 1px solid #e6cc8e;
+  border-radius: 18px;
+  background: radial-gradient(circle at 31% 24%, #fff7df, #eed89c 78%);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.9), 0 4px 11px rgba(164, 126, 54, .14);
+}
+.farm-level-medallion small { font-size: 14px; }
+.farm-level-medallion b { font-size: 33px; }
+.farm-level-eyebrow {
+  display: block;
+  margin-bottom: 4px;
+  color: #9b85a0;
+  font-family: Inter, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .12em;
+}
+.farm-level-heading strong { color: #43304e; font-size: 16px; }
+.farm-level-heading > span { color: #857a89; font-size: 13px; }
+.farm-level-track { height: 7px; margin-top: 7px; }
+.farm-level-copy > small { margin-top: 6px; font-size: 12px; }
+
+@keyframes garden-plant-float {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-6px) rotate(-.7deg); }
+}
+@keyframes garden-leaf-sway {
+  0%, 100% { rotate: 0deg; }
+  50% { rotate: 1.5deg; }
+}
+@keyframes garden-sparkle {
+  0%, 100% { opacity: .48; scale: .82; }
+  50% { opacity: 1; scale: 1.18; }
+}
+@keyframes farmer-bob {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -2px; }
+}
+@keyframes flower-glow {
+  0%, 100% { filter: drop-shadow(0 0 4px rgba(248, 204, 111, .42)); }
+  50% { filter: drop-shadow(0 0 9px rgba(248, 204, 111, .86)); }
+}
+
+@media (max-width: 880px) {
+  .farm-level-card { min-height: 116px; gap: 11px; padding: 13px; }
+  .farm-level-medallion { width: 54px; height: 54px; }
+  .farm-level-medallion b { font-size: 29px; }
+  .farm-level-heading strong { font-size: 14px; }
+}
+@media (max-width: 620px) {
+  .garden-copy { padding: 17px 10px 9px; }
+  .garden-copy h1 { font-size: 32px; }
+  .garden-description { margin-bottom: 15px; }
+  .garden-visual { min-height: 236px; }
+  .garden-plant { width: min(100%, 300px); height: 232px; }
+  .farm-level-card { min-height: 104px; gap: 9px; padding: 11px; }
+  .farm-level-medallion { width: 50px; height: 50px; border-radius: 15px; }
+  .farm-level-medallion b { font-size: 27px; }
+  .farm-level-eyebrow { font-size: 9px; }
+  .farm-level-heading strong { font-size: 13px; }
+  .farm-level-heading > span, .farm-level-copy > small { font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .garden-plant, .leaf, .plant-sparkle, .garden-bloom { animation: none !important; }
+}
+
+/* Make the garden level a small character moment, with a softly modeled young farmer. */
+.farm-level-card {
+  min-height: 142px;
+  gap: 12px;
+  padding: 15px 16px;
+  border-color: #e8d9bd;
+  background:
+    radial-gradient(ellipse at 92% 18%, rgba(255, 225, 178, .45), transparent 34%),
+    linear-gradient(120deg, #fffdf7, #faf5fc 72%, #f5eff9);
+}
+.farm-level-medallion {
+  width: 68px;
+  height: 68px;
+  border-radius: 20px;
+  background: radial-gradient(circle at 29% 22%, #fff9e9, #efd99e 74%, #ddbb6b);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.95), inset 0 -3px 6px rgba(162, 119, 45, .1), 0 6px 12px rgba(164, 126, 54, .16);
+}
+.farm-level-medallion b { font-size: 36px; text-shadow: 0 1px 0 rgba(255,255,255,.75); }
+.farm-level-eyebrow { color: #a28a5f; font-size: 10px; }
+.farm-level-heading strong { color: #4b3455; font-size: 16px; }
+.farm-level-track { height: 7px; background: #efe8f0; }
+.farm-level-track > span { background: linear-gradient(90deg, #e4bd69, #a276b0); }
+.farm-level-farmer {
+  display: block;
+  flex: 0 0 82px;
+  width: 82px;
+  height: 116px;
+  align-self: flex-end;
+  margin: 0 -4px -8px 0;
+  overflow: visible;
+  filter: drop-shadow(0 7px 6px rgba(78, 49, 85, .15));
+  animation: farmer-bob 3.8s ease-in-out infinite;
+}
+.farm-level-visit {
+  align-self: flex-end;
+  margin-left: 0;
+  border-color: #e9dfed;
+  background: rgba(255,255,255,.84);
+  color: #624373;
+}
+.farm-level-visit:hover { background: #f7f0f8; }
+.farm-level-card { overflow: hidden; }
+
+@media (max-width: 880px) {
+  .farm-level-card { min-height: 132px; gap: 9px; padding: 12px; }
+  .farm-level-medallion { width: 54px; height: 54px; border-radius: 16px; }
+  .farm-level-medallion b { font-size: 30px; }
+  .farm-level-farmer { flex-basis: 67px; width: 67px; height: 100px; }
+  .farm-level-visit { padding: 6px; font-size: 11px; }
+}
+@media (max-width: 620px) {
+  .farm-level-card { min-height: 116px; gap: 7px; padding: 10px; }
+  .farm-level-medallion { width: 47px; height: 47px; border-radius: 14px; }
+  .farm-level-medallion b { font-size: 27px; }
+  .farm-level-farmer { flex-basis: 56px; width: 56px; height: 86px; margin-right: -3px; }
+  .farm-level-visit { padding: 5px; font-size: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .farm-level-farmer { animation: none !important; }
 }

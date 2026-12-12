@@ -3,7 +3,8 @@ import { getFirebaseCore } from "./firebase-core.js?v=final-firebase-core-1";
 const COLLECTION_NAMES = ["transactions", "categoryRules", "monthlyBudgets", "gardenDays", "gardenExplored", "gardenPlots", "gardenHarvests"];
 const MAX_BATCH_OPERATIONS = 450;
 // Keep the existing Firestore document shape and deployed Rules compatible.
-const GARDEN_DAY_COUNT_OFFSET = 900000;
+const GARDEN_ENTRY_COUNT_OFFSET = 100000;
+const LEGACY_GARDEN_DAY_COUNT_OFFSET = 900000;
 
 function documentId(value) {
   return encodeURIComponent(String(value)).replaceAll("%", "_").slice(0, 240);
@@ -38,10 +39,14 @@ export function makeCollections(snapshot) {
     collections.get("gardenExplored").set(destinationKey, { destinationKey });
   });
   snapshot.gardenPlot.forEach((plot, cellIndex) => {
-    if (plot) collections.get("gardenPlots").set(String(plot.flowerIndex), {
+    if (!plot) return;
+    const plantedAtCount = Number.isSafeInteger(plot.plantedAtTransactionCount)
+      ? GARDEN_ENTRY_COUNT_OFFSET + plot.plantedAtTransactionCount * 4 + (Number.isInteger(plot.growthCredit) ? plot.growthCredit : 0)
+      : LEGACY_GARDEN_DAY_COUNT_OFFSET + plot.plantedAtDayCount;
+    collections.get("gardenPlots").set(String(plot.flowerIndex), {
       flowerKey: String(plot.flowerIndex),
       cellIndex,
-      plantedAtCount: GARDEN_DAY_COUNT_OFFSET + plot.plantedAtDayCount
+      plantedAtCount
     });
   });
   snapshot.gardenHarvests.forEach((harvest) => {
@@ -90,12 +95,21 @@ export function buildSnapshot(collections, singles) {
     if (Number.isInteger(cellIndex) && cellIndex >= 0 && cellIndex < gardenPlot.length &&
         Number.isInteger(flowerIndex) && flowerIndex >= 0 && flowerIndex < 50) {
       const storedCount = Number(plot.plantedAtCount);
-      gardenPlot[cellIndex] = {
-        flowerIndex,
-        plantedAtDayCount: Number.isSafeInteger(storedCount) && storedCount >= GARDEN_DAY_COUNT_OFFSET
-          ? storedCount - GARDEN_DAY_COUNT_OFFSET
-          : gardenDayCount
-      };
+      if (Number.isSafeInteger(storedCount) && storedCount >= LEGACY_GARDEN_DAY_COUNT_OFFSET) {
+        gardenPlot[cellIndex] = {
+          flowerIndex,
+          plantedAtDayCount: storedCount - LEGACY_GARDEN_DAY_COUNT_OFFSET
+        };
+      } else if (Number.isSafeInteger(storedCount) && storedCount >= GARDEN_ENTRY_COUNT_OFFSET) {
+        const encodedGrowth = storedCount - GARDEN_ENTRY_COUNT_OFFSET;
+        gardenPlot[cellIndex] = {
+          flowerIndex,
+          plantedAtTransactionCount: Math.floor(encodedGrowth / 4),
+          growthCredit: encodedGrowth % 4
+        };
+      } else {
+        gardenPlot[cellIndex] = { flowerIndex, plantedAtCount: gardenDayCount };
+      }
     }
   });
   const gardenHarvests = [];

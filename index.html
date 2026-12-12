@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Serif+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=fonts-plus-4-v2">
+  <link rel="stylesheet" href="styles.css?v=garden-detail-5">
 </head>
 <body>
   <section id="auth-view" class="auth-view" aria-labelledby="auth-title">
@@ -54,22 +54,12 @@
       <section class="view active" id="overview">
         <section class="garden-hero" id="garden-hero" data-growth="sprout" aria-label="記帳花園">
           <div class="garden-copy">
-            <div class="farm-level-card" id="farm-level-card" data-level="1">
-              <span class="farm-level-medallion" aria-hidden="true"><small>LV</small><b id="farm-level-number">1</b></span>
-              <div class="farm-level-copy">
-                <div class="farm-level-heading"><strong id="farm-level-title">新手農人</strong><span id="farm-level-count">0 / 20 種花</span></div>
-                <div class="farm-level-track" id="farm-level-progress" role="progressbar" aria-label="農場升級進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
-                <small id="farm-level-next">再種 1 種花，解鎖「農地名牌」</small>
-              </div>
-              <button class="farm-level-visit" type="button" data-go="garden">看我的花園 <span aria-hidden="true">→</span></button>
+            <p class="garden-kicker">我的記帳花園</p>
+            <h1>每天記一筆，<br>花園就長大一點</h1>
+            <div class="garden-actions">
+              <button class="primary garden-cta" data-go="entry">記下一筆 <span aria-hidden="true">→</span></button>
+              <div class="garden-stage"><span class="garden-stage-dot"></span><strong id="garden-title">小芽剛冒出</strong></div>
             </div>
-            <h1>讓每一筆記錄<br>都綻放成一座花園</h1>
-            <div class="garden-stage"><span class="garden-stage-dot"></span><strong id="garden-title">小芽剛冒出</strong></div>
-            <div class="garden-week">
-              <div class="garden-progress-label"><span>本週記帳日</span><b><span id="garden-days">0</span> / 7 天</b></div>
-              <div class="garden-track" role="progressbar" aria-label="本週記帳天數" aria-valuemin="0" aria-valuemax="7" aria-valuenow="0" aria-valuetext="0 / 7 天" id="garden-progress"><span></span></div>
-            </div>
-            <button class="primary garden-cta" data-go="entry">＋ 快速記一筆</button>
           </div>
           <div class="garden-visual" aria-hidden="true">
             <span class="garden-orbit orbit-one"></span><span class="garden-orbit orbit-two"></span>
@@ -104,13 +94,54 @@
               <path d="M119 216Q119 210 126 210H234Q241 210 241 216V231Q241 236 235 236H125Q119 236 119 231Z" fill="url(#pot-rim)"/>
               <path d="M143 251Q180 262 217 251" fill="none" stroke="#f6c093" stroke-width="4" opacity=".55" stroke-linecap="round"/>
               <path d="M158 280H202" fill="none" stroke="#9b593e" stroke-width="3" opacity=".25" stroke-linecap="round"/>
-              <circle cx="82" cy="88" r="4" fill="#e9b86c"/><circle cx="286" cy="190" r="5" fill="#c99ad9"/><path d="M285 122l4 7 7 4-7 4-4 7-4-7-7-4 7-4z" fill="#e7bd6d" opacity=".85"/>
+              <circle class="plant-sparkle sparkle-one" cx="82" cy="88" r="4" fill="#e9b86c"/><circle class="plant-sparkle sparkle-two" cx="286" cy="190" r="5" fill="#c99ad9"/><path class="plant-sparkle sparkle-three" d="M285 122l4 7 7 4-7 4-4 7-4-7-7-4 7-4z" fill="#e7bd6d" opacity=".85"/>
             </svg>
+          </div>
+          <div class="garden-progress-grid">
+            <div class="farm-level-card" id="farm-level-card" data-level="1">
+              <span class="farm-level-medallion" aria-hidden="true"><small>LV</small><b id="farm-level-number">1</b></span>
+              <div class="farm-level-copy">
+                <span class="farm-level-eyebrow">花園等級</span>
+                <div class="farm-level-heading"><strong id="farm-level-title">新手農人</strong><span id="farm-level-count">0 / 20 種花</span></div>
+                <div class="farm-level-track" id="farm-level-progress" role="progressbar" aria-label="農場升級進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
+                <small id="farm-level-next">再種 1 種花，解鎖「農地名牌」</small>
+              </div>
+              <svg class="farm-level-farmer" aria-hidden="true" viewBox="0 0 100 132" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <radialGradient id="farmer-skin" cx=".32" cy=".2"><stop stop-color="#ffe9d3"/><stop offset="1" stop-color="#d99270"/></radialGradient>
+                  <linearGradient id="farmer-hair" x2=".9" y2="1"><stop stop-color="#795347"/><stop offset="1" stop-color="#46313e"/></linearGradient>
+                  <linearGradient id="farmer-hat" x2=".2" y2="1"><stop stop-color="#fff0b5"/><stop offset="1" stop-color="#c99a4e"/></linearGradient>
+                  <linearGradient id="farmer-shirt" x2=".9" y2="1"><stop stop-color="#fff0dc"/><stop offset="1" stop-color="#dda984"/></linearGradient>
+                  <linearGradient id="farmer-overalls" x2="1" y2="1"><stop stop-color="#ac86c7"/><stop offset="1" stop-color="#614178"/></linearGradient>
+                  <linearGradient id="farmer-can" x2=".9" y2="1"><stop stop-color="#ffc889"/><stop offset="1" stop-color="#ca7654"/></linearGradient>
+                </defs>
+                <ellipse cx="52" cy="126" rx="26" ry="5" fill="#654b71" opacity=".16"/>
+                <path d="M41 96L39 115Q38 120 33 121L29 124Q28 127 33 128H47Q51 126 49 122L51 99M59 96L62 115Q63 120 68 121L72 124Q73 127 68 128H54Q50 126 52 122L49 99" fill="url(#farmer-overalls)" stroke="#563664" stroke-width="1.5" stroke-linejoin="round"/>
+                <path d="M39 54Q50 48 62 54L69 91Q61 100 49 99Q38 99 31 91Z" fill="url(#farmer-shirt)" stroke="#b77e72" stroke-width="1.4"/>
+                <path d="M39 69L62 69L66 100Q51 107 35 100Z" fill="url(#farmer-overalls)" stroke="#5a3d70" stroke-width="1.5"/>
+                <path d="M40 57L43 73M61 57L59 73" fill="none" stroke="#e8d5f1" stroke-width="4" stroke-linecap="round"/>
+                <circle cx="43" cy="73" r="2" fill="#f2cf83"/><circle cx="59" cy="73" r="2" fill="#f2cf83"/>
+                <path d="M36 58Q30 59 27 67L22 78M64 58Q71 58 74 65L77 72" fill="none" stroke="url(#farmer-shirt)" stroke-width="9" stroke-linecap="round"/>
+                <path d="M21 77L17 81M77 72L80 74" fill="none" stroke="url(#farmer-skin)" stroke-width="6" stroke-linecap="round"/>
+                <path d="M15 77H27L26 90H16Z" fill="url(#farmer-can)" stroke="#a9644d" stroke-width="1.4"/>
+                <path d="M16 81L9 78L5 81M18 77Q18 71 22 71" fill="none" stroke="#a9644d" stroke-width="1.8" stroke-linecap="round"/>
+                <path d="M39 37Q50 29 62 37L65 52Q59 59 50 59Q41 59 35 52Z" fill="url(#farmer-skin)" stroke="#b97b68" stroke-width="1.2"/>
+                <path d="M37 43Q34 29 43 23Q55 16 64 27L64 42Q59 34 51 34Q44 34 37 43Z" fill="url(#farmer-hair)"/>
+                <path d="M35 29Q38 15 51 15Q63 15 66 29L62 31Q50 27 38 32Z" fill="url(#farmer-hat)" stroke="#aa834a" stroke-width="1.3"/>
+                <path d="M43 17Q44 7 52 7Q60 7 60 18Z" fill="url(#farmer-hat)" stroke="#aa834a" stroke-width="1.3"/>
+                <path d="M42 18Q51 14 61 18" fill="none" stroke="#fff4ce" stroke-width="2" opacity=".8"/>
+                <ellipse cx="45" cy="43" rx="1.2" ry="1.6" fill="#503c48"/><ellipse cx="57" cy="43" rx="1.2" ry="1.6" fill="#503c48"/>
+                <path d="M47 50Q51 53 55 50" fill="none" stroke="#a96562" stroke-width="1.4" stroke-linecap="round"/>
+                <circle cx="41" cy="48" r="2" fill="#ef9e8d" opacity=".55"/><circle cx="61" cy="48" r="2" fill="#ef9e8d" opacity=".55"/>
+                <path d="M35 69Q39 67 42 70M58 70Q62 67 65 69" fill="none" stroke="#fff" stroke-width="1.5" opacity=".5"/>
+              </svg>
+              <button class="farm-level-visit" type="button" data-go="garden">看花園 <span aria-hidden="true">→</span></button>
+            </div>
           </div>
         </section>
         <aside class="day-prompt" id="day-prompt" aria-live="polite" hidden>
           <span class="day-prompt-icon" aria-hidden="true">✎</span>
-          <div><b>今天還沒記帳</b><small>有空時記下一筆，花園會依新的記帳日慢慢成長。</small></div>
+          <div><b>今天還沒記帳</b><small>有空時記下一筆，花朵就會長大一階；種下後記滿三筆即可收成。</small></div>
           <button class="secondary" id="dismiss-day-prompt" type="button">收起提示</button>
         </aside>
         <div class="summary-grid">
@@ -362,6 +393,6 @@
     <div class="dialog-actions"><button class="secondary" id="cancel-delete-account" type="button">取消</button><button class="danger-button" id="confirm-delete-account" type="button" disabled>確認清除</button></div>
   </dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="app.js?v=fonts-plus-4-v2"></script>
+  <script type="module" src="app.js?v=flower-entry-growth-v1"></script>
 </body>
 </html>

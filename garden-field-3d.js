@@ -1263,21 +1263,21 @@ export function createGardenField3D(container) {
     updateHitPositions();
   }
 
-  function update(plot, destinations, dayCount, farmLevel) {
+  function update(plot, destinations, transactionCount, farmLevel) {
     updateFarmDecorations(farmLevel);
     clearPlants();
     plot.forEach(function(cell, index) {
       if (!cell) return;
       const flower = destinations[cell.flowerIndex];
       if (!flower) return;
-      const growth = Math.min(3, Math.max(0, dayCount - cell.plantedAtDayCount));
+      const growth = Math.min(3, Math.max(0, cell.growthCredit + transactionCount - cell.plantedAtTransactionCount));
       addPlant(index, flower, growth);
     });
     hitButtons.forEach(function(item, index) {
       const cell = plot[index];
       const flower = cell && destinations[cell.flowerIndex];
       const stageNames = ["剛種下", "成長中", "花苞", "盛開"];
-      const growth = flower ? Math.min(3, Math.max(0, dayCount - cell.plantedAtDayCount)) : -1;
+      const growth = flower ? Math.min(3, Math.max(0, cell.growthCredit + transactionCount - cell.plantedAtTransactionCount)) : -1;
       item.button.classList.toggle("is-planted", Boolean(flower));
       item.button.classList.toggle("is-ready-harvest", Boolean(flower && growth === 3));
       item.button.setAttribute("aria-label", flower
