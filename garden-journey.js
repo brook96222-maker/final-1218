@@ -1,5 +1,4 @@
-export const GARDEN_UNLOCK_DAYS = [0, 1, 3, 7, 14, 30];
-export const GARDEN_REPEAT_UNLOCK_INTERVAL = 3;
+export const GARDEN_ENTRIES_PER_UNLOCK = 3;
 
 export const GARDEN_DESTINATIONS = [
   { name: "起點花園", icon: "🌱", caption: "從這裡開始種花", flowerName: "朝露雛菊", flowerIcon: "🌼", flowerColor: "#f2c14e" },
@@ -54,9 +53,7 @@ export const GARDEN_DESTINATIONS = [
   { name: "萬花之境", icon: "💐", caption: "旅程盡頭，所有花色在此相遇", flowerName: "萬花星辰", flowerIcon: "💐", flowerColor: "#d6a96b" }
 ].map((destination, index) => ({
   ...destination,
-  unlockAt: index < GARDEN_UNLOCK_DAYS.length
-    ? GARDEN_UNLOCK_DAYS[index]
-    : GARDEN_UNLOCK_DAYS[GARDEN_UNLOCK_DAYS.length - 1] + (index - GARDEN_UNLOCK_DAYS.length + 1) * GARDEN_REPEAT_UNLOCK_INTERVAL
+  unlockAtEntries: index * GARDEN_ENTRIES_PER_UNLOCK
 }));
 
 export function getGardenDayCount(transactions = [], savedDays = []) {
@@ -72,12 +69,12 @@ export function getGardenDayCount(transactions = [], savedDays = []) {
   return dates.size;
 }
 
-export function getGardenProgress(dayCount, confirmedUnlockedCount) {
-  const value = Number(dayCount);
+export function getGardenProgress(entryCount, confirmedUnlockedCount) {
+  const value = Number(entryCount);
   const count = Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
   const total = GARDEN_DESTINATIONS.length;
   let availableCount = 1;
-  while (availableCount < total && count >= GARDEN_DESTINATIONS[availableCount].unlockAt) availableCount += 1;
+  while (availableCount < total && count >= GARDEN_DESTINATIONS[availableCount].unlockAtEntries) availableCount += 1;
   const confirmedCount = confirmedUnlockedCount === undefined
     ? availableCount
     : Math.min(total, Math.max(1, Math.floor(Number(confirmedUnlockedCount) || 1)));
@@ -86,15 +83,15 @@ export function getGardenProgress(dayCount, confirmedUnlockedCount) {
   const current = GARDEN_DESTINATIONS[currentIndex];
   const next = GARDEN_DESTINATIONS[unlockedCount] || null;
   const waitingForConfirmation = unlockedCount < availableCount;
-  const remaining = next && !waitingForConfirmation ? Math.max(0, next.unlockAt - count) : 0;
+  const remaining = next && !waitingForConfirmation ? Math.max(0, next.unlockAtEntries - count) : 0;
   const recordsIntoStep = next
-    ? Math.max(0, count - current.unlockAt)
+    ? Math.max(0, count - current.unlockAtEntries)
     : 0;
-  const daysInStep = next ? next.unlockAt - current.unlockAt : 0;
-  const stepProgress = next && daysInStep > 0 ? Math.min(100, Math.round(recordsIntoStep / daysInStep * 100)) : 100;
+  const entriesInStep = next ? next.unlockAtEntries - current.unlockAtEntries : 0;
+  const stepProgress = next && entriesInStep > 0 ? Math.min(100, Math.round(recordsIntoStep / entriesInStep * 100)) : 100;
 
   return {
-    dayCount: count,
+    entryCount: count,
     total,
     availableCount,
     unlockedCount,

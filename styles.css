@@ -1029,10 +1029,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .journey-stop.is-next .journey-status { background: #f4ead0; color: #886a2d; }
 .journey-stop.is-locked { border-color: rgba(124, 111, 128, .14); background: rgba(255, 254, 250, .78); }
 .journey-stop.is-locked .journey-icon { filter: grayscale(.7); opacity: .72; }
-.map-unlock-notice { position: absolute; z-index: 20; inset: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 20px; border: 1px solid rgba(112, 79, 124, .18); border-radius: 16px; background: rgba(255, 251, 253, .9); box-shadow: 0 12px 30px rgba(70, 47, 78, .12); backdrop-filter: blur(5px); text-align: center; }
-.map-unlock-icon { font-size: 38px; line-height: 1; }
-.map-unlock-notice b { color: #4b3453; font-size: 21px; }
-.map-unlock-notice small { max-width: 330px; color: #776b7c; font-size: 16px; line-height: 1.5; }
 .journey-category-section { padding: 18px 18px 20px; border-top: 1px solid #e7dfea; background: rgba(255, 254, 250, .74); }
 .garden-category-heading { margin-bottom: 12px; }
 .garden-category-heading h3 { margin: 0; color: #442f4b; font-size: 20px; }
