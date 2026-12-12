@@ -466,14 +466,19 @@ function renderGardenMap() {
   const monthTotals = getTotals(monthItems);
   const exploredIndices = Array.from(new Set([0].concat(gardenAdventure.explored)));
   const exploredCount = exploredIndices.length;
+  const mapUnlocked = transactions.length >= 3;
+  const entriesRemaining = Math.max(0, 3 - transactions.length);
   const currentIndex = gardenAdventure.explored.length ? gardenAdventure.explored[gardenAdventure.explored.length - 1] : 0;
-  const progressPercent = Math.round(exploredCount / GARDEN_DESTINATIONS.length * 100);
+  const progressPercent = mapUnlocked
+    ? Math.round(exploredCount / GARDEN_DESTINATIONS.length * 100)
+    : Math.round(transactions.length / 3 * 100);
   const expansion = {
     total: GARDEN_DESTINATIONS.length,
     currentIndex,
     routeProgress: progressPercent,
     progress: progressPercent,
-    exploredCount
+    exploredCount,
+    mapUnlocked
   };
   const zoneCounts = {};
   GARDEN_ZONES.forEach(function(zone) {
@@ -483,20 +488,32 @@ function renderGardenMap() {
   });
   const monthName = monthLabel(month);
 
-  $("#map-open-zones").textContent = expansion.total + " 個";
-  $("#map-active-zones").textContent = expansion.exploredCount + " / " + expansion.total + " 種";
+  $("#map-record-count").textContent = mapUnlocked ? transactions.length + " 筆" : transactions.length + " / 3 筆";
+  $("#map-active-zones").textContent = mapUnlocked ? expansion.total + " 個區域" : "尚未開放";
   $("#map-month-label").textContent = monthName + "支出";
   $("#map-month-expense").textContent = formatMoney(monthTotals.expense);
-  $("#map-expansion-copy").textContent = "所有區域都已開放，隨時可以點選探索。";
-  const nextMessage = expansion.exploredCount >= expansion.total
-    ? "50 種花都找到了，可以到我的花園栽種。"
-    : "點選地圖上的任一區域，尋找新的花種。";
-  $("#map-stage-title").textContent = "已找到花種 " + expansion.exploredCount + " / " + expansion.total;
+  $("#map-expansion-copy").textContent = mapUnlocked
+    ? "探索地圖已開放，50 個區域都能自由探索。"
+    : "再記下 " + entriesRemaining + " 筆收支，即可解鎖整張探索地圖。";
+  const nextMessage = !mapUnlocked
+    ? "累積 3 筆記帳即可開放全部區域。"
+    : expansion.exploredCount >= expansion.total
+      ? "50 種花都找到了，可以到我的花園栽種。"
+      : "地圖已開放，點選任一區域尋找新的花種。";
+  $("#map-stage-title").textContent = mapUnlocked
+    ? "已找到花種 " + expansion.exploredCount + " / " + expansion.total
+    : "探索地圖尚未解鎖";
   $("#map-stage-next").textContent = nextMessage;
   $("#map-stage-progress").setAttribute("aria-valuenow", String(expansion.progress));
   $("#map-stage-progress").setAttribute("aria-valuetext", expansion.progress + "%，" + nextMessage);
   $("#map-stage-progress span").style.width = expansion.progress + "%";
-  $("#map-stage-progress").setAttribute("aria-label", "花種探索進度");
+  $("#map-stage-progress").setAttribute("aria-label", mapUnlocked ? "花種探索進度" : "解鎖探索地圖所需記帳進度");
+  $("#map-unlock-notice").hidden = mapUnlocked;
+  $("#map-unlock-copy").textContent = "再記下 " + entriesRemaining + " 筆收支，就能解鎖全部 50 個探索區域。";
+  $("#garden-journey").hidden = !mapUnlocked;
+  $("#garden-world").setAttribute("aria-label", mapUnlocked
+    ? "花園探索地圖；50 個區域都可自由探索"
+    : "記帳滿 3 筆即可解鎖 50 個區域的花園探索地圖");
   $("#garden-world").dataset.stage = String(expansion.currentIndex);
   renderGardenJourney(expansion);
 
@@ -562,9 +579,11 @@ function renderPersonalGarden() {
   if (!gardenField3D) gardenField3D = createGardenField3D($("#flower-bed"));
   gardenField3D.update(gardenPlot, GARDEN_DESTINATIONS, transactionCount, farmLevel.current.level);
 
-  const nextHint = flowerIndices.length < GARDEN_DESTINATIONS.length
-    ? "地圖上的區域都能直接探索，找到喜歡的花種就能種進花園。"
-    : "50 種花都找到了，挑喜歡的花種進你的花園。";
+  const nextHint = transactions.length < 3
+    ? "再記下 " + (3 - transactions.length) + " 筆收支，即可解鎖探索地圖並尋找新花種。"
+    : flowerIndices.length < GARDEN_DESTINATIONS.length
+      ? "地圖上的區域都已開放，找到喜歡的花種就能種進花園。"
+      : "50 種花都找到了，挑喜歡的花種進你的花園。";
   $("#flower-variety-count").textContent = flowerIndices.length + " / " + GARDEN_DESTINATIONS.length;
   $("#flower-planted-count").textContent = plantedCount + " 格";
   $("#flower-bloom-count").textContent = bloomCount + " 朵";
@@ -658,7 +677,7 @@ function setGardenMode(mode, shouldScroll) {
 }
 
 function openGardenDiscovery(index, newlyFound) {
-  if (!Number.isInteger(index) || index < 0 || index >= GARDEN_DESTINATIONS.length) return;
+  if (transactions.length < 3 || !Number.isInteger(index) || index < 0 || index >= GARDEN_DESTINATIONS.length) return;
   activeAdventureIndex = index;
   renderGardenDiscovery(index, newlyFound);
   $("#garden-discovery-layer").hidden = false;
@@ -1410,7 +1429,7 @@ function initialize() {
     updateStorageStatus();
   });
   function activateGardenDestination(index) {
-    if (!Number.isInteger(index) || index < 0 || index >= GARDEN_DESTINATIONS.length) return;
+    if (transactions.length < 3 || !Number.isInteger(index) || index < 0 || index >= GARDEN_DESTINATIONS.length) return;
     const newlyFound = index > 0 && !gardenAdventure.explored.includes(index);
     if (newlyFound) {
       gardenAdventure.unlockedCount = GARDEN_DESTINATIONS.length;
