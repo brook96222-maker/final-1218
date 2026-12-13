@@ -1,5 +1,5 @@
 import { createMockLedgerService, listOtherLocalLedgers } from "./mock-ledger-service.js?v=flower-entry-growth-v1";
-import { createFirebaseAuthService, getFirebaseAuthErrorMessage } from "./firebase-auth-service.js?v=mobile-popup-auth-v1";
+import { createFirebaseAuthService, getFirebaseAuthErrorMessage } from "./firebase-auth-service.js?v=mobile-popup-auth-v2";
 import { createFirebaseLedgerService } from "./firebase-ledger-service.js?v=flower-entry-growth-v1";
 import { GARDEN_DESTINATIONS, getGardenDayCount, getGardenProgress } from "./garden-journey.js?v=map-three-entry-unlocks-v1";
 import { shouldShowTodayPrompt } from "./today-prompt.js?v=today-prompt-v1";

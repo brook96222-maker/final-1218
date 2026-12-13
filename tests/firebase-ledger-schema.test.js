@@ -75,3 +75,8 @@ test("disabled LINE login reports its setup state clearly", () => {
     "LINE 登入目前尚未開放，請先使用 Google 帳號登入。"
   );
 });
+
+test("mobile Firebase initial-state errors tell users how to restart sign-in", () => {
+  assert.match(getFirebaseAuthErrorMessage({ code: "auth/missing-initial-state" }), /回到網站.*Safari 或 Chrome/);
+  assert.match(getFirebaseAuthErrorMessage({ code: "auth/initial-state-missing" }), /關閉登入頁.*Safari 或 Chrome/);
+});

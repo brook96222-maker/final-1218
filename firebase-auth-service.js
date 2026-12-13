@@ -45,6 +45,7 @@ export function getFirebaseAuthErrorMessage(error, providerName = "Google") {
     "auth/operation-not-allowed": "Firebase 尚未啟用" + providerName + "登入。",
     "auth/operation-not-supported-in-this-environment": "這個瀏覽器不支援安全登入視窗。請改用 Safari 或 Chrome 開啟網站，再重新登入。",
     "auth/missing-initial-state": "這個瀏覽器中斷了登入驗證。請回到網站，改用 Safari 或 Chrome 重新登入。",
+    "auth/initial-state-missing": "登入驗證狀態已遺失。請關閉登入頁，回到花惹發並用 Safari 或 Chrome 重新登入。",
     "auth/cancelled-popup-request": "另一個登入視窗已開啟。",
     "auth/account-exists-with-different-credential": "這個電子郵件已使用另一種登入方式，請先用原本方式登入。",
     "auth/line-provider-unavailable": "LINE 登入目前尚未開放，請先使用 Google 帳號登入。",
