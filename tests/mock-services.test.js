@@ -122,34 +122,31 @@ test("garden counts unique dates, independently of transaction amount", () => {
   assert.equal(service.getGardenDays(records).length, 3);
 });
 
-test("garden day count merges saved dates and transaction dates without double-counting", () => {
-  assert.equal(getGardenDayCount([
+test("garden map unlocks every three entries, including entries on the same date", () => {
+  const entries = [
     { date: "2026-12-04" },
     { date: "2026-12-04" },
-    { date: "2026-12-05" }
-  ], ["2026-12-04", "2026-12-06"]), 3);
-  assert.equal(getGardenProgress(getGardenDayCount([
-    { date: "2026-12-04" },
-    { date: "2026-12-04" },
-    { date: "2026-12-05" }
-  ])).unlockedCount, 2);
+    { date: "2026-12-04" }
+  ];
+  assert.equal(getGardenDayCount(entries, ["2026-12-04", "2026-12-06"]), 2);
+  assert.equal(getGardenProgress(entries.length).unlockedCount, 2);
+  assert.equal(getGardenProgress(entries.length).remaining, 3);
 });
 
-test("a planted flower grows and becomes harvestable only after three new dates", () => {
+test("a planted flower grows and becomes harvestable after three new entries", () => {
   const service = createMockLedgerService({ storage: createMemoryStorage() });
-  const record = (id, date) => ({ id, type: "expense", amount: 10, description: "測試", category: "其他", subcategory: "", date });
-  service.saveTransactions([record("a", "2026-12-04"), record("b", "2026-12-04")]);
-  service.markGardenDay("2026-12-04");
+  const record = (id) => ({ id, type: "expense", amount: 10, description: "測試", category: "其他", subcategory: "", date: "2026-12-04" });
+  service.saveTransactions([record("a"), record("b")]);
   const plot = Array(36).fill(null);
-  plot[0] = { flowerIndex: 0, plantedAtDayCount: service.getGardenDays(service.getTransactions()).length };
+  plot[0] = { flowerIndex: 0, plantedAtTransactionCount: service.getTransactions().length, growthCredit: 0 };
   service.setGardenPlot(plot);
   assert.equal(service.harvestGardenFlower(0, "2026-12-04"), false);
-  service.saveTransactions([record("a", "2026-12-04"), record("b", "2026-12-04"), record("c", "2026-12-05")]);
-  service.markGardenDay("2026-12-05");
-  assert.equal(service.harvestGardenFlower(0, "2026-12-05"), false);
-  service.markGardenDay("2026-12-06");
-  service.markGardenDay("2026-12-07");
-  assert.ok(service.harvestGardenFlower(0, "2026-12-07"));
+  service.saveTransactions([record("a"), record("b"), record("c")]);
+  assert.equal(service.harvestGardenFlower(0, "2026-12-04"), false);
+  service.saveTransactions([record("a"), record("b"), record("c"), record("d")]);
+  assert.equal(service.harvestGardenFlower(0, "2026-12-04"), false);
+  service.saveTransactions([record("a"), record("b"), record("c"), record("d"), record("e")]);
+  assert.ok(service.harvestGardenFlower(0, "2026-12-04"));
 });
 
 test("garden progress migrates forward without retaining retired display items", () => {
@@ -173,14 +170,14 @@ test("large garden plot persists 36 spots, allows one of each flower, and reject
   const emptyPlot = Array(36).fill(null);
   assert.deepEqual(service.getGardenPlot(), emptyPlot);
   const planted = emptyPlot.slice();
-  planted[0] = { flowerIndex: 0, plantedAtDayCount: 4 };
-  planted[35] = { flowerIndex: 19, plantedAtDayCount: 12 };
+  planted[0] = { flowerIndex: 0, plantedAtTransactionCount: 0, growthCredit: 0 };
+  planted[35] = { flowerIndex: 19, plantedAtTransactionCount: 0, growthCredit: 0 };
   assert.equal(service.setGardenPlot(planted), true);
   assert.deepEqual(service.getGardenPlot(), planted);
   const duplicateFlower = planted.slice();
-  duplicateFlower[1] = { flowerIndex: 0, plantedAtDayCount: 4 };
+  duplicateFlower[1] = { flowerIndex: 0, plantedAtTransactionCount: 0, growthCredit: 0 };
   assert.equal(service.setGardenPlot(duplicateFlower), false);
-  assert.equal(service.setGardenPlot([{ flowerIndex: 50, plantedAtDayCount: 0 }]), false);
+  assert.equal(service.setGardenPlot([{ flowerIndex: 50, plantedAtTransactionCount: 0, growthCredit: 0 }]), false);
   assert.deepEqual(service.getGardenPlot(), planted);
 });
 
@@ -195,28 +192,30 @@ test("expanding the garden preserves every flower in the original nine spots", (
   const service = createMockLedgerService({ storage });
   const expandedPlot = service.getGardenPlot();
   assert.equal(expandedPlot.length, 36);
-  assert.deepEqual(expandedPlot[0], { flowerIndex: 0, plantedAtDayCount: 2 });
-  assert.deepEqual(expandedPlot[8], { flowerIndex: 4, plantedAtDayCount: 2 });
+  assert.deepEqual(expandedPlot[0], { flowerIndex: 0, plantedAtTransactionCount: 0, growthCredit: 0 });
+  assert.deepEqual(expandedPlot[8], { flowerIndex: 4, plantedAtTransactionCount: 0, growthCredit: 0 });
   assert.equal(expandedPlot[9], null);
   assert.equal(expandedPlot[35], null);
 });
 
-test("garden journey follows its configured distinct-day milestones", () => {
+test("garden journey opens its next area every three entries", () => {
   assert.equal(GARDEN_DESTINATIONS.length, 50);
   assert.ok(GARDEN_DESTINATIONS.every((destination) => destination.flowerName && destination.flowerIcon && destination.flowerColor));
   assert.deepEqual(
-    [0, 1, 2, 3, 7, 14, 30].map((count) => getGardenProgress(count).unlockedCount),
-    [1, 2, 2, 3, 4, 5, 6]
+    [0, 1, 2, 3, 5, 6, 9].map((count) => getGardenProgress(count).unlockedCount),
+    [1, 1, 1, 2, 2, 3, 4]
   );
   assert.equal(getGardenProgress(2).remaining, 1);
-  assert.equal(getGardenProgress(3).current.name, "溪畔木橋");
-  assert.equal(getGardenProgress(3).next.name, "晨露花谷");
-  assert.equal(getGardenProgress(3).remaining, 4);
+  assert.equal(getGardenProgress(3).current.name, "蝴蝶草坪");
+  assert.equal(getGardenProgress(3).next.name, "溪畔木橋");
+  assert.equal(getGardenProgress(3).remaining, 3);
+  assert.equal(getGardenProgress(6).current.name, "溪畔木橋");
+  assert.equal(getGardenProgress(6).next.name, "晨露花谷");
   assert.equal(getGardenProgress(0, 3).unlockedCount, 3);
 });
 
-test("garden journey reaches all fifty destinations after 162 distinct dates", () => {
-  const progress = getGardenProgress(162);
+test("garden journey reaches all fifty destinations after 147 entries", () => {
+  const progress = getGardenProgress(147);
   assert.equal(progress.unlockedCount, 50);
   assert.equal(progress.current.name, "萬花之境");
   assert.equal(progress.next, null);

@@ -55,7 +55,7 @@ test("Firestore transaction and preference documents preserve app fields", () =>
   assert.deepEqual(collections.get("gardenDays").get("2026-12-10"), { date: "2026-12-10" });
 });
 
-test("legacy cloud flower plots migrate to the current distinct-day baseline", () => {
+test("Firestore flower plots preserve their transaction growth progress", () => {
   const collections = new Map([
     "transactions", "categoryRules", "monthlyBudgets", "gardenDays", "gardenExplored", "gardenPlots", "gardenHarvests"
   ].map((name) => [name, new Map()]));
@@ -63,10 +63,10 @@ test("legacy cloud flower plots migrate to the current distinct-day baseline", (
   collections.get("transactions").set("txn-b", { id: "txn-b", date: "2026-12-04" });
   collections.get("gardenDays").set("2026-12-04", { date: "2026-12-04" });
   collections.get("gardenDays").set("2026-12-05", { date: "2026-12-05" });
-  collections.get("gardenPlots").set("3", { flowerKey: "3", cellIndex: 11, plantedAtCount: 12 });
+  collections.get("gardenPlots").set("3", { flowerKey: "3", cellIndex: 11, plantedAtCount: 100009 });
 
   const migrated = buildSnapshot(collections, new Map());
-  assert.deepEqual(migrated.gardenPlot[11], { flowerIndex: 3, plantedAtDayCount: 2 });
+  assert.deepEqual(migrated.gardenPlot[11], { flowerIndex: 3, plantedAtTransactionCount: 2, growthCredit: 1 });
 });
 
 test("disabled LINE login reports its setup state clearly", () => {
